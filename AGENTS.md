@@ -16,6 +16,7 @@
 | `openspec/` | 规格与变更（proposal / design / specs / tasks） |
 | `.cursor/plan/` | 可执行实现计划正文 |
 | `.cursor/rules/` | Cursor Agent 持久规则 |
+| `.cursor/agents/` | 项目子 Agent（按域委派） |
 
 禁止：前端代码进 `server/`；Python 服务进 `web/`；顶层再建独立 `ml-service/`。
 
@@ -59,9 +60,25 @@ brainstorming → OpenSpec propose → .cursor/plan 实现计划
 
 完整约定见 `.cursor/rules/workflow-openspec-superpowers.mdc`。
 
+## 项目子 Agent（`.cursor/agents/`）
+
+主 Agent 可按域委派；也可用 `/name` 显式调用（如 `/verifier`、`/api-backend`）。
+
+| Subagent | 何时用 |
+|----------|--------|
+| `api-backend` | `server/api` FastAPI / Celery / DB / MinIO |
+| `web-frontend` | `web/` React + Fabric + Ant Design |
+| `ml-prelabel` | `server/ml` 预标注推理与契约 |
+| `openspec-planner` | OpenSpec 提案与 `.cursor/plan`（只读规划） |
+| `verifier` | 实现后验收：测试、health、任务勾选核对 |
+
+并行示例：同时改 API 与前端时，分别委派 `api-backend` 与 `web-frontend`，再用 `verifier` 收口。
+
 ## Agent 索引
 
 - 架构与目录：`.cursor/rules/architecture.mdc`
 - 工作流：`.cursor/rules/workflow-openspec-superpowers.mdc`
 - 当前/历史执行计划：`.cursor/plan/`
+- 项目子 Agent：`.cursor/agents/`
 - OpenSpec CLI：在仓库根使用 `openspec …`
+- 文档清单：`docs/00-文档清单.md`
