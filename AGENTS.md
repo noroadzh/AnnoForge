@@ -62,15 +62,15 @@ brainstorming → OpenSpec propose → .cursor/plan 实现计划
 
 ## 项目子 Agent（`.cursor/agents/`）
 
-主 Agent 可按域委派；也可用 `/name` 显式调用（如 `/verifier`、`/api-backend`）。
+主 Agent 可按域委派；也可用 `/name` 显式调用（如 `/verifier`、`/api-backend`）。各文件正文含中文角色说明。
 
-| Subagent | 何时用 |
-|----------|--------|
-| `api-backend` | `server/api` FastAPI / Celery / DB / MinIO |
-| `web-frontend` | `web/` React + Fabric + Ant Design |
-| `ml-prelabel` | `server/ml` 预标注推理与契约 |
-| `openspec-planner` | OpenSpec 提案与 `.cursor/plan`（只读规划） |
-| `verifier` | 实现后验收：测试、health、任务勾选核对 |
+| Subagent | 中文说明 | 何时用 |
+|----------|----------|--------|
+| `api-backend` | 主 API 后端专家 | `server/api`：FastAPI / Celery / DB / MinIO / 测试 |
+| `web-frontend` | 前端专家 | `web/`：React + Fabric + Ant Design + WS/Workers |
+| `ml-prelabel` | 预标注 ML 专家 | `server/ml`：推理服务与 api↔ml 契约 |
+| `openspec-planner` | 规划专家（只读） | OpenSpec 提案与 `.cursor/plan`，不写业务代码 |
+| `verifier` | 验收专家（只读） | 实现后跑测、health、核对勾选是否属实 |
 
 并行示例：同时改 API 与前端时，分别委派 `api-backend` 与 `web-frontend`，再用 `verifier` 收口。
 
