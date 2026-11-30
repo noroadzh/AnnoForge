@@ -1,0 +1,23 @@
+---
+description: web/ 前端技术栈与约定（React + Fabric + Ant Design）
+globs: web/**
+alwaysApply: false
+---
+
+# web/ 前端
+
+- React 18/19 + TypeScript（严格类型，避免 `any` 泄漏到标注数据模型）
+- 状态：Zustand（按领域拆 store，勿单文件上帝 store）
+- 画布：Fabric.js（框、多边形、分割、缩放、平移）
+- UI：Ant Design；勿再引入第二套重型组件库
+- 实时协作：WebSocket；大图解码/预处理：Web Workers
+
+## 约定
+
+```text
+✅ 标注几何与画布逻辑贴近 Fabric 封装层
+✅ API 类型与 server 契约对齐（共享类型或 OpenAPI 生成）
+❌ 在组件里直接写死后端 URL 散落魔法字符串（集中配置）
+❌ 用 Redux/MobX 替代 Zustand（除非变更提案明确改栈）
+❌ 用 Konva 替代 Fabric（除非变更提案明确改栈）
+```

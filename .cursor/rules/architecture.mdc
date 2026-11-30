@@ -1,0 +1,33 @@
+---
+description: AnnoForge 仓库架构与目录边界
+alwaysApply: true
+---
+
+# 架构
+
+前后端分离的多模态标注平台；Python 后端全部在 `server/`。
+
+| 路径 | 职责 |
+|------|------|
+| `web/` | React 前端 |
+| `server/api/` | 主 FastAPI + Celery + Postgres/Redis/MinIO |
+| `server/ml/` | 预标注 FastAPI（推理），无业务 CRUD |
+| `openspec/` | 规格与变更 |
+| `.cursor/plan/` | 可执行计划 |
+
+## 禁止
+
+```text
+❌ 前端组件/页面放进 server/
+❌ Python 服务放进 web/
+❌ 顶层再建 ml-service/
+❌ 在 ml 里写项目/用户/任务 CRUD
+```
+
+```text
+✅ UI → web/
+✅ 业务 API / worker → server/api/
+✅ 模型推理 → server/ml/（由 api 调用）
+```
+
+部署演进：Docker Compose → K8s；Nginx 反代。未实现前不要假装已有编排文件为唯一真相——以本规则与 `AGENTS.md` 为准。

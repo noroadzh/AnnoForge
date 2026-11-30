@@ -1,0 +1,22 @@
+---
+description: server/api 主服务约定（FastAPI + Postgres + Redis + Celery + MinIO）
+globs: server/api/**
+alwaysApply: false
+---
+
+# server/api/
+
+- FastAPI（异步优先）；PostgreSQL 存任务/标注/用户/项目元数据
+- Redis + Celery 做异步任务与缓存；大文件进 MinIO（勿进 Postgres）
+- WebSocket 承载实时协作信令；业务权威状态仍以 DB 为准
+
+## 约定
+
+```text
+✅ 路由/依赖注入清晰分层：api → services → repositories
+✅ Pydantic 模型做请求/响应校验
+✅ 预标注调用 server/ml（HTTP 或队列），不在此加载重模型
+❌ 在请求路径做长时间推理
+❌ 把对象二进制塞进数据库
+❌ 引入 Django/DRF 作为主框架（栈已锁定 FastAPI）
+```

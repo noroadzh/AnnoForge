@@ -1,0 +1,30 @@
+schema: spec-driven
+
+context: |
+  AnnoForge: multimodal annotation platform (image/video/text/audio/LLM preference).
+  Layout: web/ (React frontend); server/api/ (main FastAPI); server/ml/ (pre-label FastAPI).
+  Frontend stack: React 18/19 + TypeScript + Zustand + Fabric.js + Ant Design; WebSocket; Web Workers.
+  Backend stack: FastAPI + PostgreSQL + Redis + Celery + MinIO. All Python lives under server/.
+  ML service must not own business CRUD; api orchestrates and persists.
+  Executable implementation plans go to .cursor/plan/; OpenSpec owns proposal/design/specs/tasks.
+  Cross web/server, API, data model, or annotation capability changes require a full OpenSpec change.
+
+rules:
+  proposal:
+    - State which of web/, server/api/, server/ml/ are in scope
+    - Always state what is out of scope
+  design:
+    - Respect locked stacks; stack changes need explicit justification
+    - Keep api and ml service boundaries clear
+  tasks:
+    - Point concrete paths under web/ or server/
+    - Note when a matching .cursor/plan/*.md should be written or updated
+
+operations:
+  apply:
+    guidance:
+      - Prefer TDD for new behavior
+      - Do not place frontend code in server/ or Python services in web/
+  archive:
+    guidance:
+      - Summarize which specs were promoted before finishing

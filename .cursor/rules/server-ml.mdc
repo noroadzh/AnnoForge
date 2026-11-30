@@ -1,0 +1,20 @@
+---
+description: server/ml 预标注服务边界（独立 FastAPI 推理）
+globs: server/ml/**
+alwaysApply: false
+---
+
+# server/ml/
+
+独立 FastAPI 推理服务：对接 YOLO / SAM / LLM 等，输出预标注结果供 `server/api` 消费。
+
+## 边界
+
+```text
+✅ 模型加载、推理、批量预标注、健康检查/模型元信息
+✅ 输入输出用明确 schema（与 api 约定版本化）
+❌ 用户/项目/任务 CRUD、权限、计费
+❌ 直接写业务库抢 api 的数据所有权（结果回传 api 再落库）
+```
+
+api 是编排方；ml 是无状态或弱状态的推理方。改接口必须走 OpenSpec（跨服务契约）。
