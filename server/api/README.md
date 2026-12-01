@@ -39,20 +39,27 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 | 方法 | 路径 | 说明 |
 |------|------|------|
 | GET | `/health` | 存活 |
+| GET | `/ready` | 就绪（探测 DB） |
 | POST | `/api/v1/auth/register` | 注册 |
 | POST | `/api/v1/auth/login` | 登录 → JWT |
 | GET | `/api/v1/auth/me` | 当前用户 |
 | POST/GET | `/api/v1/projects` | 创建/列表 |
 | GET | `/api/v1/projects/{id}` | 详情 |
-| GET/PUT | `/api/v1/projects/{id}/label-schema` | 标签体系 |
-| POST | `/api/v1/projects/{id}/media/upload` | 上传媒体并建任务（local/MinIO） |
+| GET/POST | `/api/v1/projects/{id}/members` | 成员列表 / 添加（admin） |
+| PATCH/DELETE | `/api/v1/projects/{id}/members/{user_id}` | 改角色 / 移除（admin） |
+| GET/PUT | `/api/v1/projects/{id}/label-schema` | 标签体系（PUT 需 admin） |
+| POST | `/api/v1/projects/{id}/media/upload` | 上传媒体并建任务（≥ annotator） |
 | POST/GET | `/api/v1/projects/{id}/tasks` | 创建/列表任务（`?status=`） |
+| GET | `/api/v1/projects/{id}/export/annotations` | 导出项目标注 JSON |
 | GET/PATCH | `/api/v1/tasks/{id}` | 详情 / 更新状态 |
 | GET/PUT | `/api/v1/tasks/{id}/annotations` | 读/写标注（PUT 带 `version`） |
 | POST | `/api/v1/tasks/{id}/annotations/accept-prelabel` | 接受预标注候选 |
 | POST | `/api/v1/projects/{id}/prelabel-jobs` | 创建预标注 Job（Celery） |
 | GET | `/api/v1/prelabel-jobs/{id}` | 查询 Job |
 | POST | `/api/v1/prelabel-jobs/{id}/retry` | 重试 |
+| WS | `/api/v1/ws?token=` | 订阅项目事件（`subscribe` + `project_id`） |
+
+角色：`viewer` < `annotator` < `admin`。写路径（标注、上传、预标注、状态）需 ≥ annotator。
 
 预标注依赖 `server/ml`（默认 `ANNOFORGE_ML_BASE_URL=http://127.0.0.1:8001`）。本地可用 `ANNOFORGE_CELERY_EAGER=true` 同步执行；生产设 `false` 并启动 worker：
 

@@ -28,9 +28,19 @@ Python 后端全部在 `server/`，前端全部在 `web/`。文档索引见 [`do
 
 ## 开发状态
 
-已落地：文档；`server/api` M1 主干（认证、项目、标签体系、任务状态、标注、媒体上传、预标注 Job）与 `server/ml` Mock。`web/`、WebSocket、导出、真实模型尚未实现。
+已落地：文档；`server/api` 后端 handoff（认证、项目成员/角色、标签体系、任务/标注、媒体、预标注 Job、导出、`/ready`、WebSocket）与 `server/ml` Mock + Docker Compose。`web/` 与真实 YOLO/SAM 尚未实现。
 
-### 启动主 API
+### Docker Compose（推荐联调）
+
+```bash
+docker compose up --build
+```
+
+- API：`http://localhost:8000`（`/health` · `/ready`）
+- ML：`http://localhost:8001`
+- Postgres / Redis / MinIO / Celery worker 一并拉起
+
+### 本地仅启主 API
 
 ```bash
 cd server/api
@@ -39,7 +49,7 @@ uv pip install -e ".[dev]"
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-- 健康检查：`GET /health`
+- 健康 / 就绪：`GET /health` · `GET /ready`
 - 注册/登录：`POST /api/v1/auth/register` · `POST /api/v1/auth/login`
 - 默认 SQLite：`./data/annoforge.db`（`ANNOFORGE_DATABASE_URL` 可切 Postgres）
 

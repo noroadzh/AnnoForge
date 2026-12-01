@@ -26,7 +26,7 @@ class PreLabelService:
         task_ids: list[UUID],
         params: dict,
     ) -> PreLabelJob:
-        await self.projects.get_accessible(user, project_id)
+        await self.projects.require_role(user, project_id, "annotator")
         if not task_ids:
             raise AppError("VALIDATION_ERROR", "task_ids required", status_code=422)
         for tid in task_ids:
@@ -59,6 +59,7 @@ class PreLabelService:
 
     async def retry(self, user: User, job_id: UUID) -> PreLabelJob:
         job = await self.get(user, job_id)
+        await self.projects.require_role(user, job.project_id, "annotator")
         if job.status not in {"failed", "succeeded"}:
             raise AppError("JOB_FAILED", "Job not in retryable state", status_code=409)
         job.status = "queued"

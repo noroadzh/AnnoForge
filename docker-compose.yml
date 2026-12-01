@@ -1,0 +1,101 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: annoforge
+      POSTGRES_PASSWORD: annoforge
+      POSTGRES_DB: annoforge
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U annoforge"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - miniodata:/data
+
+  ml:
+    build:
+      context: ./server/ml
+    ports:
+      - "8001:8001"
+
+  api:
+    build:
+      context: ./server/api
+    ports:
+      - "8000:8000"
+    environment:
+      ANNOFORGE_DATABASE_URL: postgresql+asyncpg://annoforge:annoforge@postgres:5432/annoforge
+      ANNOFORGE_DB_AUTO_CREATE: "true"
+      ANNOFORGE_JWT_SECRET: compose-dev-change-me-annoforge-jwt!!
+      ANNOFORGE_REDIS_URL: redis://redis:6379/0
+      ANNOFORGE_CELERY_BROKER_URL: redis://redis:6379/1
+      ANNOFORGE_CELERY_EAGER: "false"
+      ANNOFORGE_ML_BASE_URL: http://ml:8001
+      ANNOFORGE_MEDIA_BACKEND: minio
+      ANNOFORGE_MINIO_ENDPOINT: minio:9000
+      ANNOFORGE_MINIO_ACCESS_KEY: minioadmin
+      ANNOFORGE_MINIO_SECRET_KEY: minioadmin
+      ANNOFORGE_MINIO_BUCKET: annoforge
+      ANNOFORGE_MINIO_SECURE: "false"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      ml:
+        condition: service_started
+
+  worker:
+    build:
+      context: ./server/api
+    command: celery -A workers.celery_app.celery_app worker -l info
+    environment:
+      ANNOFORGE_DATABASE_URL: postgresql+asyncpg://annoforge:annoforge@postgres:5432/annoforge
+      ANNOFORGE_DB_AUTO_CREATE: "true"
+      ANNOFORGE_JWT_SECRET: compose-dev-change-me-annoforge-jwt!!
+      ANNOFORGE_REDIS_URL: redis://redis:6379/0
+      ANNOFORGE_CELERY_BROKER_URL: redis://redis:6379/1
+      ANNOFORGE_CELERY_EAGER: "false"
+      ANNOFORGE_ML_BASE_URL: http://ml:8001
+      ANNOFORGE_MEDIA_BACKEND: minio
+      ANNOFORGE_MINIO_ENDPOINT: minio:9000
+      ANNOFORGE_MINIO_ACCESS_KEY: minioadmin
+      ANNOFORGE_MINIO_SECRET_KEY: minioadmin
+      ANNOFORGE_MINIO_BUCKET: annoforge
+      ANNOFORGE_MINIO_SECURE: "false"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      ml:
+        condition: service_started
+
+volumes:
+  pgdata:
+  miniodata:

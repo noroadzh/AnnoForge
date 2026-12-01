@@ -72,6 +72,12 @@ async def _run_job(job_id: UUID) -> None:
             job.status = "succeeded"
             job.progress = 100
             await db.commit()
+            from app.realtime.hub import hub
+
+            await hub.broadcast(
+                job.project_id,
+                {"type": "prelabel.done", "job_id": str(job.id), "status": "succeeded"},
+            )
         except Exception as exc:  # noqa: BLE001 - persist failure on job
             await db.rollback()
             async with factory() as db2:

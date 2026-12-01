@@ -36,3 +36,17 @@ class ProjectRepository:
         )
         result = await self.db.execute(stmt)
         return result.scalar_one_or_none()
+
+    async def list_memberships(self, project_id: UUID) -> list[Membership]:
+        stmt = select(Membership).where(Membership.project_id == project_id)
+        result = await self.db.execute(stmt)
+        return list(result.scalars().all())
+
+    async def add_membership(self, membership: Membership) -> Membership:
+        self.db.add(membership)
+        await self.db.flush()
+        return membership
+
+    async def delete_membership(self, membership: Membership) -> None:
+        await self.db.delete(membership)
+        await self.db.flush()

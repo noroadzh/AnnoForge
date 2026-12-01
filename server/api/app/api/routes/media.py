@@ -5,6 +5,7 @@ from fastapi import APIRouter, File, Form, UploadFile
 from app.api.schemas.task import TaskOut
 from app.core.deps import AppSettings, CurrentUser, DbSession
 from app.services.media_service import MediaService
+from app.services.project_service import ProjectService
 from app.services.task_service import TaskService
 
 router = APIRouter(tags=["media"])
@@ -19,6 +20,7 @@ async def upload_media(
     file: UploadFile = File(...),
     modality: str = Form(default="image"),
 ) -> TaskOut:
+    await ProjectService(db).require_role(user, project_id, "annotator")
     data = await file.read()
     bucket, key = MediaService(settings).store_bytes(
         project_id=str(project_id),

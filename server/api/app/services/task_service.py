@@ -25,7 +25,7 @@ class TaskService:
         media_bucket: str,
         meta: dict[str, Any],
     ) -> Task:
-        await self.projects.get_accessible(user, project_id)
+        await self.projects.require_role(user, project_id, "annotator")
         task = Task(
             project_id=project_id,
             modality=modality,
@@ -60,6 +60,7 @@ class TaskService:
         if status not in self.ALLOWED_STATUSES:
             raise AppError("VALIDATION_ERROR", f"Invalid status: {status}", status_code=422)
         task = await self.get(user, task_id)
+        await self.projects.require_role(user, task.project_id, "annotator")
         task.status = status
         await self.db.commit()
         await self.db.refresh(task)
@@ -71,7 +72,7 @@ class TaskService:
         task = await self.tasks.get_with_annotations(task_id)
         if task is None:
             raise AppError("NOT_FOUND", "Task not found", status_code=404)
-        await self.projects.get_accessible(user, task.project_id)
+        await self.projects.require_role(user, task.project_id, "annotator")
 
         id_set = set(annotation_ids) if annotation_ids else None
         changed = False
@@ -109,7 +110,7 @@ class TaskService:
         task = await self.tasks.get_with_annotations(task_id)
         if task is None:
             raise AppError("NOT_FOUND", "Task not found", status_code=404)
-        await self.projects.get_accessible(user, task.project_id)
+        await self.projects.require_role(user, task.project_id, "annotator")
         if version != task.annotation_version:
             raise AppError("VERSION_CONFLICT", "Annotation version conflict", status_code=409)
 
@@ -131,4 +132,10 @@ class TaskService:
         await self.db.commit()
         refreshed = await self.tasks.get_with_annotations(task_id)
         assert refreshed is not None
+        from app.realtime.hub import hub
+
+        await hub.broadcast(
+            refreshed.project_id,
+            {"type": "annotation.updated", "task_id": str(refreshed.id), "version": refreshed.annotation_version},
+        )
         return refreshed, list(refreshed.annotations)

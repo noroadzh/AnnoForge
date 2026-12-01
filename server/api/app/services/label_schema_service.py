@@ -22,7 +22,7 @@ class LabelSchemaService:
         return row
 
     async def put(self, user: User, project_id: UUID, definition: dict) -> LabelSchema:
-        await self.projects.get_accessible(user, project_id)
+        await self.projects.require_role(user, project_id, "admin")
         row = await self.repo.upsert(project_id, definition)
         await self.db.commit()
         await self.db.refresh(row)
