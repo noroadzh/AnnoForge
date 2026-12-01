@@ -4,15 +4,22 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    """Runtime settings. Infra URLs are placeholders until Compose wiring lands."""
+    """Runtime settings. Override via ANNOFORGE_* env vars."""
 
     model_config = SettingsConfigDict(env_prefix="ANNOFORGE_", env_file=".env", extra="ignore")
 
     app_name: str = "AnnoForge API"
     debug: bool = False
 
-    # Placeholders — not used by /health in this scaffold
-    database_url: str = "postgresql+asyncpg://annoforge:annoforge@localhost:5432/annoforge"
+    # Dev default: SQLite. Production: postgresql+asyncpg://user:pass@host:5432/db
+    database_url: str = "sqlite+aiosqlite:///./data/annoforge.db"
+    # Create tables on startup (dev). Prefer Alembic in production.
+    db_auto_create: bool = True
+
+    jwt_secret: str = "dev-change-me-annoforge-jwt-secret"
+    jwt_algorithm: str = "HS256"
+    jwt_expire_minutes: int = 60 * 24
+
     redis_url: str = "redis://localhost:6379/0"
     minio_endpoint: str = "localhost:9000"
     minio_access_key: str = "minioadmin"
