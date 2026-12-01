@@ -70,5 +70,7 @@ alembic upgrade head
 ## 测试
 
 ```bash
-cd server/api && source .venv/bin/activate && pytest -q
+cd server/api && source .venv/bin/activate
+pytest -q                 # 单元 + 集成
+pytest -q tests/unit      # 仅单元（见 docs/05-测试/单元测试说明.md）
 ```
