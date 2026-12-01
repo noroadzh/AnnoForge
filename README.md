@@ -28,19 +28,22 @@ Python 后端全部在 `server/`，前端全部在 `web/`。文档索引见 [`do
 
 ## 开发状态
 
-已落地：文档目录、`server/api` FastAPI 骨架（`GET /health`）。业务域 API 与 `web/` / `server/ml` 尚未实现。
+已落地：文档、`server/api` 核心域（JWT 认证、Project / Task / Annotation）。`web/`、`server/ml`、预标注队列尚未实现。
 
 ### 启动主 API
 
 ```bash
 cd server/api
-# 需要 Python ≥ 3.11；推荐 uv 或 venv + pip
 uv venv .venv && source .venv/bin/activate
 uv pip install -e ".[dev]"
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-健康检查：`GET http://127.0.0.1:8000/health` → `{"status":"ok"}`。更多说明见 [`server/api/README.md`](./server/api/README.md)。
+- 健康检查：`GET /health`
+- 注册/登录：`POST /api/v1/auth/register` · `POST /api/v1/auth/login`
+- 默认 SQLite：`./data/annoforge.db`（`ANNOFORGE_DATABASE_URL` 可切 Postgres）
+
+详见 [`server/api/README.md`](./server/api/README.md)。
 
 ## 贡献约定
 
