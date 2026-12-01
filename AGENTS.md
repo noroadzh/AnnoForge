@@ -41,22 +41,23 @@
 ## 开发主链路（Plan × Superpowers × OpenSpec）
 
 ```text
-brainstorming → OpenSpec propose → .cursor/plan 实现计划
-    → OpenSpec apply（+ TDD）→ archive（+ sync specs）
+brainstorming → OpenSpec propose → writing-plans（.cursor/plan）
+ → OpenSpec apply（+ TDD）→ archive（+ sync specs）
 ```
 
 | 阶段 | 工具 | 产出 |
 |------|------|------|
-| 探索澄清 | Superpowers brainstorming / OpenSpec explore | 对话决策 |
+| 探索澄清 | Superpowers brainstorming / OpenSpec explore | 对话决策（需用户确认后再往下） |
 | 变更提案 | OpenSpec propose | `openspec/changes/<name>/` |
-| 可执行计划 | writing-plans | `.cursor/plan/<name>.md`（文首链回 OpenSpec change） |
+| 可执行计划 | writing-plans | `.cursor/plan/<name>.md`（文首链回 OpenSpec；含文件路径与 TDD 步骤） |
 | 实现 | OpenSpec apply + TDD / subagent-driven | `web/`、`server/` |
 | 收尾 | OpenSpec archive | 合并进 `openspec/specs/` |
 
-**必须走完整链路：** 跨 `web`/`server`、API、数据模型、标注能力变更。  
-**可跳过 OpenSpec：** 单文件、无接口/行为/模型变更的小修（仍可用极短 plan 或直接改）。
+**前端与后端均强制完整链路**，禁止跳过 brainstorm / propose / `.cursor/plan` 直接写代码。  
+**禁止**「只用 OpenSpec、不写 Cursor Plan」或「口头 TODO 代替 plan」。  
+**可跳过 OpenSpec：** 仅限单文件且无接口/行为/模型变更的小修（仍建议极短 plan）。
 
-口令：`探索` → explore/brainstorm；`提案` → propose；`写计划` → `.cursor/plan/`；`实现` → apply；`归档` → archive。
+口令：`探索` → explore/brainstorm；`提案` → propose；`写计划` → writing-plans / `.cursor/plan/`；`实现` → apply；`归档` → archive。
 
 完整约定见 `.cursor/rules/workflow-openspec-superpowers.mdc`。
 
