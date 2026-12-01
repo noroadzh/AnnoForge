@@ -22,5 +22,9 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8001
 ## 测试
 
 ```bash
-cd server/ml && source .venv/bin/activate && pytest -q
+cd server/ml && source .venv/bin/activate
+pytest -q                 # 单元 + 接口
+pytest -q tests/unit      # 仅 Mock 适配器单元测试
 ```
+
+说明见 [`docs/05-测试/单元测试说明.md`](../../docs/05-测试/单元测试说明.md)。
