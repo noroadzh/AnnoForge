@@ -21,13 +21,17 @@ class Settings(BaseSettings):
     jwt_expire_minutes: int = 60 * 24
 
     redis_url: str = "redis://localhost:6379/0"
+    media_backend: str = "local"  # local | minio
+    media_local_root: str = "./data/media"
     minio_endpoint: str = "localhost:9000"
     minio_access_key: str = "minioadmin"
     minio_secret_key: str = "minioadmin"
     minio_bucket: str = "annoforge"
+    minio_secure: bool = False
     celery_broker_url: str = "redis://localhost:6379/1"
     celery_eager: bool = True  # True for local/tests without Redis
     ml_base_url: str = "http://127.0.0.1:8001"
+
 
 
 

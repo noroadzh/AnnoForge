@@ -54,3 +54,11 @@ class AnnotationOut(BaseModel):
 class AnnotationListOut(BaseModel):
     version: int
     items: list[AnnotationOut]
+
+
+class TaskStatusUpdate(BaseModel):
+    status: str = Field(min_length=1, max_length=32)
+
+
+class AcceptPrelabelRequest(BaseModel):
+    annotation_ids: list[UUID] | None = None

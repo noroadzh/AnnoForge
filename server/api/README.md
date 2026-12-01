@@ -23,7 +23,9 @@ uv pip install -e ".[dev]"
 | `DATABASE_URL` | `sqlite+aiosqlite:///./data/annoforge.db` | 生产建议 `postgresql+asyncpg://...` |
 | `DB_AUTO_CREATE` | `true` | 启动时 `create_all`（开发）；生产建议 `false` + Alembic |
 | `JWT_SECRET` | dev 占位 | **生产必须修改** |
-| `MINIO_*` | 占位 | 本阶段不实际上传 |
+| `MEDIA_BACKEND` | `local` | `local` 或 `minio` |
+| `MEDIA_LOCAL_ROOT` | `./data/media` | local 存储根目录 |
+| `MINIO_*` | 占位 | `MEDIA_BACKEND=minio` 时使用 |
 
 ## 启动
 
@@ -42,9 +44,12 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 | GET | `/api/v1/auth/me` | 当前用户 |
 | POST/GET | `/api/v1/projects` | 创建/列表 |
 | GET | `/api/v1/projects/{id}` | 详情 |
-| POST/GET | `/api/v1/projects/{id}/tasks` | 创建/列表任务 |
-| GET | `/api/v1/tasks/{id}` | 任务详情 |
+| GET/PUT | `/api/v1/projects/{id}/label-schema` | 标签体系 |
+| POST | `/api/v1/projects/{id}/media/upload` | 上传媒体并建任务（local/MinIO） |
+| POST/GET | `/api/v1/projects/{id}/tasks` | 创建/列表任务（`?status=`） |
+| GET/PATCH | `/api/v1/tasks/{id}` | 详情 / 更新状态 |
 | GET/PUT | `/api/v1/tasks/{id}/annotations` | 读/写标注（PUT 带 `version`） |
+| POST | `/api/v1/tasks/{id}/annotations/accept-prelabel` | 接受预标注候选 |
 | POST | `/api/v1/projects/{id}/prelabel-jobs` | 创建预标注 Job（Celery） |
 | GET | `/api/v1/prelabel-jobs/{id}` | 查询 Job |
 | POST | `/api/v1/prelabel-jobs/{id}/retry` | 重试 |

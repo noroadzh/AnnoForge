@@ -1,8 +1,17 @@
 from app.db.models.annotation import Annotation
+from app.db.models.label_schema import LabelSchema
 from app.db.models.membership import Membership
 from app.db.models.prelabel_job import PreLabelJob
 from app.db.models.project import Project
 from app.db.models.task import Task
 from app.db.models.user import User
 
-__all__ = ["User", "Project", "Membership", "Task", "Annotation", "PreLabelJob"]
+__all__ = [
+    "User",
+    "Project",
+    "Membership",
+    "Task",
+    "Annotation",
+    "PreLabelJob",
+    "LabelSchema",
+]

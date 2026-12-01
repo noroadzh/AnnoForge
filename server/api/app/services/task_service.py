@@ -39,9 +39,15 @@ class TaskService:
         await self.db.refresh(task)
         return task
 
-    async def list_for_project(self, user: User, project_id: UUID) -> list[Task]:
+    ALLOWED_STATUSES = frozenset({"ready", "in_progress", "submitted", "accepted", "rejected"})
+
+    async def list_for_project(
+        self, user: User, project_id: UUID, *, status: str | None = None
+    ) -> list[Task]:
         await self.projects.get_accessible(user, project_id)
-        return await self.tasks.list_by_project(project_id)
+        if status and status not in self.ALLOWED_STATUSES:
+            raise AppError("VALIDATION_ERROR", f"Invalid status filter: {status}", status_code=422)
+        return await self.tasks.list_by_project(project_id, status=status)
 
     async def get(self, user: User, task_id: UUID) -> Task:
         task = await self.tasks.get(task_id)
@@ -49,6 +55,41 @@ class TaskService:
             raise AppError("NOT_FOUND", "Task not found", status_code=404)
         await self.projects.get_accessible(user, task.project_id)
         return task
+
+    async def update_status(self, user: User, task_id: UUID, *, status: str) -> Task:
+        if status not in self.ALLOWED_STATUSES:
+            raise AppError("VALIDATION_ERROR", f"Invalid status: {status}", status_code=422)
+        task = await self.get(user, task_id)
+        task.status = status
+        await self.db.commit()
+        await self.db.refresh(task)
+        return task
+
+    async def accept_prelabel(
+        self, user: User, task_id: UUID, *, annotation_ids: list[UUID] | None = None
+    ) -> tuple[Task, list[Annotation]]:
+        task = await self.tasks.get_with_annotations(task_id)
+        if task is None:
+            raise AppError("NOT_FOUND", "Task not found", status_code=404)
+        await self.projects.get_accessible(user, task.project_id)
+
+        id_set = set(annotation_ids) if annotation_ids else None
+        changed = False
+        for ann in task.annotations:
+            if ann.status != "candidate":
+                continue
+            if id_set is not None and ann.id not in id_set:
+                continue
+            ann.status = "draft"
+            ann.source = "human"
+            changed = True
+        if not changed:
+            raise AppError("VALIDATION_ERROR", "No candidate annotations to accept", status_code=422)
+        task.annotation_version += 1
+        await self.db.commit()
+        refreshed = await self.tasks.get_with_annotations(task_id)
+        assert refreshed is not None
+        return refreshed, list(refreshed.annotations)
 
     async def get_annotations(self, user: User, task_id: UUID) -> tuple[Task, list[Annotation]]:
         task = await self.tasks.get_with_annotations(task_id)

@@ -1,13 +1,15 @@
 from uuid import UUID
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 
 from app.api.schemas.task import (
+    AcceptPrelabelRequest,
     AnnotationListOut,
     AnnotationOut,
     AnnotationPutRequest,
     TaskCreate,
     TaskOut,
+    TaskStatusUpdate,
 )
 from app.core.deps import CurrentUser, DbSession
 from app.services.task_service import TaskService
@@ -34,14 +36,30 @@ async def create_task(
 
 
 @router.get("/projects/{project_id}/tasks", response_model=list[TaskOut])
-async def list_tasks(project_id: UUID, db: DbSession, user: CurrentUser) -> list[TaskOut]:
-    tasks = await TaskService(db).list_for_project(user, project_id)
+async def list_tasks(
+    project_id: UUID,
+    db: DbSession,
+    user: CurrentUser,
+    status: str | None = Query(default=None),
+) -> list[TaskOut]:
+    tasks = await TaskService(db).list_for_project(user, project_id, status=status)
     return [TaskOut.model_validate(t) for t in tasks]
 
 
 @router.get("/tasks/{task_id}", response_model=TaskOut)
 async def get_task(task_id: UUID, db: DbSession, user: CurrentUser) -> TaskOut:
     task = await TaskService(db).get(user, task_id)
+    return TaskOut.model_validate(task)
+
+
+@router.patch("/tasks/{task_id}", response_model=TaskOut)
+async def patch_task(
+    task_id: UUID,
+    body: TaskStatusUpdate,
+    db: DbSession,
+    user: CurrentUser,
+) -> TaskOut:
+    task = await TaskService(db).update_status(user, task_id, status=body.status)
     return TaskOut.model_validate(task)
 
 
@@ -67,6 +85,21 @@ async def put_annotations(
         version=body.version,
         items=[item.model_dump() for item in body.items],
     )
+    return AnnotationListOut(
+        version=task.annotation_version,
+        items=[AnnotationOut.model_validate(a) for a in items],
+    )
+
+
+@router.post("/tasks/{task_id}/annotations/accept-prelabel", response_model=AnnotationListOut)
+async def accept_prelabel(
+    task_id: UUID,
+    db: DbSession,
+    user: CurrentUser,
+    body: AcceptPrelabelRequest | None = None,
+) -> AnnotationListOut:
+    ids = body.annotation_ids if body else None
+    task, items = await TaskService(db).accept_prelabel(user, task_id, annotation_ids=ids)
     return AnnotationListOut(
         version=task.annotation_version,
         items=[AnnotationOut.model_validate(a) for a in items],
