@@ -28,7 +28,7 @@ Python 后端全部在 `server/`，前端全部在 `web/`。文档索引见 [`do
 
 ## 开发状态
 
-已落地：文档、`server/api` 核心域（JWT 认证、Project / Task / Annotation）。`web/`、`server/ml`、预标注队列尚未实现。
+已落地：文档、`server/api` 核心域（认证 / Project / Task / Annotation）、预标注 Job（Celery）与 `server/ml` Mock 推理。`web/` 尚未实现。
 
 ### 启动主 API
 

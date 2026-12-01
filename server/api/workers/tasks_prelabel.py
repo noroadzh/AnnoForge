@@ -1,0 +1,102 @@
+import asyncio
+from uuid import UUID
+
+import httpx
+
+from app.core.settings import get_settings
+from app.db.models import Annotation, PreLabelJob, Task
+from app.db.session import get_session_factory, reset_engine
+from app.repositories.task_repo import TaskRepository
+from workers.celery_app import celery_app
+
+
+async def _run_job(job_id: UUID) -> None:
+    settings = get_settings()
+    # Fresh engine for this event loop (Celery worker / eager thread)
+    reset_engine()
+    factory = get_session_factory()
+    async with factory() as db:
+        job = await db.get(PreLabelJob, job_id)
+        if job is None:
+            return
+        job.status = "running"
+        job.progress = 0
+        job.error = None
+        await db.commit()
+
+        task_ids = [UUID(str(t)) for t in (job.task_ids or [])]
+        total = max(len(task_ids), 1)
+        try:
+            async with httpx.AsyncClient(base_url=settings.ml_base_url, timeout=60.0) as client:
+                for idx, task_id in enumerate(task_ids):
+                    task = await db.get(Task, task_id)
+                    if task is None or task.project_id != job.project_id:
+                        raise RuntimeError(f"task {task_id} not found in project")
+
+                    media_uri = task.media_key or str(task.id)
+                    resp = await client.post(
+                        "/v1/infer",
+                        json={
+                            "model": job.model,
+                            "inputs": [{"media_uri": media_uri, "modality": task.modality}],
+                            "params": job.params_json or {},
+                        },
+                    )
+                    resp.raise_for_status()
+                    payload = resp.json()
+                    anns = payload.get("annotations") or []
+
+                    loaded = await TaskRepository(db).get_with_annotations(task_id)
+                    assert loaded is not None
+                    # Keep existing human annotations; append model candidates
+                    keep = [a for a in loaded.annotations if a.source != "model"]
+                    new_rows = list(keep)
+                    for item in anns:
+                        new_rows.append(
+                            Annotation(
+                                task_id=loaded.id,
+                                label_id=item.get("label_id") or "",
+                                ann_type=item["ann_type"],
+                                payload_json=item.get("payload") or {},
+                                source=item.get("source") or "model",
+                                model_name=item.get("model_name") or job.model,
+                                status=item.get("status") or "candidate",
+                            )
+                        )
+                    await TaskRepository(db).replace_annotations(loaded, new_rows)
+                    job.progress = int(((idx + 1) / total) * 100)
+                    await db.commit()
+
+            job = await db.get(PreLabelJob, job_id)
+            assert job is not None
+            job.status = "succeeded"
+            job.progress = 100
+            await db.commit()
+        except Exception as exc:  # noqa: BLE001 - persist failure on job
+            await db.rollback()
+            async with factory() as db2:
+                job = await db2.get(PreLabelJob, job_id)
+                if job:
+                    job.status = "failed"
+                    job.error = str(exc)[:2000]
+                    await db2.commit()
+            raise
+
+
+def _run_async(coro) -> None:
+    """Run coroutine from sync Celery; safe under pytest-asyncio eager mode."""
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        asyncio.run(coro)
+        return
+    # Eager mode may already be inside an event loop — use a worker thread.
+    import concurrent.futures
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+        pool.submit(lambda: asyncio.run(coro)).result()
+
+
+@celery_app.task(name="prelabel.run_job")
+def run_prelabel_job(job_id: str) -> None:
+    _run_async(_run_job(UUID(job_id)))

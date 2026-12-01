@@ -45,6 +45,16 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 | POST/GET | `/api/v1/projects/{id}/tasks` | 创建/列表任务 |
 | GET | `/api/v1/tasks/{id}` | 任务详情 |
 | GET/PUT | `/api/v1/tasks/{id}/annotations` | 读/写标注（PUT 带 `version`） |
+| POST | `/api/v1/projects/{id}/prelabel-jobs` | 创建预标注 Job（Celery） |
+| GET | `/api/v1/prelabel-jobs/{id}` | 查询 Job |
+| POST | `/api/v1/prelabel-jobs/{id}/retry` | 重试 |
+
+预标注依赖 `server/ml`（默认 `ANNOFORGE_ML_BASE_URL=http://127.0.0.1:8001`）。本地可用 `ANNOFORGE_CELERY_EAGER=true` 同步执行；生产设 `false` 并启动 worker：
+
+```bash
+cd server/api && source .venv/bin/activate
+celery -A workers.celery_app.celery_app worker -l info
+```
 
 ## 迁移（Alembic）
 

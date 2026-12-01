@@ -26,6 +26,9 @@ class Settings(BaseSettings):
     minio_secret_key: str = "minioadmin"
     minio_bucket: str = "annoforge"
     celery_broker_url: str = "redis://localhost:6379/1"
+    celery_eager: bool = True  # True for local/tests without Redis
+    ml_base_url: str = "http://127.0.0.1:8001"
+
 
 
 @lru_cache
