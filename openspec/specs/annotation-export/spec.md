@@ -20,6 +20,10 @@ The system SHALL provide a COCO export endpoint for an accessible project that r
 - **WHEN** a member requests COCO export for a project that has image tasks with bbox and/or polygon annotations
 - **THEN** the response includes those image tasks under `images`, mapped categories under `categories`, and corresponding COCO annotation objects with `bbox` and (for polygons) `segmentation`
 
+#### Scenario: COCO export includes segmentation ann_type
+- **WHEN** a member requests COCO export for image tasks with `ann_type` segmentation and valid points
+- **THEN** those annotations appear in COCO `annotations` with polygon-style `segmentation` rings
+
 #### Scenario: Empty project still returns valid COCO document
 - **WHEN** a member requests COCO export for a project with no image tasks or no exportable geometries
 - **THEN** the response is a valid COCO document with empty `images` and/or `annotations` arrays as appropriate
@@ -47,11 +51,15 @@ The COCO export SHALL map `bbox` annotations with payload `{x,y,w,h}` to COCO `b
 - **THEN** the COCO annotation has `bbox` `[x,y,w,h]`, empty `segmentation`, and `area` `w*h`
 
 ### Requirement: COCO polygon geometry mapping
-The COCO export SHALL map `polygon` annotations with at least three `[x,y]` points to a flat `segmentation` ring plus a derived axis-aligned `bbox` whose `area` is width times height.
+The COCO export SHALL map `polygon` and `segmentation` annotations with at least three `[x,y]` points to a flat `segmentation` ring plus a derived axis-aligned `bbox` whose `area` is width times height. `segmentation` ann_type uses the same points payload as polygon (polygon approximation).
 
 #### Scenario: Polygon maps to segmentation and outer bbox
 - **WHEN** an image task has a polygon annotation with at least three points
 - **THEN** the COCO annotation has a flat `segmentation` ring, a derived `bbox`, and matching `area`
+
+#### Scenario: Segmentation ann_type maps like polygon
+- **WHEN** an image task has a segmentation annotation with at least three points
+- **THEN** the COCO annotation is included with the same mapping as polygon
 
 ### Requirement: COCO export skips invalid geometry without failing
 The COCO export SHALL skip annotations that lack required geometry fields, have fewer than three polygon points, or use an unsupported `ann_type`, without failing the export. It SHALL include annotations regardless of `source` or `status`. Image `width` and `height` MAY be `0` when pixel size is unknown.

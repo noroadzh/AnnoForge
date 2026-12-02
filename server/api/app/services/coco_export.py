@@ -115,7 +115,7 @@ def build_coco_document(
                     continue
                 bbox, area = mapped
                 segmentation: list[Any] = []
-            elif ann_type == "polygon":
+            elif ann_type in {"polygon", "segmentation"}:
                 mapped_poly = _polygon_from_payload(payload)
                 if mapped_poly is None:
                     continue

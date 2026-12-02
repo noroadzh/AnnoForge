@@ -1,6 +1,32 @@
 from app.services.coco_export import build_coco_document
 
 
+def test_segmentation_ann_type_maps_like_polygon() -> None:
+    doc = build_coco_document(
+        project_id="p1",
+        tasks=[
+            {
+                "modality": "image",
+                "media_key": "seg.jpg",
+                "annotations": [
+                    {
+                        "label_id": "person",
+                        "ann_type": "segmentation",
+                        "payload": {"points": [[0, 0], [4, 0], [4, 3]]},
+                    }
+                ],
+            }
+        ],
+        labels=[{"id": "person", "name": "Person"}],
+    )
+    assert len(doc["annotations"]) == 1
+    ann = doc["annotations"][0]
+    assert ann["segmentation"] == [[0, 0, 4, 0, 4, 3]]
+    assert ann["bbox"] == [0, 0, 4, 3]
+    assert ann["area"] == 12
+    assert ann["category_id"] == 1
+
+
 def test_bbox_and_polygon_mapping() -> None:
     doc = build_coco_document(
         project_id="p1",
