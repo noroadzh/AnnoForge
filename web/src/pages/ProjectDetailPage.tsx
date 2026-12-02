@@ -137,8 +137,8 @@ export function ProjectDetailPage() {
       if (result.ok.length) {
         message.success(
           result.ok.length === 1
-            ? "Image uploaded"
-            : `Uploaded ${result.ok.length} images`,
+            ? "Media uploaded"
+            : `Uploaded ${result.ok.length} files`,
         );
       }
       if (result.failed.length) {
@@ -247,7 +247,7 @@ export function ProjectDetailPage() {
                 Run prelabel ({selectedTaskIds.length})
               </Button>
               <Upload
-                accept="image/*"
+                accept="image/*,video/*"
                 multiple
                 showUploadList={false}
                 disabled={!current || uploading}
@@ -259,7 +259,7 @@ export function ProjectDetailPage() {
                 }}
               >
                 <Button loading={uploading} disabled={!current}>
-                  Upload images
+                  Upload media
                 </Button>
               </Upload>
               <Button type="primary" onClick={() => setOpen(true)} disabled={!current}>

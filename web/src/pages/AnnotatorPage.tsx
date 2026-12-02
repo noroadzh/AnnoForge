@@ -1,4 +1,14 @@
-import { Alert, Button, Input, Radio, Select, Space, Typography, message } from "antd";
+import {
+  Alert,
+  Button,
+  Input,
+  Radio,
+  Select,
+  Slider,
+  Space,
+  Typography,
+  message,
+} from "antd";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { acceptPrelabel, discardPrelabel } from "../api/prelabel";
@@ -17,6 +27,12 @@ import { createDebouncer } from "../features/annotation/debounce";
 import { PreferenceAnnotator } from "../features/annotation/PreferenceAnnotator";
 import { readPreferenceMeta } from "../features/annotation/preferencePayload";
 import { TextAnnotator } from "../features/annotation/TextAnnotator";
+import {
+  TIME_EPS_SEC,
+  filterItemsNearTime,
+  paintVideoFrameToCanvas,
+  stampGeometryTime,
+} from "../features/annotation/videoTime";
 import { useProjectRole } from "../features/auth/useProjectRole";
 import { useProjectSocket } from "../realtime/useProjectSocket";
 import type { ProjectEvent } from "../realtime/projectSocket";
@@ -29,10 +45,12 @@ const AUTOSAVE_MS = 800;
 export function AnnotatorPage() {
   const { projectId = "", taskId = "" } = useParams();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
   const controllerRef = useRef<CanvasController | null>(null);
   const labelRef = useRef("object");
   const pollAbortRef = useRef<AbortController | null>(null);
   const autosaveRef = useRef<ReturnType<typeof createDebouncer> | null>(null);
+  const videoTimeRef = useRef(0);
   const { canAnnotate, loading: roleLoading } = useProjectRole(projectId);
   const readOnly = !roleLoading && !canAnnotate;
 
@@ -69,8 +87,12 @@ export function AnnotatorPage() {
   const [taskError, setTaskError] = useState<string | null>(null);
   const [accepting, setAccepting] = useState(false);
   const [discarding, setDiscarding] = useState(false);
+  const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
 
   labelRef.current = labelId;
+  videoTimeRef.current = currentTime;
 
   const candidateCount = items.filter(isCandidateAnnotation).length;
 
@@ -144,15 +166,27 @@ export function AnnotatorPage() {
     ) {
       return;
     }
+    const isVideo = task.modality === "video";
     let cancelled = false;
     let revoke: () => void = () => {};
     const controller = new CanvasController(canvasRef.current, {
       getLabelId: () => labelRef.current,
       onChange: () => {
+        const storeItems = useAnnotationStore.getState().items;
+        if (isVideo) {
+          const t = videoTimeRef.current;
+          const geometry = stampGeometryTime(controller.exportItems(), t);
+          const kept = storeItems.filter((i) => {
+            if (!isGeometryAnnType(i.ann_type)) return true;
+            const pt = (i.payload as { t?: unknown }).t;
+            if (typeof pt !== "number") return false;
+            return Math.abs(pt - t) > TIME_EPS_SEC;
+          });
+          setLocalItems([...kept, ...geometry]);
+          return;
+        }
         const geometry = controller.exportItems();
-        const opaque = useAnnotationStore
-          .getState()
-          .items.filter((i) => !isGeometryAnnType(i.ann_type));
+        const opaque = storeItems.filter((i) => !isGeometryAnnType(i.ann_type));
         setLocalItems([...geometry, ...opaque]);
       },
     });
@@ -168,6 +202,15 @@ export function AnnotatorPage() {
         return;
       }
       revoke = backdrop.revoke;
+      if (isVideo) {
+        setVideoUrl(backdrop.url);
+        controller.loadFromItems(
+          filterItemsNearTime(useAnnotationStore.getState().items, videoTimeRef.current),
+        );
+        controller.setTool(tool);
+        return;
+      }
+      setVideoUrl(null);
       try {
         if (backdrop.blob) {
           const bitmap = await decodeImageBitmap(backdrop.blob);
@@ -191,6 +234,7 @@ export function AnnotatorPage() {
     return () => {
       cancelled = true;
       revoke();
+      setVideoUrl(null);
       controller.dispose();
       controllerRef.current = null;
     };
@@ -200,8 +244,34 @@ export function AnnotatorPage() {
   useEffect(() => {
     const c = controllerRef.current;
     if (!c || loading) return;
+    if (task?.modality === "video") {
+      c.loadFromItems(filterItemsNearTime(items, currentTime));
+      return;
+    }
     c.loadFromItems(items);
-  }, [items, loading]);
+  }, [items, loading, task?.modality, currentTime]);
+
+  useEffect(() => {
+    if (task?.modality !== "video") return;
+    const video = videoRef.current;
+    const controller = controllerRef.current;
+    if (!video || !controller) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        await paintVideoFrameToCanvas(video, controller);
+        if (!cancelled) {
+          controller.loadFromItems(filterItemsNearTime(items, currentTime));
+        }
+      } catch {
+        /* ignore paint failures while seeking */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentTime, task?.modality, videoUrl]);
 
   useEffect(() => {
     if (readOnly) {
@@ -227,18 +297,27 @@ export function AnnotatorPage() {
 
   async function onSave(opts?: { quiet?: boolean }) {
     const quiet = opts?.quiet ?? false;
-    const toSave =
-      task?.modality === "text" || task?.modality === "llm_preference"
-        ? useAnnotationStore.getState().items
-        : [
-            ...(controllerRef.current?.exportItems() ??
-              useAnnotationStore
-                .getState()
-                .items.filter((i) => isGeometryAnnType(i.ann_type))),
-            ...useAnnotationStore
-              .getState()
-              .items.filter((i) => !isGeometryAnnType(i.ann_type)),
-          ];
+    let toSave = useAnnotationStore.getState().items;
+    if (task?.modality === "video") {
+      const t = videoTimeRef.current;
+      const fromCanvas = stampGeometryTime(
+        controllerRef.current?.exportItems() ?? [],
+        t,
+      );
+      const kept = toSave.filter((i) => {
+        if (!isGeometryAnnType(i.ann_type)) return true;
+        const pt = (i.payload as { t?: unknown }).t;
+        if (typeof pt !== "number") return false;
+        return Math.abs(pt - t) > TIME_EPS_SEC;
+      });
+      toSave = [...kept, ...fromCanvas];
+    } else if (task?.modality !== "text" && task?.modality !== "llm_preference") {
+      toSave = [
+        ...(controllerRef.current?.exportItems() ??
+          toSave.filter((i) => isGeometryAnnType(i.ann_type))),
+        ...toSave.filter((i) => !isGeometryAnnType(i.ann_type)),
+      ];
+    }
     const ok = await save(toSave);
     if (ok) {
       if (!quiet) message.success("Saved");
@@ -272,6 +351,7 @@ export function AnnotatorPage() {
     typeof task?.meta_json?.text === "string" ? (task.meta_json.text as string) : "";
   const isTextTask = task?.modality === "text";
   const isPrefTask = task?.modality === "llm_preference";
+  const isVideoTask = task?.modality === "video";
   const prefMeta = readPreferenceMeta(task?.meta_json);
 
   async function onReload() {
@@ -437,9 +517,48 @@ export function AnnotatorPage() {
         />
       ) : (
         <Space align="start" size="large" wrap>
-          <div style={{ overflow: "auto", border: "1px solid #d9d9d9", background: "#fff" }}>
-            <canvas ref={canvasRef} />
-          </div>
+          <Space direction="vertical" size="small">
+            {isVideoTask ? (
+              <>
+                <video
+                  ref={videoRef}
+                  src={videoUrl ?? undefined}
+                  controls
+                  style={{ maxWidth: 640, background: "#000" }}
+                  onLoadedMetadata={(e) => {
+                    const v = e.currentTarget;
+                    setDuration(Number.isFinite(v.duration) ? v.duration : 0);
+                    setCurrentTime(v.currentTime || 0);
+                  }}
+                  onSeeked={(e) => setCurrentTime(e.currentTarget.currentTime)}
+                  onTimeUpdate={(e) => {
+                    if (!e.currentTarget.paused) {
+                      setCurrentTime(e.currentTarget.currentTime);
+                    }
+                  }}
+                />
+                <Slider
+                  min={0}
+                  max={Math.max(duration, 0.01)}
+                  step={0.01}
+                  value={currentTime}
+                  onChange={(value) => {
+                    const t = Array.isArray(value) ? value[0] : value;
+                    setCurrentTime(t);
+                    if (videoRef.current) videoRef.current.currentTime = t;
+                  }}
+                  tooltip={{ formatter: (v) => `${(v ?? 0).toFixed(2)}s` }}
+                />
+                <Typography.Text type="secondary">
+                  Frame time {currentTime.toFixed(2)}s / {duration.toFixed(2)}s — draw on
+                  the canvas for this timestamp.
+                </Typography.Text>
+              </>
+            ) : null}
+            <div style={{ overflow: "auto", border: "1px solid #d9d9d9", background: "#fff" }}>
+              <canvas ref={canvasRef} />
+            </div>
+          </Space>
           <Space direction="vertical" style={{ width: 280 }}>
             <Typography.Text strong>Tool</Typography.Text>
             <Radio.Group

@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import { uploadProjectMediaBatch } from "./media";
+import { modalityForUploadFile, uploadProjectMediaBatch } from "./media";
 import type { Task } from "../types/task";
 
-const sample = (id: string, key: string): Task => ({
+const sample = (id: string, key: string, modality = "image"): Task => ({
   id,
   project_id: "p1",
-  modality: "image",
+  modality,
   status: "ready",
   media_key: key,
   media_bucket: "local",
@@ -31,5 +31,14 @@ describe("uploadProjectMediaBatch", () => {
     expect(result.ok.map((t) => t.id)).toEqual(["t1", "t3"]);
     expect(result.failed).toEqual([{ name: "b.png", message: "boom" }]);
     expect(upload).toHaveBeenCalledTimes(3);
+    expect(upload).toHaveBeenCalledWith("p1", files[0], "image");
+  });
+
+  it("uploads video files with video modality", async () => {
+    const upload = vi.fn().mockResolvedValue(sample("v1", "a.mp4", "video"));
+    const file = new File([""], "a.mp4", { type: "video/mp4" });
+    expect(modalityForUploadFile(file)).toBe("video");
+    await uploadProjectMediaBatch("p1", [file], upload);
+    expect(upload).toHaveBeenCalledWith("p1", file, "video");
   });
 });

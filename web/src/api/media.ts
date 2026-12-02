@@ -41,6 +41,11 @@ export type MediaBatchResult = {
   failed: { name: string; message: string }[];
 };
 
+export function modalityForUploadFile(file: File): string {
+  if (file.type.startsWith("video/")) return "video";
+  return "image";
+}
+
 export async function uploadProjectMediaBatch(
   projectId: string,
   files: File[],
@@ -50,7 +55,7 @@ export async function uploadProjectMediaBatch(
   const failed: { name: string; message: string }[] = [];
   for (const file of files) {
     try {
-      ok.push(await upload(projectId, file, "image"));
+      ok.push(await upload(projectId, file, modalityForUploadFile(file)));
     } catch (e) {
       failed.push({
         name: file.name || "unnamed",
