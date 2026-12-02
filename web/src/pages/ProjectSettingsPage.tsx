@@ -1,0 +1,372 @@
+import {
+  Alert,
+  Button,
+  Form,
+  Input,
+  Modal,
+  Popconfirm,
+  Select,
+  Space,
+  Table,
+  Tabs,
+  Typography,
+  message,
+} from "antd";
+import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import {
+  downloadJson,
+  exportFilename,
+  fetchAnnotationExport,
+} from "../api/export";
+import { ApiError } from "../api/http";
+import {
+  extractLabels,
+  getLabelSchema,
+  mergeLabelsDefinition,
+  putLabelSchema,
+} from "../api/labelSchema";
+import {
+  addMember,
+  listMembers,
+  removeMember,
+  updateMemberRole,
+} from "../api/members";
+import { getProject } from "../api/projects";
+import type { LabelItem } from "../types/labelSchema";
+import { MEMBER_ROLES, type Member } from "../types/members";
+import { useAuthStore } from "../stores/authStore";
+
+export function ProjectSettingsPage() {
+  const { projectId = "" } = useParams();
+  const me = useAuthStore((s) => s.user);
+  const [projectName, setProjectName] = useState("");
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const [members, setMembers] = useState<Member[]>([]);
+  const [membersLoading, setMembersLoading] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
+  const [adding, setAdding] = useState(false);
+
+  const [labels, setLabels] = useState<LabelItem[]>([]);
+  const [definition, setDefinition] = useState<Record<string, unknown>>({});
+  const [schemaVersion, setSchemaVersion] = useState(0);
+  const [schemaLoading, setSchemaLoading] = useState(false);
+  const [savingLabels, setSavingLabels] = useState(false);
+
+  const [exporting, setExporting] = useState(false);
+
+  async function refreshMembers() {
+    setMembersLoading(true);
+    try {
+      setMembers(await listMembers(projectId));
+    } catch (e) {
+      message.error(e instanceof ApiError ? e.message : "Failed to load members");
+    } finally {
+      setMembersLoading(false);
+    }
+  }
+
+  async function refreshSchema() {
+    setSchemaLoading(true);
+    try {
+      const schema = await getLabelSchema(projectId);
+      setDefinition(schema.definition_json ?? {});
+      setLabels(extractLabels(schema.definition_json ?? {}));
+      setSchemaVersion(schema.version);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404) {
+        setDefinition({});
+        setLabels([]);
+        setSchemaVersion(0);
+      } else {
+        message.error(e instanceof ApiError ? e.message : "Failed to load label schema");
+      }
+    } finally {
+      setSchemaLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const project = await getProject(projectId);
+        if (cancelled) return;
+        setProjectName(project.name);
+        setLoadError(null);
+      } catch (e) {
+        if (!cancelled) {
+          setLoadError(e instanceof Error ? e.message : "Failed to load project");
+        }
+      }
+    })();
+    void refreshMembers();
+    void refreshSchema();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projectId]);
+
+  async function onAddMember(values: { email: string; role: string }) {
+    setAdding(true);
+    try {
+      await addMember(projectId, values);
+      message.success("Member added");
+      setAddOpen(false);
+      await refreshMembers();
+    } catch (e) {
+      message.error(e instanceof ApiError ? e.message : "Add member failed");
+    } finally {
+      setAdding(false);
+    }
+  }
+
+  async function onRoleChange(userId: string, role: string) {
+    try {
+      await updateMemberRole(projectId, userId, role);
+      message.success("Role updated");
+      await refreshMembers();
+    } catch (e) {
+      message.error(e instanceof ApiError ? e.message : "Update role failed");
+    }
+  }
+
+  async function onRemove(userId: string) {
+    try {
+      await removeMember(projectId, userId);
+      message.success("Member removed");
+      await refreshMembers();
+    } catch (e) {
+      message.error(e instanceof ApiError ? e.message : "Remove failed");
+    }
+  }
+
+  async function onSaveLabels() {
+    setSavingLabels(true);
+    try {
+      const cleaned = labels.filter((l) => l.id.trim().length > 0);
+      const next = mergeLabelsDefinition(definition, cleaned);
+      const saved = await putLabelSchema(projectId, next);
+      setDefinition(saved.definition_json ?? next);
+      setLabels(extractLabels(saved.definition_json ?? next));
+      setSchemaVersion(saved.version);
+      message.success("Label schema saved");
+    } catch (e) {
+      message.error(e instanceof ApiError ? e.message : "Save labels failed");
+    } finally {
+      setSavingLabels(false);
+    }
+  }
+
+  async function onExport() {
+    setExporting(true);
+    try {
+      const data = await fetchAnnotationExport(projectId);
+      downloadJson(exportFilename(projectId), data);
+      message.success("Export downloaded");
+    } catch (e) {
+      message.error(e instanceof ApiError ? e.message : "Export failed");
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  if (loadError) {
+    return (
+      <Space direction="vertical">
+        <Link to="/projects">← Projects</Link>
+        <Alert type="error" message={loadError} showIcon />
+      </Space>
+    );
+  }
+
+  return (
+    <Space direction="vertical" size="large" style={{ width: "100%" }}>
+      <div>
+        <Link to={`/projects/${projectId}`}>← {projectName || "Project"}</Link>
+        <Typography.Title level={3} style={{ margin: "8px 0 0" }}>
+          Project settings
+        </Typography.Title>
+      </div>
+
+      <Tabs
+        items={[
+          {
+            key: "members",
+            label: "Members",
+            children: (
+              <Space direction="vertical" style={{ width: "100%" }} size="middle">
+                <Button type="primary" onClick={() => setAddOpen(true)}>
+                  Add member
+                </Button>
+                <Table
+                  rowKey="user_id"
+                  loading={membersLoading}
+                  dataSource={members}
+                  pagination={false}
+                  columns={[
+                    { title: "Email", dataIndex: "email" },
+                    {
+                      title: "Role",
+                      dataIndex: "role",
+                      render: (role: string, row: Member) => (
+                        <Select
+                          value={role}
+                          style={{ width: 140 }}
+                          options={MEMBER_ROLES.map((r) => ({ value: r, label: r }))}
+                          onChange={(value) => void onRoleChange(row.user_id, value)}
+                        />
+                      ),
+                    },
+                    {
+                      title: "Actions",
+                      key: "actions",
+                      render: (_: unknown, row: Member) => (
+                        <Popconfirm
+                          title="Remove this member?"
+                          disabled={row.user_id === me?.id}
+                          onConfirm={() => void onRemove(row.user_id)}
+                        >
+                          <Button
+                            danger
+                            size="small"
+                            disabled={row.user_id === me?.id}
+                          >
+                            Remove
+                          </Button>
+                        </Popconfirm>
+                      ),
+                    },
+                  ]}
+                />
+              </Space>
+            ),
+          },
+          {
+            key: "labels",
+            label: "Labels",
+            children: (
+              <Space direction="vertical" style={{ width: "100%" }} size="middle">
+                <Typography.Text type="secondary">
+                  Schema version {schemaVersion}. Edit label id/name then save.
+                </Typography.Text>
+                <Table
+                  rowKey={(_, index) => String(index)}
+                  loading={schemaLoading}
+                  dataSource={labels}
+                  pagination={false}
+                  columns={[
+                    {
+                      title: "id",
+                      dataIndex: "id",
+                      render: (value: string, _: LabelItem, index: number) => (
+                        <Input
+                          value={value}
+                          onChange={(e) => {
+                            const next = [...labels];
+                            next[index] = { ...next[index], id: e.target.value };
+                            setLabels(next);
+                          }}
+                        />
+                      ),
+                    },
+                    {
+                      title: "name",
+                      dataIndex: "name",
+                      render: (value: string, _: LabelItem, index: number) => (
+                        <Input
+                          value={value}
+                          onChange={(e) => {
+                            const next = [...labels];
+                            next[index] = { ...next[index], name: e.target.value };
+                            setLabels(next);
+                          }}
+                        />
+                      ),
+                    },
+                    {
+                      title: "",
+                      key: "del",
+                      width: 80,
+                      render: (_: unknown, __: LabelItem, index: number) => (
+                        <Button
+                          size="small"
+                          danger
+                          onClick={() =>
+                            setLabels(labels.filter((_, i) => i !== index))
+                          }
+                        >
+                          Remove
+                        </Button>
+                      ),
+                    },
+                  ]}
+                />
+                <Space>
+                  <Button
+                    onClick={() =>
+                      setLabels([...labels, { id: "", name: "" }])
+                    }
+                  >
+                    Add label
+                  </Button>
+                  <Button
+                    type="primary"
+                    loading={savingLabels}
+                    onClick={() => void onSaveLabels()}
+                  >
+                    Save schema
+                  </Button>
+                </Space>
+              </Space>
+            ),
+          },
+          {
+            key: "export",
+            label: "Export",
+            children: (
+              <Space direction="vertical">
+                <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
+                  Download project annotations as JSON from the export API.
+                </Typography.Paragraph>
+                <Button type="primary" loading={exporting} onClick={() => void onExport()}>
+                  Download annotations JSON
+                </Button>
+              </Space>
+            ),
+          },
+        ]}
+      />
+
+      <Modal
+        title="Add member"
+        open={addOpen}
+        onCancel={() => setAddOpen(false)}
+        footer={null}
+        destroyOnHidden
+      >
+        <Form
+          layout="vertical"
+          initialValues={{ role: "annotator" }}
+          onFinish={(values) => void onAddMember(values)}
+        >
+          <Form.Item
+            name="email"
+            label="Email"
+            rules={[{ required: true, type: "email" }]}
+          >
+            <Input />
+          </Form.Item>
+          <Form.Item name="role" label="Role" rules={[{ required: true }]}>
+            <Select options={MEMBER_ROLES.map((r) => ({ value: r, label: r }))} />
+          </Form.Item>
+          <Button type="primary" htmlType="submit" block loading={adding}>
+            Add
+          </Button>
+        </Form>
+      </Modal>
+    </Space>
+  );
+}

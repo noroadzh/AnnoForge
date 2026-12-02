@@ -83,13 +83,22 @@ export function ProjectDetailPage() {
 
   return (
     <Space direction="vertical" size="large" style={{ width: "100%" }}>
-      <Link to="/projects">← Projects</Link>
-      <Typography.Title level={3} style={{ margin: 0 }}>
-        {projectLoading && !current ? "Loading…" : current?.name}
-      </Typography.Title>
-      {current ? (
-        <Typography.Paragraph type="secondary">{current.description || "No description"}</Typography.Paragraph>
-      ) : null}
+      <Space style={{ width: "100%", justifyContent: "space-between", alignItems: "flex-start" }}>
+        <div>
+          <Link to="/projects">← Projects</Link>
+          <Typography.Title level={3} style={{ margin: "8px 0 0" }}>
+            {projectLoading && !current ? "Loading…" : current?.name}
+          </Typography.Title>
+          {current ? (
+            <Typography.Paragraph type="secondary">
+              {current.description || "No description"}
+            </Typography.Paragraph>
+          ) : null}
+        </div>
+        <Link to={`/projects/${id}/settings`}>
+          <Button disabled={!current}>Settings</Button>
+        </Link>
+      </Space>
 
       <Space style={{ width: "100%", justifyContent: "space-between" }}>
         <Typography.Title level={4} style={{ margin: 0 }}>
