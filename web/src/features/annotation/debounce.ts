@@ -1,0 +1,19 @@
+export function createDebouncer(fn: () => void, waitMs: number) {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+
+  return {
+    schedule() {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        timer = null;
+        fn();
+      }, waitMs);
+    },
+    cancel() {
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+    },
+  };
+}

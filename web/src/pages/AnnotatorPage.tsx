@@ -13,6 +13,7 @@ import { isCandidateAnnotation } from "../features/annotation/candidates";
 import { decodeImageBitmap } from "../features/annotation/imageDecode";
 import { resolveBackdropUrl } from "../features/annotation/imageUrl";
 import { isGeometryAnnType } from "../features/annotation/ShapeSerializer";
+import { createDebouncer } from "../features/annotation/debounce";
 import { TextAnnotator } from "../features/annotation/TextAnnotator";
 import { useProjectRole } from "../features/auth/useProjectRole";
 import { useProjectSocket } from "../realtime/useProjectSocket";
@@ -21,12 +22,15 @@ import { useAnnotationStore } from "../stores/annotationStore";
 import { usePrelabelStore } from "../stores/prelabelStore";
 import type { Task } from "../types/task";
 
+const AUTOSAVE_MS = 800;
+
 export function AnnotatorPage() {
   const { projectId = "", taskId = "" } = useParams();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const controllerRef = useRef<CanvasController | null>(null);
   const labelRef = useRef("object");
   const pollAbortRef = useRef<AbortController | null>(null);
+  const autosaveRef = useRef<ReturnType<typeof createDebouncer> | null>(null);
   const { canAnnotate, loading: roleLoading } = useProjectRole(projectId);
   const readOnly = !roleLoading && !canAnnotate;
 
@@ -212,23 +216,48 @@ export function AnnotatorPage() {
     return () => window.removeEventListener("keydown", onKey);
   }, [readOnly]);
 
-  async function onSave() {
+  async function onSave(opts?: { quiet?: boolean }) {
+    const quiet = opts?.quiet ?? false;
     const toSave =
       task?.modality === "text"
-        ? items
+        ? useAnnotationStore.getState().items
         : [
             ...(controllerRef.current?.exportItems() ??
-              items.filter((i) => isGeometryAnnType(i.ann_type))),
-            ...items.filter((i) => !isGeometryAnnType(i.ann_type)),
+              useAnnotationStore
+                .getState()
+                .items.filter((i) => isGeometryAnnType(i.ann_type))),
+            ...useAnnotationStore
+              .getState()
+              .items.filter((i) => !isGeometryAnnType(i.ann_type)),
           ];
     const ok = await save(toSave);
-    if (ok) message.success("Saved");
-    else if (useAnnotationStore.getState().conflict) {
+    if (ok) {
+      if (!quiet) message.success("Saved");
+      return;
+    }
+    if (useAnnotationStore.getState().conflict) {
       message.error("Version conflict — reload and retry");
     } else {
       message.error(useAnnotationStore.getState().error ?? "Save failed");
     }
   }
+
+  useEffect(() => {
+    autosaveRef.current = createDebouncer(() => {
+      void onSave({ quiet: true });
+    }, AUTOSAVE_MS);
+    return () => autosaveRef.current?.cancel();
+    // Recreate only when task identity changes; onSave reads latest via refs/store.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [taskId, task?.modality]);
+
+  useEffect(() => {
+    if (readOnly || !dirty || loading || saving || conflict) {
+      autosaveRef.current?.cancel();
+      return;
+    }
+    autosaveRef.current?.schedule();
+  }, [dirty, items, readOnly, loading, saving, conflict]);
 
   const textBody =
     typeof task?.meta_json?.text === "string" ? (task.meta_json.text as string) : "";

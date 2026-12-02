@@ -18,7 +18,7 @@
 | 1 | P0 | F-AUTH-02 | Web 角色门禁：viewer 只读；annotator 不可管理成员/归档/标签写 | 完成 |
 | 2 | P0 | F-PRJ-03 | 任务状态 `prelabeled` + 列表筛选；预标注成功写状态 | 完成 |
 | 3 | P0 | F-ML-01 | 项目页批量预标注（多 taskIds） | 完成 |
-| 4 | P0 | F-IMG-05 | 标注 debounce 自动保存 | 待办 |
+| 4 | P0 | F-IMG-05 | 标注 debounce 自动保存 | 完成 |
 | 5 | P1 | F-COL-01 / F-ML-02 | 预标注失败 WS；retry API 测试 | 待办 |
 | 6 | P1 | F-LLM-01 | 最小成对偏好 UI（preference_pair） | 待办 |
 | 7 | P0 | F-PRJ-02 | 服务端 zip/多文件导入（客户端循环已有，降优） | 待办 |
