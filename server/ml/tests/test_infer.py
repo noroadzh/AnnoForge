@@ -29,8 +29,11 @@ def test_health_and_models() -> None:
     names = {m["name"] for m in models}
     assert "mock-detect" in names
     assert "yolo-detect" in names
+    assert "sam-segment" in names
     yolo = next(m for m in models if m["name"] == "yolo-detect")
     assert yolo.get("mode") in {"stub", "real"}
+    sam = next(m for m in models if m["name"] == "sam-segment")
+    assert sam.get("mode") in {"stub", "real"}
 
 
 def test_mock_infer() -> None:
@@ -74,6 +77,39 @@ def test_yolo_missing_b64() -> None:
         "/v1/infer",
         json={
             "model": "yolo-detect",
+            "inputs": [{"media_uri": "k", "modality": "image"}],
+        },
+    )
+    assert resp.status_code == 400
+
+
+def test_sam_stub_infer() -> None:
+    b64 = base64.b64encode(_png_bytes(200, 100)).decode("ascii")
+    resp = client.post(
+        "/v1/infer",
+        json={
+            "model": "sam-segment",
+            "inputs": [
+                {
+                    "media_uri": "k",
+                    "modality": "image",
+                    "extra": {"image_b64": b64},
+                }
+            ],
+        },
+    )
+    assert resp.status_code == 200
+    anns = resp.json()["annotations"]
+    assert len(anns) == 1
+    assert anns[0]["ann_type"] == "polygon"
+    assert len(anns[0]["payload"]["points"]) >= 3
+
+
+def test_sam_missing_b64() -> None:
+    resp = client.post(
+        "/v1/infer",
+        json={
+            "model": "sam-segment",
             "inputs": [{"media_uri": "k", "modality": "image"}],
         },
     )

@@ -1,8 +1,9 @@
 # AnnoForge ML (`server/ml`)
 
-预标注推理服务。提供 **mock-detect** 与 **yolo-detect** 适配器，不写业务库。
+预标注推理服务。提供 **mock-detect**、**yolo-detect**、**sam-segment** 适配器，不写业务库。
 
-- `yolo-detect`：默认 **stub**（解码 `extra.image_b64`，按图尺寸出框）。设置 `YOLO_WEIGHTS` 并安装 `pip install -e ".[yolo]"` 后走 ultralytics 真推理。
+- `yolo-detect`：默认 **stub**（解码 `extra.image_b64`，按图尺寸出框）。设置 `YOLO_WEIGHTS` 并安装 `uv pip install -e ".[yolo]"` 后走 ultralytics 真推理。
+- `sam-segment`：默认 **stub**（同需 `image_b64`，输出 **polygon** 候选）。设置 `SAM_WEIGHTS` 并安装 `uv pip install -e ".[sam]"` 后尝试 ultralytics SAM（失败回退 stub）。
 
 ## 安装与启动
 

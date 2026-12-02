@@ -33,3 +33,10 @@ The web application SHALL show the job error when a prelabel job fails and SHALL
 #### Scenario: Retry after failure
 - **WHEN** a prelabel job for the open task reaches failed status
 - **THEN** the application displays the error and allows the user to retry the job
+
+### Requirement: Fallback models include sam-segment
+When the ML models API is unavailable, the web application SHALL include `sam-segment` among the fallback prelabel model options alongside mock and yolo entries.
+
+#### Scenario: Fallback list has sam
+- **WHEN** the models API fails and the annotator loads fallback models
+- **THEN** `sam-segment` is available for selection

@@ -1,11 +1,14 @@
 from app.adapters.mock import MockDetectAdapter
+from app.adapters.sam import SamSegmentAdapter
 from app.adapters.yolo import YoloDetectAdapter
 
 _yolo = YoloDetectAdapter()
+_sam = SamSegmentAdapter()
 
 ADAPTERS = {
     MockDetectAdapter.name: MockDetectAdapter(),
     _yolo.name: _yolo,
+    _sam.name: _sam,
 }
 
 

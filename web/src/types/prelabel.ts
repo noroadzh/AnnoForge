@@ -19,7 +19,8 @@ export const DEFAULT_PRELABEL_MODEL = "mock-detect";
 export const FALLBACK_PRELABEL_MODELS: PrelabelModel[] = [
   { name: "mock-detect", modalities: ["image"] },
   { name: "yolo-detect", modalities: ["image"], mode: "stub" },
-];
+  { name: "sam-segment", modalities: ["image"], mode: "stub" },
+]
 
 export function isTerminalJobStatus(status: string): boolean {
   return status === "succeeded" || status === "failed" || status === "cancelled";
