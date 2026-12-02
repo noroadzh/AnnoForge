@@ -41,3 +41,9 @@ Open `http://localhost:5173`. Vite proxies `/api`, `/health`, `/ready` → `http
 - If task `media_key` is an `http(s)` URL, it is used as the canvas background.
 - Otherwise `/placeholder.svg` is used; set **Image URL override** in the side panel to load any image URL.
 - Media download API is out of scope for this slice.
+
+### Prelabel + WebSocket
+
+- **Run mock-detect** creates `POST /api/v1/projects/{id}/prelabel-jobs` for the open task (needs API + Celery eager or worker + `server/ml`).
+- **Accept candidates** calls `POST /api/v1/tasks/{id}/annotations/accept-prelabel`.
+- Annotator opens `WS /api/v1/ws?token=` (Vite proxies with `ws: true`) and toasts `prelabel.done` / `annotation.updated`.

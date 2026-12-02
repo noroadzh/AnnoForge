@@ -1,12 +1,34 @@
 import { Canvas, FabricImage, Rect } from "fabric";
 import type { AnnotationDto } from "../../types/annotation";
+import { isCandidateAnnotation } from "./candidates";
 import { payloadFromRect, rectPropsFromPayload } from "./ShapeSerializer";
 
 const LABEL_KEY = "annLabelId";
 const ID_KEY = "annId";
+const SOURCE_KEY = "annSource";
+const STATUS_KEY = "annStatus";
+const MODEL_KEY = "annModel";
 
 function isAnnoRect(obj: unknown): obj is Rect {
   return obj instanceof Rect && Boolean((obj as Rect).get(LABEL_KEY));
+}
+
+function styleFor(dto: Pick<AnnotationDto, "source" | "status">): {
+  fill: string;
+  stroke: string;
+  strokeDashArray?: number[];
+} {
+  if (isCandidateAnnotation(dto)) {
+    return {
+      fill: "rgba(250, 140, 22, 0.2)",
+      stroke: "#fa8c16",
+      strokeDashArray: [6, 4],
+    };
+  }
+  return {
+    fill: "rgba(24, 144, 255, 0.2)",
+    stroke: "#1890ff",
+  };
 }
 
 export class CanvasController {
@@ -66,14 +88,17 @@ export class CanvasController {
     for (const item of items) {
       if (item.ann_type !== "bbox") continue;
       const props = rectPropsFromPayload(item.payload);
+      const style = styleFor(item);
       const rect = new Rect({
         ...props,
-        fill: "rgba(24, 144, 255, 0.2)",
-        stroke: "#1890ff",
+        ...style,
         strokeWidth: 2,
         objectCaching: false,
       });
       rect.set(LABEL_KEY, item.label_id);
+      rect.set(SOURCE_KEY, item.source ?? "human");
+      rect.set(STATUS_KEY, item.status ?? "draft");
+      if (item.model_name) rect.set(MODEL_KEY, item.model_name);
       if (item.id) rect.set(ID_KEY, item.id);
       this.canvas.add(rect);
     }
@@ -95,13 +120,15 @@ export class CanvasController {
           scaleY: rect.scaleY,
         });
         const id = rect.get(ID_KEY) as string | undefined;
+        const model = rect.get(MODEL_KEY) as string | undefined;
         return {
           id,
           label_id: String(rect.get(LABEL_KEY) ?? ""),
           ann_type: "bbox" as const,
           payload,
-          status: "draft",
-          source: "human",
+          status: String(rect.get(STATUS_KEY) ?? "draft"),
+          source: String(rect.get(SOURCE_KEY) ?? "human"),
+          model_name: model ?? null,
         };
       });
   }
@@ -122,19 +149,21 @@ export class CanvasController {
       this.drawing = true;
       this.originX = p.x;
       this.originY = p.y;
+      const style = styleFor({ source: "human", status: "draft" });
       this.draft = new Rect({
         left: p.x,
         top: p.y,
         width: 0,
         height: 0,
-        fill: "rgba(24, 144, 255, 0.2)",
-        stroke: "#1890ff",
+        ...style,
         strokeWidth: 2,
         selectable: false,
         evented: false,
         objectCaching: false,
       });
       this.draft.set(LABEL_KEY, this.getLabelId() || "unlabeled");
+      this.draft.set(SOURCE_KEY, "human");
+      this.draft.set(STATUS_KEY, "draft");
       this.canvas.add(this.draft);
     });
 

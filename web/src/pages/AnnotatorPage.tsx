@@ -1,11 +1,17 @@
 import { Alert, Button, Input, Radio, Space, Typography, message } from "antd";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { acceptPrelabel } from "../api/prelabel";
 import { getProject } from "../api/projects";
 import { listTasks } from "../api/tasks";
+import { ApiError } from "../api/http";
 import { CanvasController } from "../features/annotation/CanvasController";
+import { isCandidateAnnotation } from "../features/annotation/candidates";
 import { resolveImageUrl } from "../features/annotation/imageUrl";
+import { useProjectSocket } from "../realtime/useProjectSocket";
+import type { ProjectEvent } from "../realtime/projectSocket";
 import { useAnnotationStore } from "../stores/annotationStore";
+import { usePrelabelStore } from "../stores/prelabelStore";
 import type { Task } from "../types/task";
 
 export function AnnotatorPage() {
@@ -13,6 +19,7 @@ export function AnnotatorPage() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const controllerRef = useRef<CanvasController | null>(null);
   const labelRef = useRef("object");
+  const pollAbortRef = useRef<AbortController | null>(null);
 
   const version = useAnnotationStore((s) => s.version);
   const items = useAnnotationStore((s) => s.items);
@@ -26,14 +33,49 @@ export function AnnotatorPage() {
   const setLocalItems = useAnnotationStore((s) => s.setLocalItems);
   const clear = useAnnotationStore((s) => s.clear);
 
+  const job = usePrelabelStore((s) => s.job);
+  const prelabelRunning = usePrelabelStore((s) => s.running);
+  const prelabelError = usePrelabelStore((s) => s.error);
+  const startPrelabel = usePrelabelStore((s) => s.start);
+  const pollUntilDone = usePrelabelStore((s) => s.pollUntilDone);
+  const markFromEvent = usePrelabelStore((s) => s.markFromEvent);
+  const clearPrelabel = usePrelabelStore((s) => s.clear);
+
   const [task, setTask] = useState<Task | null>(null);
   const [projectName, setProjectName] = useState("");
   const [labelId, setLabelId] = useState("object");
   const [imageOverride, setImageOverride] = useState("");
   const [tool, setTool] = useState<"draw" | "select">("draw");
   const [taskError, setTaskError] = useState<string | null>(null);
+  const [accepting, setAccepting] = useState(false);
 
   labelRef.current = labelId;
+
+  const candidateCount = items.filter(isCandidateAnnotation).length;
+
+  const onSocketEvent = useCallback(
+    (event: ProjectEvent) => {
+      if (event.type === "prelabel.done") {
+        markFromEvent({
+          id: String(event.job_id),
+          status: String(event.status),
+          progress: event.status === "succeeded" ? 100 : undefined,
+        });
+        message.info(`Prelabel ${String(event.status)}`);
+        void load(taskId);
+        return;
+      }
+      if (event.type === "annotation.updated") {
+        message.info("Annotations updated");
+        if (String(event.task_id) === taskId) {
+          void load(taskId);
+        }
+      }
+    },
+    [load, markFromEvent, taskId],
+  );
+
+  useProjectSocket(projectId, onSocketEvent, Boolean(projectId && taskId));
 
   useEffect(() => {
     let cancelled = false;
@@ -64,8 +106,12 @@ export function AnnotatorPage() {
 
   useEffect(() => {
     void load(taskId);
-    return () => clear();
-  }, [taskId, load, clear]);
+    return () => {
+      clear();
+      clearPrelabel();
+      pollAbortRef.current?.abort();
+    };
+  }, [taskId, load, clear, clearPrelabel]);
 
   useEffect(() => {
     if (!canvasRef.current || !task) return;
@@ -85,7 +131,6 @@ export function AnnotatorPage() {
       controller.dispose();
       controllerRef.current = null;
     };
-    // Re-init when task or image URL changes; items loaded via separate effect
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [task, imageOverride, setLocalItems]);
 
@@ -127,6 +172,42 @@ export function AnnotatorPage() {
     message.info("Reloaded annotations");
   }
 
+  async function onRunPrelabel() {
+    pollAbortRef.current?.abort();
+    const started = await startPrelabel(projectId, taskId);
+    if (!started) {
+      message.error(usePrelabelStore.getState().error ?? "Prelabel failed to start");
+      return;
+    }
+    message.success("Prelabel job started");
+    if (started.status === "succeeded") {
+      await load(taskId);
+      return;
+    }
+    const ac = new AbortController();
+    pollAbortRef.current = ac;
+    const done = await pollUntilDone(started.id, { signal: ac.signal });
+    if (done?.status === "succeeded") {
+      message.success("Prelabel finished");
+      await load(taskId);
+    } else if (done?.status === "failed") {
+      message.error(done.error || "Prelabel failed");
+    }
+  }
+
+  async function onAcceptPrelabel() {
+    setAccepting(true);
+    try {
+      await acceptPrelabel(taskId);
+      message.success("Candidates accepted");
+      await load(taskId);
+    } catch (e) {
+      message.error(e instanceof ApiError ? e.message : "Accept failed");
+    } finally {
+      setAccepting(false);
+    }
+  }
+
   if (taskError) {
     return (
       <Space direction="vertical">
@@ -148,6 +229,7 @@ export function AnnotatorPage() {
             version {version}
             {dirty ? " · unsaved" : ""}
             {task ? ` · media_key: ${task.media_key || "(empty)"}` : ""}
+            {candidateCount ? ` · candidates: ${candidateCount}` : ""}
           </Typography.Text>
         </div>
         <Space>
@@ -174,12 +256,13 @@ export function AnnotatorPage() {
         />
       ) : null}
       {error && !conflict ? <Alert type="error" message={error} showIcon /> : null}
+      {prelabelError ? <Alert type="error" message={prelabelError} showIcon /> : null}
 
       <Space align="start" size="large" wrap>
         <div style={{ overflow: "auto", border: "1px solid #d9d9d9", background: "#fff" }}>
           <canvas ref={canvasRef} />
         </div>
-        <Space direction="vertical" style={{ width: 260 }}>
+        <Space direction="vertical" style={{ width: 280 }}>
           <Typography.Text strong>Tool</Typography.Text>
           <Radio.Group
             value={tool}
@@ -198,9 +281,29 @@ export function AnnotatorPage() {
             value={imageOverride}
             onChange={(e) => setImageOverride(e.target.value)}
           />
+          <Typography.Text strong>Prelabel</Typography.Text>
+          <Button
+            loading={prelabelRunning}
+            onClick={() => void onRunPrelabel()}
+            disabled={!task}
+          >
+            Run mock-detect
+          </Button>
+          <Button
+            loading={accepting}
+            onClick={() => void onAcceptPrelabel()}
+            disabled={!task || candidateCount === 0}
+          >
+            Accept candidates ({candidateCount})
+          </Button>
+          {job ? (
+            <Typography.Text type="secondary">
+              Job {job.id.slice(0, 8)}… · {job.status} · {job.progress}%
+            </Typography.Text>
+          ) : null}
           <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
-            Draw mode: drag on canvas. Select mode: move/resize; Delete key removes
-            selection. Save writes all boxes with optimistic versioning.
+            Orange dashed boxes are model candidates. WS events toast and refresh this
+            task when applicable.
           </Typography.Paragraph>
           <Button danger onClick={() => controllerRef.current?.deleteActive()}>
             Delete selected
