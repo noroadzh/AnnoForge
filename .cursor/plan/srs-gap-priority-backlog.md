@@ -33,4 +33,7 @@
 | 9 | P1 | M4 | 最小 K8s | 完成 |
 | 10 | P1 | F-COL-02 | 任务 soft lock | 完成 |
 
-可关闭 P0/P1 缺口已清。后续可选：真模型权重、OT、像素掩膜、生产级 K8s。
+| 11 | P1 | F-PRJ-04 | COCO 导出含 segmentation | 完成 |
+| 12 | P1 | F-PRJ-03 | Annotator Submit 按钮 | 完成 |
+
+可关闭 P0/P1 缺口已清。后续可选：audit 查询 UI、COCO width/height、ready 探针对齐、真模型权重、OT、像素掩膜、生产级 K8s。

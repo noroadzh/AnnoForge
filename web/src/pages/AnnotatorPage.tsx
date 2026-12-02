@@ -19,7 +19,7 @@ import {
 } from "../api/locks";
 import { acceptPrelabel, discardPrelabel } from "../api/prelabel";
 import { getProject } from "../api/projects";
-import { listTasks } from "../api/tasks";
+import { listTasks, updateTaskStatus } from "../api/tasks";
 import { ApiError } from "../api/http";
 import {
   CanvasController,
@@ -98,6 +98,7 @@ export function AnnotatorPage() {
   const [taskError, setTaskError] = useState<string | null>(null);
   const [accepting, setAccepting] = useState(false);
   const [discarding, setDiscarding] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -390,7 +391,7 @@ export function AnnotatorPage() {
     return () => window.removeEventListener("keydown", onKey);
   }, [readOnly]);
 
-  async function onSave(opts?: { quiet?: boolean }) {
+  async function onSave(opts?: { quiet?: boolean }): Promise<boolean> {
     const quiet = opts?.quiet ?? false;
     let toSave = useAnnotationStore.getState().items;
     if (task?.modality === "video") {
@@ -420,13 +421,14 @@ export function AnnotatorPage() {
     const ok = await save(toSave);
     if (ok) {
       if (!quiet) message.success("Saved");
-      return;
+      return true;
     }
     if (useAnnotationStore.getState().conflict) {
       message.error("Version conflict — reload and retry");
     } else {
       message.error(useAnnotationStore.getState().error ?? "Save failed");
     }
+    return false;
   }
 
   useEffect(() => {
@@ -531,6 +533,27 @@ export function AnnotatorPage() {
     }
   }
 
+  async function onSubmitTask() {
+    if (readOnly || submitting) return;
+    setSubmitting(true);
+    try {
+      if (dirty) {
+        const ok = await onSave({ quiet: true });
+        if (!ok) {
+          message.error("Save failed; cannot submit");
+          return;
+        }
+      }
+      const updated = await updateTaskStatus(taskId, "submitted");
+      setTask(updated);
+      message.success("Task submitted");
+    } catch (e) {
+      message.error(e instanceof ApiError ? e.message : "Submit failed");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   if (taskError) {
     return (
       <Space direction="vertical">
@@ -550,6 +573,7 @@ export function AnnotatorPage() {
           </Typography.Title>
           <Typography.Text type="secondary">
             version {version}
+            {task ? ` · status: ${task.status}` : ""}
             {dirty ? " · unsaved" : ""}
             {task ? ` · media_key: ${task.media_key || "(empty)"}` : ""}
             {candidateCount ? ` · candidates: ${candidateCount}` : ""}
@@ -562,6 +586,21 @@ export function AnnotatorPage() {
           {!readOnly ? (
             <Button type="primary" loading={saving} onClick={() => void onSave()}>
               Save
+            </Button>
+          ) : null}
+          {!readOnly ? (
+            <Button
+              loading={submitting}
+              disabled={
+                loading ||
+                saving ||
+                conflict ||
+                task?.status === "submitted" ||
+                task?.status === "accepted"
+              }
+              onClick={() => void onSubmitTask()}
+            >
+              Submit
             </Button>
           ) : null}
         </Space>
