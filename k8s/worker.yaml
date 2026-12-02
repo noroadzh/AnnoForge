@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+  namespace: annoforge
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: worker
+  template:
+    metadata:
+      labels:
+        app: worker
+    spec:
+      containers:
+        - name: worker
+          image: annoforge/api:dev
+          imagePullPolicy: IfNotPresent
+          command: ["celery", "-A", "workers.celery_app.celery_app", "worker", "-l", "info"]
+          envFrom:
+            - configMapRef:
+                name: annoforge-config
+          env:
+            - name: ANNOFORGE_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: annoforge-secrets
+                  key: DATABASE_URL
+            - name: ANNOFORGE_JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: annoforge-secrets
+                  key: JWT_SECRET
+            - name: ANNOFORGE_MINIO_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: annoforge-secrets
+                  key: MINIO_ROOT_USER
+            - name: ANNOFORGE_MINIO_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: annoforge-secrets
+                  key: MINIO_ROOT_PASSWORD
