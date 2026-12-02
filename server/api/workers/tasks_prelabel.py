@@ -111,6 +111,17 @@ async def _run_job(job_id: UUID) -> None:
                     job.status = "failed"
                     job.error = str(exc)[:2000]
                     await db2.commit()
+                    from app.realtime.hub import hub
+
+                    await hub.broadcast(
+                        job.project_id,
+                        {
+                            "type": "prelabel.done",
+                            "job_id": str(job.id),
+                            "status": "failed",
+                            "error": job.error,
+                        },
+                    )
             raise
 
 

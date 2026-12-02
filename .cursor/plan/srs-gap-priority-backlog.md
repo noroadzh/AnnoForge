@@ -19,7 +19,7 @@
 | 2 | P0 | F-PRJ-03 | 任务状态 `prelabeled` + 列表筛选；预标注成功写状态 | 完成 |
 | 3 | P0 | F-ML-01 | 项目页批量预标注（多 taskIds） | 完成 |
 | 4 | P0 | F-IMG-05 | 标注 debounce 自动保存 | 完成 |
-| 5 | P1 | F-COL-01 / F-ML-02 | 预标注失败 WS；retry API 测试 | 待办 |
+| 5 | P1 | F-COL-01 / F-ML-02 | 预标注失败 WS；retry API 测试 | 完成（fail WS） |
 | 6 | P1 | F-LLM-01 | 最小成对偏好 UI（preference_pair） | 待办 |
 | 7 | P0 | F-PRJ-02 | 服务端 zip/多文件导入（客户端循环已有，降优） | 待办 |
 | 8 | P0 | F-ML-04 | 真实权重文档/开关；非图预标注路径 | 待办 |
