@@ -5,6 +5,7 @@ from fastapi import APIRouter
 from app.core.deps import CurrentUser, DbSession
 from app.repositories.label_schema_repo import LabelSchemaRepository
 from app.repositories.task_repo import TaskRepository
+from app.services.audit_service import AuditService
 from app.services.coco_export import build_coco_document
 from app.services.project_service import ProjectService
 
@@ -45,6 +46,13 @@ async def _load_export_tasks(db: DbSession, project_id: UUID) -> list[dict]:
 async def export_annotations(project_id: UUID, db: DbSession, user: CurrentUser) -> dict:
     await ProjectService(db).require_role(user, project_id, "viewer")
     out_tasks = await _load_export_tasks(db, project_id)
+    await AuditService(db).record(
+        actor_id=user.id,
+        action="export.annotations",
+        project_id=project_id,
+        meta={"task_count": len(out_tasks)},
+    )
+    await db.commit()
     return {"project_id": str(project_id), "tasks": out_tasks}
 
 
@@ -58,4 +66,15 @@ async def export_coco(project_id: UUID, db: DbSession, user: CurrentUser) -> dic
         raw = schema.definition_json.get("labels")
         if isinstance(raw, list):
             labels = [x for x in raw if isinstance(x, dict)]
-    return build_coco_document(str(project_id), out_tasks, labels)
+    doc = build_coco_document(str(project_id), out_tasks, labels)
+    await AuditService(db).record(
+        actor_id=user.id,
+        action="export.coco",
+        project_id=project_id,
+        meta={
+            "image_count": len(doc.get("images") or []),
+            "annotation_count": len(doc.get("annotations") or []),
+        },
+    )
+    await db.commit()
+    return doc

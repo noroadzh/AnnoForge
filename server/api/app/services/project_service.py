@@ -7,6 +7,7 @@ from app.core.roles import ALLOWED_ROLES, role_at_least
 from app.db.models import Membership, Project, User
 from app.repositories.project_repo import ProjectRepository
 from app.repositories.user_repo import UserRepository
+from app.services.audit_service import AuditService
 
 
 class ProjectService:
@@ -36,7 +37,15 @@ class ProjectService:
         await self.require_role(user, project_id, "admin")
         project = await self.projects.get(project_id)
         assert project is not None
+        previous = project.status
         project.status = status
+        if status == "archived" and previous != "archived":
+            await AuditService(self.db).record(
+                actor_id=user.id,
+                action="project.archive",
+                project_id=project_id,
+                meta={"from": previous, "to": status},
+            )
         await self.db.commit()
         await self.db.refresh(project)
         return project

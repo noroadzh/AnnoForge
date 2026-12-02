@@ -1,4 +1,5 @@
 from app.db.models.annotation import Annotation
+from app.db.models.audit_event import AuditEvent
 from app.db.models.label_schema import LabelSchema
 from app.db.models.membership import Membership
 from app.db.models.prelabel_job import PreLabelJob
@@ -14,4 +15,5 @@ __all__ = [
     "Annotation",
     "PreLabelJob",
     "LabelSchema",
+    "AuditEvent",
 ]
