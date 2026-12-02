@@ -30,10 +30,13 @@ def test_health_and_models() -> None:
     assert "mock-detect" in names
     assert "yolo-detect" in names
     assert "sam-segment" in names
+    assert "llm-preference" in names
     yolo = next(m for m in models if m["name"] == "yolo-detect")
     assert yolo.get("mode") in {"stub", "real"}
     sam = next(m for m in models if m["name"] == "sam-segment")
     assert sam.get("mode") in {"stub", "real"}
+    llm = next(m for m in models if m["name"] == "llm-preference")
+    assert llm.get("mode") == "stub"
 
 
 def test_mock_infer() -> None:
@@ -114,6 +117,23 @@ def test_sam_missing_b64() -> None:
         },
     )
     assert resp.status_code == 400
+
+
+def test_llm_preference_stub_infer() -> None:
+    resp = client.post(
+        "/v1/infer",
+        json={
+            "model": "llm-preference",
+            "inputs": [{"media_uri": "k", "modality": "image"}],
+        },
+    )
+    assert resp.status_code == 200
+    anns = resp.json()["annotations"]
+    assert len(anns) == 1
+    assert anns[0]["ann_type"] == "preference_pair"
+    assert anns[0]["payload"]["a_ref"]
+    assert anns[0]["payload"]["b_ref"]
+    assert anns[0]["payload"]["chosen"] in {"a", "b", "tie"}
 
 
 def test_unknown_model() -> None:

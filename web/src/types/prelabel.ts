@@ -20,6 +20,7 @@ export const FALLBACK_PRELABEL_MODELS: PrelabelModel[] = [
   { name: "mock-detect", modalities: ["image"] },
   { name: "yolo-detect", modalities: ["image"], mode: "stub" },
   { name: "sam-segment", modalities: ["image"], mode: "stub" },
+  { name: "llm-preference", modalities: ["image", "text", "llm_preference"], mode: "stub" },
 ]
 
 export function isTerminalJobStatus(status: string): boolean {

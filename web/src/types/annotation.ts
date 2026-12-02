@@ -9,7 +9,17 @@ export type PolygonPayload = {
   points: [number, number][];
 };
 
-export type AnnotationPayload = BBoxPayload | PolygonPayload;
+export type PreferencePairPayload = {
+  a_ref: string;
+  b_ref: string;
+  chosen: "a" | "b" | "tie" | string;
+};
+
+export type AnnotationPayload =
+  | BBoxPayload
+  | PolygonPayload
+  | PreferencePairPayload
+  | Record<string, unknown>;
 
 export type AnnotationDto = {
   id?: string;

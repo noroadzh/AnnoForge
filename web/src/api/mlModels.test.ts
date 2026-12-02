@@ -30,5 +30,6 @@ describe("listMlModelsOrFallback", () => {
     const models = await listMlModelsOrFallback();
     expect(models).toEqual([...FALLBACK_PRELABEL_MODELS]);
     expect(models.map((m) => m.name)).toContain("sam-segment");
+    expect(models.map((m) => m.name)).toContain("llm-preference");
   });
 });

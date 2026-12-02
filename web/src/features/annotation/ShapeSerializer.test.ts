@@ -89,4 +89,22 @@ describe("ShapeSerializer", () => {
       }),
     ).toBeNull();
   });
+
+  it("keeps preference_pair opaque", () => {
+    const dto = fromApiItem({
+      id: "p1",
+      label_id: "llm",
+      ann_type: "preference_pair",
+      payload_json: { a_ref: "response_a", b_ref: "response_b", chosen: "a" },
+      source: "model",
+      model_name: "llm-preference",
+      status: "candidate",
+    });
+    expect(dto?.ann_type).toBe("preference_pair");
+    expect(dto?.payload).toEqual({
+      a_ref: "response_a",
+      b_ref: "response_b",
+      chosen: "a",
+    });
+  });
 });

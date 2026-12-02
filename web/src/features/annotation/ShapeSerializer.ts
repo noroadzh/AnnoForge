@@ -78,7 +78,8 @@ export function polygonPointsFromPayload(
 }
 
 export function fromApiItem(item: AnnotationOut): AnnotationDto | null {
-  if (item.ann_type === "bbox" && isBBoxPayload(item.payload_json)) {
+  if (item.ann_type === "bbox") {
+    if (!isBBoxPayload(item.payload_json)) return null;
     return {
       id: item.id,
       label_id: item.label_id,
@@ -94,7 +95,8 @@ export function fromApiItem(item: AnnotationOut): AnnotationDto | null {
       status: item.status,
     };
   }
-  if (item.ann_type === "polygon" && isPolygonPayload(item.payload_json)) {
+  if (item.ann_type === "polygon") {
+    if (!isPolygonPayload(item.payload_json)) return null;
     return {
       id: item.id,
       label_id: item.label_id,
@@ -109,7 +111,20 @@ export function fromApiItem(item: AnnotationOut): AnnotationDto | null {
       status: item.status,
     };
   }
-  return null;
+  // Opaque passthrough for non-geometry types (e.g. preference_pair)
+  return {
+    id: item.id,
+    label_id: item.label_id,
+    ann_type: item.ann_type,
+    payload: { ...item.payload_json },
+    source: item.source,
+    model_name: item.model_name,
+    status: item.status,
+  };
+}
+
+export function isGeometryAnnType(annType: string): boolean {
+  return annType === "bbox" || annType === "polygon";
 }
 
 export function toPutItem(dto: AnnotationDto): AnnotationPutItem {

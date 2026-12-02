@@ -12,6 +12,7 @@ import {
 import { isCandidateAnnotation } from "../features/annotation/candidates";
 import { decodeImageBitmap } from "../features/annotation/imageDecode";
 import { resolveBackdropUrl } from "../features/annotation/imageUrl";
+import { isGeometryAnnType } from "../features/annotation/ShapeSerializer";
 import { useProjectSocket } from "../realtime/useProjectSocket";
 import type { ProjectEvent } from "../realtime/projectSocket";
 import { useAnnotationStore } from "../stores/annotationStore";
@@ -131,7 +132,11 @@ export function AnnotatorPage() {
     const controller = new CanvasController(canvasRef.current, {
       getLabelId: () => labelRef.current,
       onChange: () => {
-        setLocalItems(controller.exportItems());
+        const geometry = controller.exportItems();
+        const opaque = useAnnotationStore
+          .getState()
+          .items.filter((i) => !isGeometryAnnType(i.ann_type));
+        setLocalItems([...geometry, ...opaque]);
       },
     });
     controllerRef.current = controller;
@@ -198,8 +203,11 @@ export function AnnotatorPage() {
   }, []);
 
   async function onSave() {
-    const exported = controllerRef.current?.exportItems() ?? items;
-    const ok = await save(exported);
+    const geometry = controllerRef.current?.exportItems() ?? items.filter((i) =>
+      isGeometryAnnType(i.ann_type),
+    );
+    const opaque = items.filter((i) => !isGeometryAnnType(i.ann_type));
+    const ok = await save([...geometry, ...opaque]);
     if (ok) message.success("Saved");
     else if (useAnnotationStore.getState().conflict) {
       message.error("Version conflict — reload and retry");
