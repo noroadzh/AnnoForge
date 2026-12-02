@@ -5,11 +5,17 @@ export type BBoxPayload = {
   h: number;
 };
 
+export type PolygonPayload = {
+  points: [number, number][];
+};
+
+export type AnnotationPayload = BBoxPayload | PolygonPayload;
+
 export type AnnotationDto = {
   id?: string;
   label_id: string;
-  ann_type: "bbox" | string;
-  payload: BBoxPayload;
+  ann_type: "bbox" | "polygon" | string;
+  payload: AnnotationPayload;
   source?: string;
   model_name?: string | null;
   status?: string;
@@ -34,7 +40,7 @@ export type AnnotationPutItem = {
   id?: string;
   label_id: string;
   ann_type: string;
-  payload: BBoxPayload;
+  payload: AnnotationPayload;
   source?: string;
   model_name?: string | null;
   status?: string;

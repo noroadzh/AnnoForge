@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   fromApiItem,
+  isPolygonPayload,
+  payloadFromPolygonPoints,
   payloadFromRect,
   rectPropsFromPayload,
   toPutItem,
@@ -45,13 +47,42 @@ describe("ShapeSerializer", () => {
     });
   });
 
-  it("rejects non-bbox API items", () => {
+  it("round-trips polygon API items", () => {
+    const dto = fromApiItem({
+      id: "p1",
+      label_id: "car",
+      ann_type: "polygon",
+      payload_json: {
+        points: [
+          [0, 0],
+          [10, 0],
+          [5, 8],
+        ],
+      },
+      source: "human",
+      model_name: null,
+      status: "draft",
+    });
+    expect(dto?.ann_type).toBe("polygon");
+    expect(dto?.payload).toEqual({
+      points: [
+        [0, 0],
+        [10, 0],
+        [5, 8],
+      ],
+    });
+    expect(toPutItem(dto!).ann_type).toBe("polygon");
+  });
+
+  it("rejects short polygon payloads", () => {
+    expect(isPolygonPayload({ points: [[0, 0], [1, 1]] })).toBe(false);
+    expect(payloadFromPolygonPoints([{ x: 0, y: 0 }, { x: 1, y: 1 }])).toBeNull();
     expect(
       fromApiItem({
         id: "a1",
         label_id: "car",
         ann_type: "polygon",
-        payload_json: { points: [] },
+        payload_json: { points: [[0, 0], [1, 1]] },
         source: "human",
         model_name: null,
         status: "draft",

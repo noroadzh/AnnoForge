@@ -5,7 +5,10 @@ import { acceptPrelabel } from "../api/prelabel";
 import { getProject } from "../api/projects";
 import { listTasks } from "../api/tasks";
 import { ApiError } from "../api/http";
-import { CanvasController } from "../features/annotation/CanvasController";
+import {
+  CanvasController,
+  type AnnotatorTool,
+} from "../features/annotation/CanvasController";
 import { isCandidateAnnotation } from "../features/annotation/candidates";
 import { resolveBackdropUrl } from "../features/annotation/imageUrl";
 import { useProjectSocket } from "../realtime/useProjectSocket";
@@ -50,7 +53,7 @@ export function AnnotatorPage() {
   const [projectName, setProjectName] = useState("");
   const [labelId, setLabelId] = useState("object");
   const [imageOverride, setImageOverride] = useState("");
-  const [tool, setTool] = useState<"draw" | "select">("draw");
+  const [tool, setTool] = useState<AnnotatorTool>("bbox");
   const [taskError, setTaskError] = useState<string | null>(null);
   const [accepting, setAccepting] = useState(false);
 
@@ -144,7 +147,7 @@ export function AnnotatorPage() {
       await controller.setBackgroundImage(backdrop.url);
       if (cancelled) return;
       controller.loadFromItems(useAnnotationStore.getState().items);
-      controller.setDrawMode(tool === "draw");
+      controller.setTool(tool);
     })();
     return () => {
       cancelled = true;
@@ -162,7 +165,7 @@ export function AnnotatorPage() {
   }, [items, loading]);
 
   useEffect(() => {
-    controllerRef.current?.setDrawMode(tool === "draw");
+    controllerRef.current?.setTool(tool);
   }, [tool]);
 
   useEffect(() => {
@@ -313,10 +316,17 @@ export function AnnotatorPage() {
             onChange={(e) => setTool(e.target.value)}
             optionType="button"
             options={[
-              { label: "Draw", value: "draw" },
+              { label: "BBox", value: "bbox" },
+              { label: "Polygon", value: "polygon" },
               { label: "Select", value: "select" },
+              { label: "Pan", value: "pan" },
             ]}
           />
+          <Button onClick={() => controllerRef.current?.fitToView()}>Fit</Button>
+          <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
+            Polygon: click vertices, double-click or Enter to close, Esc to cancel.
+            Wheel zooms; Pan tool drags the view.
+          </Typography.Paragraph>
           <Typography.Text strong>Current label_id</Typography.Text>
           <Input value={labelId} onChange={(e) => setLabelId(e.target.value)} />
           <Typography.Text strong>Image URL override</Typography.Text>

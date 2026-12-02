@@ -1,4 +1,10 @@
-import type { AnnotationDto, AnnotationOut, AnnotationPutItem, BBoxPayload } from "../../types/annotation";
+import type {
+  AnnotationDto,
+  AnnotationOut,
+  AnnotationPutItem,
+  BBoxPayload,
+  PolygonPayload,
+} from "../../types/annotation";
 
 export function isBBoxPayload(value: unknown): value is BBoxPayload {
   if (!value || typeof value !== "object") return false;
@@ -8,6 +14,19 @@ export function isBBoxPayload(value: unknown): value is BBoxPayload {
     typeof v.y === "number" &&
     typeof v.w === "number" &&
     typeof v.h === "number"
+  );
+}
+
+export function isPolygonPayload(value: unknown): value is PolygonPayload {
+  if (!value || typeof value !== "object") return false;
+  const points = (value as Record<string, unknown>).points;
+  if (!Array.isArray(points) || points.length < 3) return false;
+  return points.every(
+    (p) =>
+      Array.isArray(p) &&
+      p.length >= 2 &&
+      typeof p[0] === "number" &&
+      typeof p[1] === "number",
   );
 }
 
@@ -43,31 +62,61 @@ export function rectPropsFromPayload(payload: BBoxPayload): {
   };
 }
 
-export function fromApiItem(item: AnnotationOut): AnnotationDto | null {
-  if (item.ann_type !== "bbox" || !isBBoxPayload(item.payload_json)) {
-    return null;
-  }
+export function payloadFromPolygonPoints(
+  points: Array<{ x: number; y: number }>,
+): PolygonPayload | null {
+  if (points.length < 3) return null;
   return {
-    id: item.id,
-    label_id: item.label_id,
-    ann_type: "bbox",
-    payload: {
-      x: item.payload_json.x,
-      y: item.payload_json.y,
-      w: item.payload_json.w,
-      h: item.payload_json.h,
-    },
-    source: item.source,
-    model_name: item.model_name,
-    status: item.status,
+    points: points.map((p) => [p.x, p.y] as [number, number]),
   };
+}
+
+export function polygonPointsFromPayload(
+  payload: PolygonPayload,
+): Array<{ x: number; y: number }> {
+  return payload.points.map(([x, y]) => ({ x, y }));
+}
+
+export function fromApiItem(item: AnnotationOut): AnnotationDto | null {
+  if (item.ann_type === "bbox" && isBBoxPayload(item.payload_json)) {
+    return {
+      id: item.id,
+      label_id: item.label_id,
+      ann_type: "bbox",
+      payload: {
+        x: item.payload_json.x,
+        y: item.payload_json.y,
+        w: item.payload_json.w,
+        h: item.payload_json.h,
+      },
+      source: item.source,
+      model_name: item.model_name,
+      status: item.status,
+    };
+  }
+  if (item.ann_type === "polygon" && isPolygonPayload(item.payload_json)) {
+    return {
+      id: item.id,
+      label_id: item.label_id,
+      ann_type: "polygon",
+      payload: {
+        points: item.payload_json.points.map(
+          (p) => [p[0], p[1]] as [number, number],
+        ),
+      },
+      source: item.source,
+      model_name: item.model_name,
+      status: item.status,
+    };
+  }
+  return null;
 }
 
 export function toPutItem(dto: AnnotationDto): AnnotationPutItem {
   return {
     id: dto.id,
     label_id: dto.label_id,
-    ann_type: "bbox",
+    ann_type: dto.ann_type,
     payload: dto.payload,
     source: dto.source ?? "human",
     model_name: dto.model_name ?? null,
