@@ -1,4 +1,4 @@
-import { Alert, Button, Input, Radio, Space, Typography, message } from "antd";
+import { Alert, Button, Input, Radio, Select, Space, Typography, message } from "antd";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { acceptPrelabel } from "../api/prelabel";
@@ -36,7 +36,12 @@ export function AnnotatorPage() {
   const job = usePrelabelStore((s) => s.job);
   const prelabelRunning = usePrelabelStore((s) => s.running);
   const prelabelError = usePrelabelStore((s) => s.error);
+  const prelabelModels = usePrelabelStore((s) => s.models);
+  const selectedModel = usePrelabelStore((s) => s.selectedModel);
+  const loadModels = usePrelabelStore((s) => s.loadModels);
+  const setSelectedModel = usePrelabelStore((s) => s.setSelectedModel);
   const startPrelabel = usePrelabelStore((s) => s.start);
+  const retryPrelabel = usePrelabelStore((s) => s.retry);
   const pollUntilDone = usePrelabelStore((s) => s.pollUntilDone);
   const markFromEvent = usePrelabelStore((s) => s.markFromEvent);
   const clearPrelabel = usePrelabelStore((s) => s.clear);
@@ -106,12 +111,13 @@ export function AnnotatorPage() {
 
   useEffect(() => {
     void load(taskId);
+    void loadModels();
     return () => {
       clear();
       clearPrelabel();
       pollAbortRef.current?.abort();
     };
-  }, [taskId, load, clear, clearPrelabel]);
+  }, [taskId, load, loadModels, clear, clearPrelabel]);
 
   useEffect(() => {
     if (!canvasRef.current || !task) return;
@@ -195,6 +201,29 @@ export function AnnotatorPage() {
       return;
     }
     message.success("Prelabel job started");
+    if (started.status === "succeeded") {
+      await load(taskId);
+      return;
+    }
+    const ac = new AbortController();
+    pollAbortRef.current = ac;
+    const done = await pollUntilDone(started.id, { signal: ac.signal });
+    if (done?.status === "succeeded") {
+      message.success("Prelabel finished");
+      await load(taskId);
+    } else if (done?.status === "failed") {
+      message.error(done.error || "Prelabel failed");
+    }
+  }
+
+  async function onRetryPrelabel() {
+    pollAbortRef.current?.abort();
+    const started = await retryPrelabel();
+    if (!started) {
+      message.error(usePrelabelStore.getState().error ?? "Retry failed");
+      return;
+    }
+    message.success("Prelabel retry started");
     if (started.status === "succeeded") {
       await load(taskId);
       return;
@@ -297,13 +326,32 @@ export function AnnotatorPage() {
             onChange={(e) => setImageOverride(e.target.value)}
           />
           <Typography.Text strong>Prelabel</Typography.Text>
+          <Select
+            style={{ width: "100%" }}
+            value={selectedModel}
+            onChange={(value) => setSelectedModel(value)}
+            options={prelabelModels.map((m) => ({
+              value: m.name,
+              label: m.mode ? `${m.name} (${m.mode})` : m.name,
+            }))}
+            disabled={prelabelRunning}
+          />
           <Button
             loading={prelabelRunning}
             onClick={() => void onRunPrelabel()}
             disabled={!task}
           >
-            Run mock-detect
+            Run prelabel
           </Button>
+          {job?.status === "failed" ? (
+            <Button
+              loading={prelabelRunning}
+              onClick={() => void onRetryPrelabel()}
+              disabled={!task}
+            >
+              Retry job
+            </Button>
+          ) : null}
           <Button
             loading={accepting}
             onClick={() => void onAcceptPrelabel()}
@@ -313,7 +361,8 @@ export function AnnotatorPage() {
           </Button>
           {job ? (
             <Typography.Text type="secondary">
-              Job {job.id.slice(0, 8)}… · {job.status} · {job.progress}%
+              Job {job.id.slice(0, 8)}… · {job.model} · {job.status} · {job.progress}%
+              {job.error ? ` · ${job.error}` : ""}
             </Typography.Text>
           ) : null}
           <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>

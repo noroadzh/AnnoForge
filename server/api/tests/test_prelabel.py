@@ -1,8 +1,11 @@
+import base64
+from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
-import httpx
 import pytest
 from httpx import AsyncClient
+
+from app.core.settings import get_settings
 
 
 async def _auth_headers(client: AsyncClient) -> dict[str, str]:
@@ -17,17 +20,26 @@ async def _auth_headers(client: AsyncClient) -> dict[str, str]:
     return {"Authorization": f"Bearer {login.json()['access_token']}"}
 
 
+def _write_local_media(key: str, data: bytes) -> None:
+    root = Path(get_settings().media_local_root)
+    path = root / key
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+
+
 @pytest.mark.asyncio
 async def test_prelabel_job_writes_candidates(client: AsyncClient) -> None:
     headers = await _auth_headers(client)
     project = (
         await client.post("/api/v1/projects", headers=headers, json={"name": "PL"})
     ).json()
+    media_key = f"{project['id']}/a.jpg"
+    _write_local_media(media_key, b"fake-image-bytes")
     task = (
         await client.post(
             f"/api/v1/projects/{project['id']}/tasks",
             headers=headers,
-            json={"modality": "image", "media_key": "a.jpg"},
+            json={"modality": "image", "media_key": media_key},
         )
     ).json()
 
@@ -67,6 +79,10 @@ async def test_prelabel_job_writes_candidates(client: AsyncClient) -> None:
     assert job.json()["status"] == "succeeded"
     assert job.json()["progress"] == 100
 
+    post_json = mock_client.post.await_args.kwargs["json"]
+    extra = post_json["inputs"][0]["extra"]
+    assert extra["image_b64"] == base64.b64encode(b"fake-image-bytes").decode("ascii")
+
     anns = await client.get(f"/api/v1/tasks/{task['id']}/annotations", headers=headers)
     assert anns.status_code == 200
     items = anns.json()["items"]
@@ -74,3 +90,47 @@ async def test_prelabel_job_writes_candidates(client: AsyncClient) -> None:
     assert items[0]["source"] == "model"
     assert items[0]["status"] == "candidate"
     assert items[0]["ann_type"] == "bbox"
+
+
+@pytest.mark.asyncio
+async def test_prelabel_fails_when_media_missing(client: AsyncClient) -> None:
+    from uuid import UUID
+
+    from workers.tasks_prelabel import _run_job
+
+    await client.post(
+        "/api/v1/auth/register",
+        json={"email": "pl2@example.com", "password": "secret1", "display_name": "PL2"},
+    )
+    login = await client.post(
+        "/api/v1/auth/login",
+        json={"email": "pl2@example.com", "password": "secret1"},
+    )
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+    project = (
+        await client.post("/api/v1/projects", headers=headers, json={"name": "PL2"})
+    ).json()
+    task = (
+        await client.post(
+            f"/api/v1/projects/{project['id']}/tasks",
+            headers=headers,
+            json={"modality": "image", "media_key": "missing/nope.jpg"},
+        )
+    ).json()
+
+    with patch("app.services.prelabel_service.run_prelabel_job.delay"):
+        created = await client.post(
+            f"/api/v1/projects/{project['id']}/prelabel-jobs",
+            headers=headers,
+            json={"model": "mock-detect", "task_ids": [task["id"]]},
+        )
+    assert created.status_code == 200
+    job_id = created.json()["id"]
+
+    with pytest.raises(RuntimeError, match="media not found"):
+        await _run_job(UUID(job_id))
+
+    job = await client.get(f"/api/v1/prelabel-jobs/{job_id}", headers=headers)
+    assert job.json()["status"] == "failed"
+    assert "media" in (job.json()["error"] or "").lower()

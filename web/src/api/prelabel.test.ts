@@ -10,4 +10,12 @@ describe("buildCreatePrelabelBody", () => {
       params: {},
     });
   });
+
+  it("uses selected model", () => {
+    expect(buildCreatePrelabelBody("t1", "yolo-detect")).toEqual({
+      model: "yolo-detect",
+      task_ids: ["t1"],
+      params: {},
+    });
+  });
 });

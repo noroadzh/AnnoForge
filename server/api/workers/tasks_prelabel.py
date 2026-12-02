@@ -1,4 +1,5 @@
 import asyncio
+import base64
 from uuid import UUID
 
 import httpx
@@ -7,6 +8,7 @@ from app.core.settings import get_settings
 from app.db.models import Annotation, PreLabelJob, Task
 from app.db.session import get_session_factory, reset_engine
 from app.repositories.task_repo import TaskRepository
+from app.services.media_service import MediaService
 from workers.celery_app import celery_app
 
 
@@ -26,6 +28,7 @@ async def _run_job(job_id: UUID) -> None:
 
         task_ids = [UUID(str(t)) for t in (job.task_ids or [])]
         total = max(len(task_ids), 1)
+        media = MediaService(settings)
         try:
             async with httpx.AsyncClient(base_url=settings.ml_base_url, timeout=60.0) as client:
                 for idx, task_id in enumerate(task_ids):
@@ -34,11 +37,31 @@ async def _run_job(job_id: UUID) -> None:
                         raise RuntimeError(f"task {task_id} not found in project")
 
                     media_uri = task.media_key or str(task.id)
+                    try:
+                        data, _content_type = media.read_bytes(
+                            task.media_key,
+                            media_bucket=task.media_bucket or "",
+                        )
+                    except FileNotFoundError as exc:
+                        raise RuntimeError(f"media not found for task {task_id}: {task.media_key}") from exc
+                    if len(data) > settings.prelabel_max_image_bytes:
+                        raise RuntimeError(
+                            f"media too large for task {task_id}: "
+                            f"{len(data)} > {settings.prelabel_max_image_bytes}"
+                        )
+                    image_b64 = base64.b64encode(data).decode("ascii")
+
                     resp = await client.post(
                         "/v1/infer",
                         json={
                             "model": job.model,
-                            "inputs": [{"media_uri": media_uri, "modality": task.modality}],
+                            "inputs": [
+                                {
+                                    "media_uri": media_uri,
+                                    "modality": task.modality,
+                                    "extra": {"image_b64": image_b64},
+                                }
+                            ],
                             "params": job.params_json or {},
                         },
                     )

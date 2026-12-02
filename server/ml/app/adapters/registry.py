@@ -1,15 +1,23 @@
 from app.adapters.mock import MockDetectAdapter
+from app.adapters.yolo import YoloDetectAdapter
+
+_yolo = YoloDetectAdapter()
 
 ADAPTERS = {
     MockDetectAdapter.name: MockDetectAdapter(),
+    _yolo.name: _yolo,
 }
 
 
 def list_models() -> list[dict]:
-    return [
-        {"name": a.name, "modalities": sorted(a.modalities)}
-        for a in ADAPTERS.values()
-    ]
+    models: list[dict] = []
+    for a in ADAPTERS.values():
+        entry: dict = {"name": a.name, "modalities": sorted(a.modalities)}
+        mode = getattr(a, "mode", None)
+        if mode is not None:
+            entry["mode"] = mode
+        models.append(entry)
+    return models
 
 
 def get_adapter(name: str):

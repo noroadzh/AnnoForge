@@ -55,9 +55,10 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 | GET/PATCH | `/api/v1/tasks/{id}` | 详情 / 更新状态 |
 | GET/PUT | `/api/v1/tasks/{id}/annotations` | 读/写标注（PUT 带 `version`） |
 | POST | `/api/v1/tasks/{id}/annotations/accept-prelabel` | 接受预标注候选 |
-| POST | `/api/v1/projects/{id}/prelabel-jobs` | 创建预标注 Job（Celery） |
+| POST | `/api/v1/projects/{id}/prelabel-jobs` | 创建预标注 Job（Celery；worker 嵌入 media `image_b64`） |
 | GET | `/api/v1/prelabel-jobs/{id}` | 查询 Job |
 | POST | `/api/v1/prelabel-jobs/{id}/retry` | 重试 |
+| GET | `/api/v1/ml/models` | 代理 ML `/v1/models`（需登录） |
 | WS | `/api/v1/ws?token=` | 订阅项目事件（`subscribe` + `project_id`） |
 
 角色：`viewer` < `annotator` < `admin`。写路径（标注、上传、预标注、状态）需 ≥ annotator。

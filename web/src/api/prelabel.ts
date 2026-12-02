@@ -23,6 +23,12 @@ export function getPrelabelJob(jobId: string): Promise<PreLabelJob> {
   return apiFetch<PreLabelJob>(`/prelabel-jobs/${jobId}`);
 }
 
+export function retryPrelabelJob(jobId: string): Promise<PreLabelJob> {
+  return apiFetch<PreLabelJob>(`/prelabel-jobs/${jobId}/retry`, {
+    method: "POST",
+  });
+}
+
 export function acceptPrelabel(
   taskId: string,
   annotationIds?: string[],

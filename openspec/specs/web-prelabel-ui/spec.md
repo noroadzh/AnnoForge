@@ -7,11 +7,11 @@ Lets annotators start a prelabel job for the current task, observe completion, r
 ## Requirements
 
 ### Requirement: User can start a prelabel job for the current task
-The web application SHALL allow an authenticated user on the annotator page to create a prelabel job targeting the current task with a default mock model identifier supported by the backend.
+The web application SHALL allow an authenticated user on the annotator page to create a prelabel job targeting the current task with a **user-selected** model from the available models list (falling back to known defaults such as `mock-detect` and `yolo-detect` when the models API is unavailable).
 
-#### Scenario: Start job
-- **WHEN** the user starts prelabel on an open task
-- **THEN** the application creates a prelabel job and shows its status
+#### Scenario: Start job with selected model
+- **WHEN** the user selects a model and starts prelabel on an open task
+- **THEN** the application creates a prelabel job using that model id and shows its status
 
 ### Requirement: User can refresh after job completion and see candidates
 The web application SHALL refresh task annotations when a prelabel job for the current task completes successfully, and SHALL visually distinguish model candidate annotations from human ones on the canvas.
@@ -26,3 +26,10 @@ The web application SHALL provide an action that calls the accept-prelabel API f
 #### Scenario: Accept updates annotations
 - **WHEN** the user accepts prelabel on a task that has candidates
 - **THEN** the application calls accept-prelabel and refreshes the annotation set
+
+### Requirement: User can retry a failed prelabel job
+The web application SHALL show the job error when a prelabel job fails and SHALL offer a retry action that calls the existing retry API.
+
+#### Scenario: Retry after failure
+- **WHEN** a prelabel job for the open task reaches failed status
+- **THEN** the application displays the error and allows the user to retry the job

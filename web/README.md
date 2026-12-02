@@ -45,6 +45,7 @@ Project page **Upload image** posts to `POST /api/v1/projects/{id}/media/upload`
 
 ### Prelabel + WebSocket
 
-- **Run mock-detect** creates `POST /api/v1/projects/{id}/prelabel-jobs` for the open task (needs API + Celery eager or worker + `server/ml`).
+- Model Select loads `GET /api/v1/ml/models` (fallback `mock-detect` / `yolo-detect`); **Run prelabel** posts a job for the open task.
+- Failed jobs show error + **Retry** (`POST /api/v1/prelabel-jobs/{id}/retry`).
 - **Accept candidates** calls `POST /api/v1/tasks/{id}/annotations/accept-prelabel`.
 - Annotator opens `WS /api/v1/ws?token=` (Vite proxies with `ws: true`) and toasts `prelabel.done` / `annotation.updated`.
