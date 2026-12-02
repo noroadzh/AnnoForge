@@ -21,6 +21,8 @@ class Task(Base):
     media_key: Mapped[str] = mapped_column(String(512), nullable=False, default="")
     meta_json: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
     assignee_id: Mapped[Uuid | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
+    locked_by: Mapped[Uuid | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     annotation_version: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(

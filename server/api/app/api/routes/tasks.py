@@ -2,6 +2,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Query
 
+from app.api.schemas.lock import TaskLockOut
 from app.api.schemas.task import (
     AcceptPrelabelRequest,
     AnnotationListOut,
@@ -13,6 +14,7 @@ from app.api.schemas.task import (
     TaskStatusUpdate,
 )
 from app.core.deps import CurrentUser, DbSession
+from app.services.task_lock_service import TaskLockService
 from app.services.task_service import TaskService
 
 router = APIRouter(tags=["tasks"])
@@ -120,3 +122,23 @@ async def discard_prelabel(
         version=task.annotation_version,
         items=[AnnotationOut.model_validate(a) for a in items],
     )
+
+
+@router.get("/tasks/{task_id}/lock", response_model=TaskLockOut)
+async def get_task_lock(task_id: UUID, db: DbSession, user: CurrentUser) -> TaskLockOut:
+    return TaskLockOut.model_validate(await TaskLockService(db).get(user, task_id))
+
+
+@router.post("/tasks/{task_id}/lock", response_model=TaskLockOut)
+async def acquire_task_lock(task_id: UUID, db: DbSession, user: CurrentUser) -> TaskLockOut:
+    return TaskLockOut.model_validate(await TaskLockService(db).acquire(user, task_id))
+
+
+@router.post("/tasks/{task_id}/lock/heartbeat", response_model=TaskLockOut)
+async def heartbeat_task_lock(task_id: UUID, db: DbSession, user: CurrentUser) -> TaskLockOut:
+    return TaskLockOut.model_validate(await TaskLockService(db).heartbeat(user, task_id))
+
+
+@router.delete("/tasks/{task_id}/lock", response_model=TaskLockOut)
+async def release_task_lock(task_id: UUID, db: DbSession, user: CurrentUser) -> TaskLockOut:
+    return TaskLockOut.model_validate(await TaskLockService(db).release(user, task_id))

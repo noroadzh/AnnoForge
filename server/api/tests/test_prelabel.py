@@ -220,3 +220,73 @@ async def test_prelabel_fails_when_media_missing(client: AsyncClient) -> None:
     assert payload["type"] == "prelabel.done"
     assert payload["status"] == "failed"
     assert payload["job_id"] == job_id
+
+
+@pytest.mark.asyncio
+async def test_prelabel_retry_after_failure(client: AsyncClient) -> None:
+    await client.post(
+        "/api/v1/auth/register",
+        json={"email": "pl-retry@example.com", "password": "secret1", "display_name": "PLR"},
+    )
+    login = await client.post(
+        "/api/v1/auth/login",
+        json={"email": "pl-retry@example.com", "password": "secret1"},
+    )
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+    project = (
+        await client.post("/api/v1/projects", headers=headers, json={"name": "PL-Retry"})
+    ).json()
+    media_key = f"{project['id']}/retry.jpg"
+    task = (
+        await client.post(
+            f"/api/v1/projects/{project['id']}/tasks",
+            headers=headers,
+            json={"modality": "image", "media_key": media_key},
+        )
+    ).json()
+
+    with patch("app.services.prelabel_service.run_prelabel_job.delay"):
+        created = await client.post(
+            f"/api/v1/projects/{project['id']}/prelabel-jobs",
+            headers=headers,
+            json={"model": "mock-detect", "task_ids": [task["id"]]},
+        )
+    assert created.status_code == 200
+    job_id = created.json()["id"]
+
+    # Force failed state without running worker
+    from uuid import UUID
+
+    from app.db.session import get_session_factory
+    from app.repositories.prelabel_repo import PreLabelRepository
+
+    factory = get_session_factory()
+    async with factory() as db:
+        job_row = await PreLabelRepository(db).get(UUID(job_id))
+        assert job_row is not None
+        job_row.status = "failed"
+        job_row.error = "media not found"
+        job_row.progress = 0
+        await db.commit()
+
+    with patch("app.services.prelabel_service.run_prelabel_job.delay") as delay:
+        retried = await client.post(
+            f"/api/v1/prelabel-jobs/{job_id}/retry",
+            headers=headers,
+        )
+    assert retried.status_code == 200
+    body = retried.json()
+    assert body["status"] == "queued"
+    assert body["error"] is None
+    assert body["progress"] == 0
+    delay.assert_called_once_with(job_id)
+
+    # Non-retryable while queued
+    with patch("app.services.prelabel_service.run_prelabel_job.delay"):
+        bad = await client.post(
+            f"/api/v1/prelabel-jobs/{job_id}/retry",
+            headers=headers,
+        )
+    assert bad.status_code == 409
+    assert bad.json()["code"] == "JOB_FAILED"

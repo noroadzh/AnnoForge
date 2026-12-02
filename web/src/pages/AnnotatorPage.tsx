@@ -11,6 +11,12 @@ import {
 } from "antd";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import {
+  acquireTaskLock,
+  heartbeatTaskLock,
+  releaseTaskLock,
+  type TaskLock,
+} from "../api/locks";
 import { acceptPrelabel, discardPrelabel } from "../api/prelabel";
 import { getProject } from "../api/projects";
 import { listTasks } from "../api/tasks";
@@ -42,6 +48,7 @@ import { usePrelabelStore } from "../stores/prelabelStore";
 import type { Task } from "../types/task";
 
 const AUTOSAVE_MS = 800;
+const LOCK_HEARTBEAT_MS = 60_000;
 
 export function AnnotatorPage() {
   const { projectId = "", taskId = "" } = useParams();
@@ -52,8 +59,11 @@ export function AnnotatorPage() {
   const pollAbortRef = useRef<AbortController | null>(null);
   const autosaveRef = useRef<ReturnType<typeof createDebouncer> | null>(null);
   const videoTimeRef = useRef(0);
+  const holdLockRef = useRef(false);
   const { canAnnotate, loading: roleLoading } = useProjectRole(projectId);
-  const readOnly = !roleLoading && !canAnnotate;
+  const [lockInfo, setLockInfo] = useState<TaskLock | null>(null);
+  const [lockBlocked, setLockBlocked] = useState<string | null>(null);
+  const readOnly = (!roleLoading && !canAnnotate) || Boolean(lockBlocked);
 
   const version = useAnnotationStore((s) => s.version);
   const items = useAnnotationStore((s) => s.items);
@@ -156,6 +166,58 @@ export function AnnotatorPage() {
       cancelled = true;
     };
   }, [projectId, taskId]);
+
+  useEffect(() => {
+    if (!taskId || roleLoading || !canAnnotate) {
+      holdLockRef.current = false;
+      setLockBlocked(null);
+      setLockInfo(null);
+      return;
+    }
+    let cancelled = false;
+    let timer: ReturnType<typeof setInterval> | null = null;
+
+    (async () => {
+      try {
+        const lock = await acquireTaskLock(taskId);
+        if (cancelled) {
+          void releaseTaskLock(taskId).catch(() => undefined);
+          return;
+        }
+        holdLockRef.current = true;
+        setLockInfo(lock);
+        setLockBlocked(null);
+        timer = setInterval(() => {
+          void heartbeatTaskLock(taskId)
+            .then((next) => {
+              if (!cancelled) setLockInfo(next);
+            })
+            .catch((e) => {
+              if (cancelled) return;
+              holdLockRef.current = false;
+              setLockBlocked(
+                e instanceof ApiError ? e.message : "Lost task lock",
+              );
+            });
+        }, LOCK_HEARTBEAT_MS);
+      } catch (e) {
+        if (cancelled) return;
+        holdLockRef.current = false;
+        setLockBlocked(
+          e instanceof ApiError ? e.message : "Could not acquire task lock",
+        );
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      if (timer) clearInterval(timer);
+      if (holdLockRef.current) {
+        holdLockRef.current = false;
+        void releaseTaskLock(taskId).catch(() => undefined);
+      }
+    };
+  }, [taskId, canAnnotate, roleLoading]);
 
   useEffect(() => {
     void load(taskId);
@@ -505,7 +567,20 @@ export function AnnotatorPage() {
         </Space>
       </Space>
 
-      {readOnly ? (
+      {lockBlocked ? (
+        <Alert
+          type="warning"
+          showIcon
+          message="Task locked by another annotator"
+          description={lockBlocked}
+        />
+      ) : null}
+      {lockInfo?.held_by_me ? (
+        <Typography.Text type="secondary">
+          Soft lock held until {lockInfo.locked_until ?? "—"}
+        </Typography.Text>
+      ) : null}
+      {readOnly && !lockBlocked ? (
         <Alert type="info" showIcon message="Read-only (viewer role)" />
       ) : null}
       {conflict ? (
