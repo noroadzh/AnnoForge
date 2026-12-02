@@ -1,0 +1,133 @@
+import {
+  Alert,
+  Button,
+  Form,
+  Input,
+  Modal,
+  Select,
+  Space,
+  Table,
+  Typography,
+  message,
+} from "antd";
+import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { ApiError } from "../api/http";
+import { useProjectStore } from "../stores/projectStore";
+import { useTaskStore } from "../stores/taskStore";
+
+export function ProjectDetailPage() {
+  const { id = "" } = useParams();
+  const current = useProjectStore((s) => s.current);
+  const projectLoading = useProjectStore((s) => s.loading);
+  const projectError = useProjectStore((s) => s.error);
+  const loadOne = useProjectStore((s) => s.loadOne);
+  const clearCurrent = useProjectStore((s) => s.clearCurrent);
+
+  const tasks = useTaskStore((s) => s.items);
+  const taskLoading = useTaskStore((s) => s.loading);
+  const taskError = useTaskStore((s) => s.error);
+  const loadForProject = useTaskStore((s) => s.loadForProject);
+  const createTask = useTaskStore((s) => s.create);
+  const clearTasks = useTaskStore((s) => s.clear);
+
+  const [open, setOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    void loadOne(id);
+    void loadForProject(id);
+    return () => {
+      clearCurrent();
+      clearTasks();
+    };
+  }, [id, loadOne, loadForProject, clearCurrent, clearTasks]);
+
+  async function onCreate(values: { modality: string; media_key: string }) {
+    setSubmitting(true);
+    try {
+      await createTask(id, values);
+      message.success("Task created");
+      setOpen(false);
+    } catch (e) {
+      message.error(e instanceof ApiError ? e.message : "Create failed");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  if (projectError) {
+    return (
+      <Space direction="vertical">
+        <Link to="/projects">← Projects</Link>
+        <Alert type="error" message={projectError} showIcon />
+      </Space>
+    );
+  }
+
+  return (
+    <Space direction="vertical" size="large" style={{ width: "100%" }}>
+      <Link to="/projects">← Projects</Link>
+      <Typography.Title level={3} style={{ margin: 0 }}>
+        {projectLoading && !current ? "Loading…" : current?.name}
+      </Typography.Title>
+      {current ? (
+        <Typography.Paragraph type="secondary">{current.description || "No description"}</Typography.Paragraph>
+      ) : null}
+
+      <Space style={{ width: "100%", justifyContent: "space-between" }}>
+        <Typography.Title level={4} style={{ margin: 0 }}>
+          Tasks
+        </Typography.Title>
+        <Button type="primary" onClick={() => setOpen(true)} disabled={!current}>
+          New task
+        </Button>
+      </Space>
+      {taskError ? <Typography.Text type="danger">{taskError}</Typography.Text> : null}
+      <Table
+        rowKey="id"
+        loading={taskLoading}
+        dataSource={tasks}
+        pagination={false}
+        columns={[
+          { title: "ID", dataIndex: "id", ellipsis: true },
+          { title: "Modality", dataIndex: "modality" },
+          { title: "Status", dataIndex: "status" },
+          { title: "Media key", dataIndex: "media_key" },
+          { title: "Ann. version", dataIndex: "annotation_version" },
+        ]}
+      />
+
+      <Modal
+        title="New task"
+        open={open}
+        onCancel={() => setOpen(false)}
+        footer={null}
+        destroyOnHidden
+      >
+        <Form
+          layout="vertical"
+          initialValues={{ modality: "image", media_key: "" }}
+          onFinish={onCreate}
+        >
+          <Form.Item name="modality" label="Modality" rules={[{ required: true }]}>
+            <Select
+              options={[
+                { value: "image", label: "image" },
+                { value: "video", label: "video" },
+                { value: "text", label: "text" },
+                { value: "audio", label: "audio" },
+              ]}
+            />
+          </Form.Item>
+          <Form.Item name="media_key" label="Media key" rules={[{ required: true }]}>
+            <Input placeholder="e.g. demo/1.jpg" />
+          </Form.Item>
+          <Button type="primary" htmlType="submit" loading={submitting} block>
+            Create
+          </Button>
+        </Form>
+      </Modal>
+    </Space>
+  );
+}

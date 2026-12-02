@@ -28,7 +28,7 @@ Python 后端全部在 `server/`，前端全部在 `web/`。文档索引见 [`do
 
 ## 开发状态
 
-已落地：文档；`server/api` 后端 handoff（认证、项目成员/角色、标签体系、任务/标注、媒体、预标注 Job、导出、`/ready`、WebSocket）与 `server/ml` Mock + Docker Compose。`web/` 与真实 YOLO/SAM 尚未实现。
+已落地：文档；`server/api` 后端 handoff；`web/` 切片 A（登录/注册、项目与任务导航，Vite proxy 联调）。画布 / 真实 YOLO/SAM 尚未实现。
 
 ### Docker Compose（推荐联调）
 
@@ -54,6 +54,15 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 - 默认 SQLite：`./data/annoforge.db`（`ANNOFORGE_DATABASE_URL` 可切 Postgres）
 
 详见 [`server/api/README.md`](./server/api/README.md)。
+
+### 本地前端
+
+```bash
+cd web && npm install && npm run dev
+```
+
+- 地址：`http://localhost:5173`
+- 需先起 API（`:8000`）；开发代理见 [`web/README.md`](./web/README.md)
 
 ## 贡献约定
 

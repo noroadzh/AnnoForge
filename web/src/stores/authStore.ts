@@ -1,0 +1,60 @@
+import { create } from "zustand";
+import * as authApi from "../api/auth";
+import { getToken, setToken } from "../api/http";
+import type { User } from "../types/auth";
+
+type AuthState = {
+  user: User | null;
+  token: string | null;
+  ready: boolean;
+  login: (email: string, password: string) => Promise<void>;
+  register: (email: string, password: string, displayName: string) => Promise<void>;
+  logout: () => void;
+  restore: () => Promise<void>;
+};
+
+export const useAuthStore = create<AuthState>((set) => ({
+  user: null,
+  token: getToken(),
+  ready: false,
+
+  async login(email, password) {
+    const { access_token } = await authApi.login({ email, password });
+    setToken(access_token);
+    const user = await authApi.me();
+    set({ token: access_token, user, ready: true });
+  },
+
+  async register(email, password, displayName) {
+    await authApi.register({
+      email,
+      password,
+      display_name: displayName,
+    });
+    // API register returns UserOut only — establish session via login.
+    const { access_token } = await authApi.login({ email, password });
+    setToken(access_token);
+    const user = await authApi.me();
+    set({ token: access_token, user, ready: true });
+  },
+
+  logout() {
+    setToken(null);
+    set({ token: null, user: null, ready: true });
+  },
+
+  async restore() {
+    const token = getToken();
+    if (!token) {
+      set({ token: null, user: null, ready: true });
+      return;
+    }
+    try {
+      const user = await authApi.me();
+      set({ token, user, ready: true });
+    } catch {
+      setToken(null);
+      set({ token: null, user: null, ready: true });
+    }
+  },
+}));
