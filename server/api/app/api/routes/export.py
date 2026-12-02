@@ -3,15 +3,15 @@ from uuid import UUID
 from fastapi import APIRouter
 
 from app.core.deps import CurrentUser, DbSession
+from app.repositories.label_schema_repo import LabelSchemaRepository
 from app.repositories.task_repo import TaskRepository
+from app.services.coco_export import build_coco_document
 from app.services.project_service import ProjectService
 
 router = APIRouter(tags=["export"])
 
 
-@router.get("/projects/{project_id}/export/annotations")
-async def export_annotations(project_id: UUID, db: DbSession, user: CurrentUser) -> dict:
-    await ProjectService(db).require_role(user, project_id, "viewer")
+async def _load_export_tasks(db: DbSession, project_id: UUID) -> list[dict]:
     tasks = await TaskRepository(db).list_by_project(project_id)
     out_tasks = []
     for t in tasks:
@@ -38,4 +38,24 @@ async def export_annotations(project_id: UUID, db: DbSession, user: CurrentUser)
                 ],
             }
         )
+    return out_tasks
+
+
+@router.get("/projects/{project_id}/export/annotations")
+async def export_annotations(project_id: UUID, db: DbSession, user: CurrentUser) -> dict:
+    await ProjectService(db).require_role(user, project_id, "viewer")
+    out_tasks = await _load_export_tasks(db, project_id)
     return {"project_id": str(project_id), "tasks": out_tasks}
+
+
+@router.get("/projects/{project_id}/export/coco")
+async def export_coco(project_id: UUID, db: DbSession, user: CurrentUser) -> dict:
+    await ProjectService(db).require_role(user, project_id, "viewer")
+    out_tasks = await _load_export_tasks(db, project_id)
+    schema = await LabelSchemaRepository(db).get_by_project(project_id)
+    labels = None
+    if schema and isinstance(schema.definition_json, dict):
+        raw = schema.definition_json.get("labels")
+        if isinstance(raw, list):
+            labels = [x for x in raw if isinstance(x, dict)]
+    return build_coco_document(str(project_id), out_tasks, labels)

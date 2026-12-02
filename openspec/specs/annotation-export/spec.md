@@ -12,3 +12,50 @@ The system SHALL provide an export endpoint returning tasks and their annotation
 #### Scenario: Export includes task annotations
 - **WHEN** a member requests annotation export for a project with labeled tasks
 - **THEN** the response JSON includes those tasks and annotation items
+
+### Requirement: Member can export project annotations as COCO JSON
+The system SHALL provide a COCO export endpoint for an accessible project that returns a JSON document with `info`, `licenses`, `images`, `categories`, and `annotations`. Access SHALL require at least viewer role on the project (same as the existing annotation JSON export).
+
+#### Scenario: COCO export includes bbox and polygon
+- **WHEN** a member requests COCO export for a project that has image tasks with bbox and/or polygon annotations
+- **THEN** the response includes those image tasks under `images`, mapped categories under `categories`, and corresponding COCO annotation objects with `bbox` and (for polygons) `segmentation`
+
+#### Scenario: Empty project still returns valid COCO document
+- **WHEN** a member requests COCO export for a project with no image tasks or no exportable geometries
+- **THEN** the response is a valid COCO document with empty `images` and/or `annotations` arrays as appropriate
+
+#### Scenario: Non-image tasks are omitted
+- **WHEN** a project contains non-image modality tasks
+- **THEN** those tasks do not appear in the COCO `images` list
+
+### Requirement: COCO categories resolve from label schema or label ids
+The COCO export SHALL build `categories` from the project label schema `labels` when present (using each label's `id` as the category name source and `name` when available). When no schema labels exist, the export SHALL derive categories from distinct annotation `label_id` values found on included annotations.
+
+#### Scenario: Categories from label schema
+- **WHEN** the project has a label schema with labels and annotations use those label ids
+- **THEN** each schema label appears as a COCO category
+
+#### Scenario: Categories from annotation label ids when schema empty
+- **WHEN** the project has no label schema labels but annotations have `label_id` values
+- **THEN** distinct `label_id` values appear as COCO categories
+
+### Requirement: COCO bbox geometry mapping
+The COCO export SHALL map `bbox` annotations with payload `{x,y,w,h}` to COCO `bbox` `[x,y,w,h]`, empty `segmentation`, and `area` equal to `w*h`.
+
+#### Scenario: Bbox maps to COCO bbox
+- **WHEN** an image task has a bbox annotation with payload `{x,y,w,h}`
+- **THEN** the COCO annotation has `bbox` `[x,y,w,h]`, empty `segmentation`, and `area` `w*h`
+
+### Requirement: COCO polygon geometry mapping
+The COCO export SHALL map `polygon` annotations with at least three `[x,y]` points to a flat `segmentation` ring plus a derived axis-aligned `bbox` whose `area` is width times height.
+
+#### Scenario: Polygon maps to segmentation and outer bbox
+- **WHEN** an image task has a polygon annotation with at least three points
+- **THEN** the COCO annotation has a flat `segmentation` ring, a derived `bbox`, and matching `area`
+
+### Requirement: COCO export skips invalid geometry without failing
+The COCO export SHALL skip annotations that lack required geometry fields, have fewer than three polygon points, or use an unsupported `ann_type`, without failing the export. It SHALL include annotations regardless of `source` or `status`. Image `width` and `height` MAY be `0` when pixel size is unknown.
+
+#### Scenario: Invalid geometry is skipped
+- **WHEN** an annotation is missing required geometry fields or has fewer than three polygon points
+- **THEN** that annotation is omitted from COCO `annotations` and the export still succeeds

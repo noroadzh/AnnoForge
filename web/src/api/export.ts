@@ -9,8 +9,16 @@ export function fetchAnnotationExport(projectId: string): Promise<AnnotationExpo
   return apiFetch<AnnotationExport>(`/projects/${projectId}/export/annotations`);
 }
 
+export function fetchCocoExport(projectId: string): Promise<unknown> {
+  return apiFetch<unknown>(`/projects/${projectId}/export/coco`);
+}
+
 export function exportFilename(projectId: string): string {
   return `project-${projectId}-annotations.json`;
+}
+
+export function cocoFilename(projectId: string): string {
+  return `project-${projectId}-coco.json`;
 }
 
 export function downloadJson(filename: string, data: unknown): void {

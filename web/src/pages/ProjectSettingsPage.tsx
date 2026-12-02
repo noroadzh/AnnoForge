@@ -15,9 +15,11 @@ import {
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
+  cocoFilename,
   downloadJson,
   exportFilename,
   fetchAnnotationExport,
+  fetchCocoExport,
 } from "../api/export";
 import { ApiError } from "../api/http";
 import {
@@ -55,6 +57,7 @@ export function ProjectSettingsPage() {
   const [savingLabels, setSavingLabels] = useState(false);
 
   const [exporting, setExporting] = useState(false);
+  const [exportingCoco, setExportingCoco] = useState(false);
 
   async function refreshMembers() {
     setMembersLoading(true);
@@ -170,6 +173,19 @@ export function ProjectSettingsPage() {
       message.error(e instanceof ApiError ? e.message : "Export failed");
     } finally {
       setExporting(false);
+    }
+  }
+
+  async function onExportCoco() {
+    setExportingCoco(true);
+    try {
+      const data = await fetchCocoExport(projectId);
+      downloadJson(cocoFilename(projectId), data);
+      message.success("COCO export downloaded");
+    } catch (e) {
+      message.error(e instanceof ApiError ? e.message : "COCO export failed");
+    } finally {
+      setExportingCoco(false);
     }
   }
 
@@ -331,9 +347,14 @@ export function ProjectSettingsPage() {
                 <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
                   Download project annotations as JSON from the export API.
                 </Typography.Paragraph>
-                <Button type="primary" loading={exporting} onClick={() => void onExport()}>
-                  Download annotations JSON
-                </Button>
+                <Space wrap>
+                  <Button type="primary" loading={exporting} onClick={() => void onExport()}>
+                    Download annotations JSON
+                  </Button>
+                  <Button loading={exportingCoco} onClick={() => void onExportCoco()}>
+                    Download COCO JSON
+                  </Button>
+                </Space>
               </Space>
             ),
           },
