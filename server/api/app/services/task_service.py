@@ -92,6 +92,34 @@ class TaskService:
         assert refreshed is not None
         return refreshed, list(refreshed.annotations)
 
+    async def discard_prelabel(
+        self, user: User, task_id: UUID, *, annotation_ids: list[UUID] | None = None
+    ) -> tuple[Task, list[Annotation]]:
+        task = await self.tasks.get_with_annotations(task_id)
+        if task is None:
+            raise AppError("NOT_FOUND", "Task not found", status_code=404)
+        await self.projects.require_role(user, task.project_id, "annotator")
+
+        id_set = set(annotation_ids) if annotation_ids else None
+        to_remove = [
+            ann
+            for ann in list(task.annotations)
+            if ann.status == "candidate" and (id_set is None or ann.id in id_set)
+        ]
+        if not to_remove:
+            raise AppError(
+                "VALIDATION_ERROR",
+                "No candidate annotations to discard",
+                status_code=422,
+            )
+        for ann in to_remove:
+            task.annotations.remove(ann)
+        task.annotation_version += 1
+        await self.db.commit()
+        refreshed = await self.tasks.get_with_annotations(task_id)
+        assert refreshed is not None
+        return refreshed, list(refreshed.annotations)
+
     async def get_annotations(self, user: User, task_id: UUID) -> tuple[Task, list[Annotation]]:
         task = await self.tasks.get_with_annotations(task_id)
         if task is None:

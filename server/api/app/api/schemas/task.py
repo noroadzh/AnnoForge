@@ -62,3 +62,7 @@ class TaskStatusUpdate(BaseModel):
 
 class AcceptPrelabelRequest(BaseModel):
     annotation_ids: list[UUID] | None = None
+
+
+class DiscardPrelabelRequest(BaseModel):
+    annotation_ids: list[UUID] | None = None

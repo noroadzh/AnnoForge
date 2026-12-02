@@ -1,7 +1,7 @@
 import { Alert, Button, Input, Radio, Select, Space, Typography, message } from "antd";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { acceptPrelabel } from "../api/prelabel";
+import { acceptPrelabel, discardPrelabel } from "../api/prelabel";
 import { getProject } from "../api/projects";
 import { listTasks } from "../api/tasks";
 import { ApiError } from "../api/http";
@@ -57,6 +57,7 @@ export function AnnotatorPage() {
   const [tool, setTool] = useState<AnnotatorTool>("bbox");
   const [taskError, setTaskError] = useState<string | null>(null);
   const [accepting, setAccepting] = useState(false);
+  const [discarding, setDiscarding] = useState(false);
 
   labelRef.current = labelId;
 
@@ -271,6 +272,19 @@ export function AnnotatorPage() {
     }
   }
 
+  async function onDiscardPrelabel() {
+    setDiscarding(true);
+    try {
+      await discardPrelabel(taskId);
+      message.success("Candidates discarded");
+      await load(taskId);
+    } catch (e) {
+      message.error(e instanceof ApiError ? e.message : "Discard failed");
+    } finally {
+      setDiscarding(false);
+    }
+  }
+
   if (taskError) {
     return (
       <Space direction="vertical">
@@ -384,6 +398,14 @@ export function AnnotatorPage() {
             disabled={!task || candidateCount === 0}
           >
             Accept candidates ({candidateCount})
+          </Button>
+          <Button
+            danger
+            loading={discarding}
+            onClick={() => void onDiscardPrelabel()}
+            disabled={!task || candidateCount === 0}
+          >
+            Discard candidates ({candidateCount})
           </Button>
           {job ? (
             <Typography.Text type="secondary">

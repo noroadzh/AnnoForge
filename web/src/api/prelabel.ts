@@ -41,6 +41,18 @@ export function acceptPrelabel(
   });
 }
 
+export function discardPrelabel(
+  taskId: string,
+  annotationIds?: string[],
+): Promise<AnnotationListOut> {
+  return apiFetch<AnnotationListOut>(`/tasks/${taskId}/annotations/discard-prelabel`, {
+    method: "POST",
+    body: JSON.stringify(
+      annotationIds ? { annotation_ids: annotationIds } : {},
+    ),
+  });
+}
+
 export function buildCreatePrelabelBody(taskId: string, model = DEFAULT_PRELABEL_MODEL) {
   return {
     model,

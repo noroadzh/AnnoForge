@@ -27,6 +27,13 @@ The web application SHALL provide an action that calls the accept-prelabel API f
 - **WHEN** the user accepts prelabel on a task that has candidates
 - **THEN** the application calls accept-prelabel and refreshes the annotation set
 
+### Requirement: User can discard prelabel candidates
+The web application SHALL provide an action that calls the discard-prelabel API for the current task and then reloads annotations so discarded candidates no longer appear.
+
+#### Scenario: Discard updates annotations
+- **WHEN** the user triggers discard candidates on a task that has candidates
+- **THEN** the application calls discard-prelabel and refreshes the annotation set
+
 ### Requirement: User can retry a failed prelabel job
 The web application SHALL show the job error when a prelabel job fails and SHALL offer a retry action that calls the existing retry API.
 

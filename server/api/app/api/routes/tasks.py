@@ -7,6 +7,7 @@ from app.api.schemas.task import (
     AnnotationListOut,
     AnnotationOut,
     AnnotationPutRequest,
+    DiscardPrelabelRequest,
     TaskCreate,
     TaskOut,
     TaskStatusUpdate,
@@ -100,6 +101,21 @@ async def accept_prelabel(
 ) -> AnnotationListOut:
     ids = body.annotation_ids if body else None
     task, items = await TaskService(db).accept_prelabel(user, task_id, annotation_ids=ids)
+    return AnnotationListOut(
+        version=task.annotation_version,
+        items=[AnnotationOut.model_validate(a) for a in items],
+    )
+
+
+@router.post("/tasks/{task_id}/annotations/discard-prelabel", response_model=AnnotationListOut)
+async def discard_prelabel(
+    task_id: UUID,
+    db: DbSession,
+    user: CurrentUser,
+    body: DiscardPrelabelRequest | None = None,
+) -> AnnotationListOut:
+    ids = body.annotation_ids if body else None
+    task, items = await TaskService(db).discard_prelabel(user, task_id, annotation_ids=ids)
     return AnnotationListOut(
         version=task.annotation_version,
         items=[AnnotationOut.model_validate(a) for a in items],
