@@ -38,9 +38,9 @@ Open `http://localhost:5173`. Vite proxies `/api`, `/health`, `/ready` → `http
 
 ### Annotator image source
 
-- If task `media_key` is an `http(s)` URL, it is used as the canvas background.
-- Otherwise `/placeholder.svg` is used; set **Image URL override** in the side panel to load any image URL.
-- Media download API is out of scope for this slice.
+Resolution order: **Image URL override** → `http(s)` `media_key` → authenticated `GET /api/v1/tasks/{id}/media` (blob URL) → `/placeholder.svg`.
+
+Project page **Upload image** posts to `POST /api/v1/projects/{id}/media/upload` and refreshes the task list.
 
 ### Prelabel + WebSocket
 

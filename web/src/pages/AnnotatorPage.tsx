@@ -7,7 +7,7 @@ import { listTasks } from "../api/tasks";
 import { ApiError } from "../api/http";
 import { CanvasController } from "../features/annotation/CanvasController";
 import { isCandidateAnnotation } from "../features/annotation/candidates";
-import { resolveImageUrl } from "../features/annotation/imageUrl";
+import { resolveBackdropUrl } from "../features/annotation/imageUrl";
 import { useProjectSocket } from "../realtime/useProjectSocket";
 import type { ProjectEvent } from "../realtime/projectSocket";
 import { useAnnotationStore } from "../stores/annotationStore";
@@ -115,6 +115,8 @@ export function AnnotatorPage() {
 
   useEffect(() => {
     if (!canvasRef.current || !task) return;
+    let cancelled = false;
+    let revoke: () => void = () => {};
     const controller = new CanvasController(canvasRef.current, {
       getLabelId: () => labelRef.current,
       onChange: () => {
@@ -122,12 +124,25 @@ export function AnnotatorPage() {
       },
     });
     controllerRef.current = controller;
-    const url = resolveImageUrl(task.media_key, imageOverride);
-    void controller.setBackgroundImage(url).then(() => {
+    void (async () => {
+      const backdrop = await resolveBackdropUrl({
+        mediaKey: task.media_key,
+        taskId: task.id,
+        override: imageOverride,
+      });
+      if (cancelled) {
+        backdrop.revoke();
+        return;
+      }
+      revoke = backdrop.revoke;
+      await controller.setBackgroundImage(backdrop.url);
+      if (cancelled) return;
       controller.loadFromItems(useAnnotationStore.getState().items);
       controller.setDrawMode(tool === "draw");
-    });
+    })();
     return () => {
+      cancelled = true;
+      revoke();
       controller.dispose();
       controllerRef.current = null;
     };

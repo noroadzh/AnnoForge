@@ -49,6 +49,7 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 | PATCH/DELETE | `/api/v1/projects/{id}/members/{user_id}` | 改角色 / 移除（admin） |
 | GET/PUT | `/api/v1/projects/{id}/label-schema` | 标签体系（PUT 需 admin） |
 | POST | `/api/v1/projects/{id}/media/upload` | 上传媒体并建任务（≥ annotator） |
+| GET | `/api/v1/tasks/{id}/media` | 读取任务媒体字节（项目成员） |
 | POST/GET | `/api/v1/projects/{id}/tasks` | 创建/列表任务（`?status=`） |
 | GET | `/api/v1/projects/{id}/export/annotations` | 导出项目标注 JSON |
 | GET/PATCH | `/api/v1/tasks/{id}` | 详情 / 更新状态 |

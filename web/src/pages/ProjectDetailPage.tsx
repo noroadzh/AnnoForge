@@ -8,11 +8,13 @@ import {
   Space,
   Table,
   Typography,
+  Upload,
   message,
 } from "antd";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ApiError } from "../api/http";
+import { uploadProjectMedia } from "../api/media";
 import { useProjectStore } from "../stores/projectStore";
 import { useTaskStore } from "../stores/taskStore";
 
@@ -33,6 +35,7 @@ export function ProjectDetailPage() {
 
   const [open, setOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
     void loadOne(id);
@@ -53,6 +56,19 @@ export function ProjectDetailPage() {
       message.error(e instanceof ApiError ? e.message : "Create failed");
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function onUploadFile(file: File) {
+    setUploading(true);
+    try {
+      await uploadProjectMedia(id, file, "image");
+      message.success("Image uploaded");
+      await loadForProject(id);
+    } catch (e) {
+      message.error(e instanceof ApiError ? e.message : "Upload failed");
+    } finally {
+      setUploading(false);
     }
   }
 
@@ -79,9 +95,24 @@ export function ProjectDetailPage() {
         <Typography.Title level={4} style={{ margin: 0 }}>
           Tasks
         </Typography.Title>
-        <Button type="primary" onClick={() => setOpen(true)} disabled={!current}>
-          New task
-        </Button>
+        <Space>
+          <Upload
+            accept="image/*"
+            showUploadList={false}
+            disabled={!current || uploading}
+            beforeUpload={(file) => {
+              void onUploadFile(file);
+              return false;
+            }}
+          >
+            <Button loading={uploading} disabled={!current}>
+              Upload image
+            </Button>
+          </Upload>
+          <Button type="primary" onClick={() => setOpen(true)} disabled={!current}>
+            New task
+          </Button>
+        </Space>
       </Space>
       {taskError ? <Typography.Text type="danger">{taskError}</Typography.Text> : null}
       <Table

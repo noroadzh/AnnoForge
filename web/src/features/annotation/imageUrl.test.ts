@@ -1,18 +1,71 @@
-import { describe, expect, it } from "vitest";
-import { PLACEHOLDER_IMAGE, resolveImageUrl } from "./imageUrl";
+import { describe, expect, it, vi, beforeEach } from "vitest";
+import { PLACEHOLDER_IMAGE, planImageSource, resolveBackdropUrl } from "./imageUrl";
 
-describe("resolveImageUrl", () => {
+vi.mock("../../api/media", () => ({
+  fetchTaskMediaBlob: vi.fn(),
+}));
+
+import { fetchTaskMediaBlob } from "../../api/media";
+
+describe("planImageSource", () => {
   it("prefers override", () => {
-    expect(resolveImageUrl("demo.jpg", "https://example.com/a.png")).toBe(
-      "https://example.com/a.png",
-    );
+    expect(
+      planImageSource({
+        mediaKey: "demo.jpg",
+        taskId: "t1",
+        override: "https://example.com/a.png",
+      }),
+    ).toEqual({ kind: "url", url: "https://example.com/a.png" });
   });
 
   it("uses http media_key", () => {
-    expect(resolveImageUrl("https://cdn/x.jpg")).toBe("https://cdn/x.jpg");
+    expect(planImageSource({ mediaKey: "https://cdn/x.jpg", taskId: "t1" })).toEqual({
+      kind: "url",
+      url: "https://cdn/x.jpg",
+    });
   });
 
-  it("falls back to placeholder", () => {
-    expect(resolveImageUrl("local/key.jpg")).toBe(PLACEHOLDER_IMAGE);
+  it("uses task-media for stored keys", () => {
+    expect(planImageSource({ mediaKey: "local/key.jpg", taskId: "t1" })).toEqual({
+      kind: "task-media",
+      taskId: "t1",
+    });
+  });
+
+  it("falls back to placeholder when empty", () => {
+    expect(planImageSource({ mediaKey: "", taskId: "t1" })).toEqual({
+      kind: "placeholder",
+    });
+  });
+});
+
+describe("resolveBackdropUrl", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("creates object URL for task media", async () => {
+    const blob = new Blob(["x"], { type: "image/png" });
+    vi.mocked(fetchTaskMediaBlob).mockResolvedValue(blob);
+    const create = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:mock");
+    const revoke = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
+    const handle = await resolveBackdropUrl({
+      mediaKey: "p/a.png",
+      taskId: "t1",
+    });
+    expect(handle.url).toBe("blob:mock");
+    handle.revoke();
+    expect(revoke).toHaveBeenCalledWith("blob:mock");
+    create.mockRestore();
+    revoke.mockRestore();
+  });
+
+  it("falls back to placeholder when media fetch fails", async () => {
+    vi.mocked(fetchTaskMediaBlob).mockRejectedValue(new Error("nope"));
+    const handle = await resolveBackdropUrl({
+      mediaKey: "p/a.png",
+      taskId: "t1",
+    });
+    expect(handle.url).toBe(PLACEHOLDER_IMAGE);
   });
 });
