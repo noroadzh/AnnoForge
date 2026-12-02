@@ -1,5 +1,4 @@
 import asyncio
-import base64
 from uuid import UUID
 
 import httpx
@@ -9,6 +8,7 @@ from app.db.models import Annotation, PreLabelJob, Task
 from app.db.session import get_session_factory, reset_engine
 from app.repositories.task_repo import TaskRepository
 from app.services.media_service import MediaService
+from app.services.prelabel_infer_input import build_infer_input
 from workers.celery_app import celery_app
 
 
@@ -36,32 +36,39 @@ async def _run_job(job_id: UUID) -> None:
                     if task is None or task.project_id != job.project_id:
                         raise RuntimeError(f"task {task_id} not found in project")
 
-                    media_uri = task.media_key or str(task.id)
+                    media_bytes: bytes | None = None
+                    if task.modality not in {"text", "llm_preference"}:
+                        try:
+                            data, _content_type = media.read_bytes(
+                                task.media_key,
+                                media_bucket=task.media_bucket or "",
+                            )
+                        except FileNotFoundError as exc:
+                            raise RuntimeError(
+                                f"media not found for task {task_id}: {task.media_key}"
+                            ) from exc
+                        if len(data) > settings.prelabel_max_image_bytes:
+                            raise RuntimeError(
+                                f"media too large for task {task_id}: "
+                                f"{len(data)} > {settings.prelabel_max_image_bytes}"
+                            )
+                        media_bytes = data
                     try:
-                        data, _content_type = media.read_bytes(
-                            task.media_key,
-                            media_bucket=task.media_bucket or "",
+                        infer_input = build_infer_input(
+                            task_id=str(task.id),
+                            modality=task.modality,
+                            media_key=task.media_key or "",
+                            meta=task.meta_json if isinstance(task.meta_json, dict) else {},
+                            media_bytes=media_bytes,
                         )
-                    except FileNotFoundError as exc:
-                        raise RuntimeError(f"media not found for task {task_id}: {task.media_key}") from exc
-                    if len(data) > settings.prelabel_max_image_bytes:
-                        raise RuntimeError(
-                            f"media too large for task {task_id}: "
-                            f"{len(data)} > {settings.prelabel_max_image_bytes}"
-                        )
-                    image_b64 = base64.b64encode(data).decode("ascii")
+                    except ValueError as exc:
+                        raise RuntimeError(str(exc)) from exc
 
                     resp = await client.post(
                         "/v1/infer",
                         json={
                             "model": job.model,
-                            "inputs": [
-                                {
-                                    "media_uri": media_uri,
-                                    "modality": task.modality,
-                                    "extra": {"image_b64": image_b64},
-                                }
-                            ],
+                            "inputs": [infer_input],
                             "params": job.params_json or {},
                         },
                     )

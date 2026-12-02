@@ -29,7 +29,7 @@ When ML inference succeeds, the system SHALL write annotations with source model
 - **AND** the job status becomes succeeded
 
 ### Requirement: Worker embeds media bytes for ML infer
-When executing a prelabel job, the system SHALL load each task’s media via the media service and include base64-encoded bytes in the ML infer request `inputs[].extra.image_b64`, subject to a configured maximum size.
+When executing a prelabel job for image (or other media-backed) modalities, the system SHALL load each task’s media via the media service and include base64-encoded bytes in the ML infer request `inputs[].extra.image_b64`, subject to a configured maximum size.
 
 #### Scenario: Infer payload includes image_b64
 - **WHEN** a job runs for a task with readable media under the size limit
@@ -39,6 +39,13 @@ When executing a prelabel job, the system SHALL load each task’s media via the
 - **WHEN** media cannot be read or exceeds the size limit for a task in the job
 - **THEN** the job status becomes failed
 - **AND** the job error describes the failure
+
+### Requirement: Prelabel supports text and preference tasks without image bytes
+When a prelabel job targets text or llm_preference tasks, the system SHALL call the ML infer API with modality-appropriate extras from task meta and SHALL NOT require image media bytes.
+
+#### Scenario: Text task prelabel with llm-preference
+- **WHEN** a prelabel job runs llm-preference on a text task with meta text
+- **THEN** the job can succeed and write preference_pair candidates without loading image media
 
 ### Requirement: API proxies ML models list
 The system SHALL expose an authenticated endpoint that proxies the ML service models list so the web client does not call the ML service directly.

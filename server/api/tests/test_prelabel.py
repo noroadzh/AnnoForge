@@ -106,6 +106,73 @@ async def test_prelabel_job_writes_candidates(client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
+async def test_prelabel_text_task_with_llm_preference(client: AsyncClient) -> None:
+    headers = await _auth_headers(client)
+    # unique email already used in other tests — register distinct
+    await client.post(
+        "/api/v1/auth/register",
+        json={"email": "pl-text@example.com", "password": "secret1", "display_name": "PLT"},
+    )
+    login = await client.post(
+        "/api/v1/auth/login",
+        json={"email": "pl-text@example.com", "password": "secret1"},
+    )
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+    project = (
+        await client.post("/api/v1/projects", headers=headers, json={"name": "PL-Text"})
+    ).json()
+    task = (
+        await client.post(
+            f"/api/v1/projects/{project['id']}/tasks",
+            headers=headers,
+            json={"modality": "text", "media_key": "", "meta": {"text": "hello world"}},
+        )
+    ).json()
+
+    fake_json = {
+        "annotations": [
+            {
+                "label_id": "llm",
+                "ann_type": "preference_pair",
+                "payload": {
+                    "a_ref": "response_a",
+                    "b_ref": "response_b",
+                    "chosen": "a",
+                },
+                "source": "model",
+                "model_name": "llm-preference",
+                "status": "candidate",
+            }
+        ]
+    }
+    mock_response = MagicMock()
+    mock_response.raise_for_status = MagicMock()
+    mock_response.json = MagicMock(return_value=fake_json)
+    mock_client = MagicMock()
+    mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+    mock_client.__aexit__ = AsyncMock(return_value=None)
+    mock_client.post = AsyncMock(return_value=mock_response)
+
+    with patch("workers.tasks_prelabel.httpx.AsyncClient", return_value=mock_client):
+        created = await client.post(
+            f"/api/v1/projects/{project['id']}/prelabel-jobs",
+            headers=headers,
+            json={"model": "llm-preference", "task_ids": [task["id"]]},
+        )
+    assert created.status_code == 200
+    job_id = created.json()["id"]
+    job = await client.get(f"/api/v1/prelabel-jobs/{job_id}", headers=headers)
+    assert job.json()["status"] == "succeeded"
+    post_json = mock_client.post.await_args.kwargs["json"]
+    assert post_json["inputs"][0]["modality"] == "text"
+    assert post_json["inputs"][0]["extra"].get("text") == "hello world"
+    assert "image_b64" not in post_json["inputs"][0]["extra"]
+
+    anns = await client.get(f"/api/v1/tasks/{task['id']}/annotations", headers=headers)
+    assert anns.json()["items"][0]["ann_type"] == "preference_pair"
+
+
+@pytest.mark.asyncio
 async def test_prelabel_fails_when_media_missing(client: AsyncClient) -> None:
     from uuid import UUID
 
