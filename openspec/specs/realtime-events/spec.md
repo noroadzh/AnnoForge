@@ -37,3 +37,10 @@ When the API and Celery worker run in separate processes, the system SHALL deliv
 #### Scenario: Fallback without Redis
 - **WHEN** Redis publish fails or is unavailable
 - **THEN** the emitter falls back to the in-process hub broadcast
+
+### Requirement: Task status updates are broadcast
+When a task status is updated successfully, the system SHALL broadcast a `task.updated` event with task id and status on the project channel.
+
+#### Scenario: Status patch notifies subscribers
+- **WHEN** a member successfully patches task status
+- **THEN** a project-scoped `task.updated` event is broadcast
