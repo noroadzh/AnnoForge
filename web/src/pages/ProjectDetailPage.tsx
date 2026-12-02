@@ -15,6 +15,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ApiError } from "../api/http";
 import { extractAnnotationTypes, getLabelSchema } from "../api/labelSchema";
+import { listMembers } from "../api/members";
 import { uploadProjectMediaBatch } from "../api/media";
 import { importProjectMediaZip } from "../api/mediaZip";
 import { useProjectRole } from "../features/auth/useProjectRole";
@@ -23,6 +24,7 @@ import type { ProjectEvent } from "../realtime/projectSocket";
 import { usePrelabelStore } from "../stores/prelabelStore";
 import { useProjectStore } from "../stores/projectStore";
 import { useTaskStore } from "../stores/taskStore";
+import type { Member } from "../types/members";
 import { TASK_STATUSES, type Task } from "../types/task";
 
 export function ProjectDetailPage() {
@@ -47,6 +49,7 @@ export function ProjectDetailPage() {
   const setStatusFilter = useTaskStore((s) => s.setStatusFilter);
   const createTask = useTaskStore((s) => s.create);
   const updateStatus = useTaskStore((s) => s.updateStatus);
+  const updateAssignee = useTaskStore((s) => s.updateAssignee);
   const clearTasks = useTaskStore((s) => s.clear);
 
   const prelabelModels = usePrelabelStore((s) => s.models);
@@ -64,6 +67,7 @@ export function ProjectDetailPage() {
   const [importingZip, setImportingZip] = useState(false);
   const [selectedTaskIds, setSelectedTaskIds] = useState<string[]>([]);
   const [allowedModalities, setAllowedModalities] = useState<string[]>([]);
+  const [members, setMembers] = useState<Member[]>([]);
 
   const allModalities = [
     "image",
@@ -85,12 +89,28 @@ export function ProjectDetailPage() {
         setAllowedModalities([]);
       }
     })();
+    void (async () => {
+      try {
+        setMembers(await listMembers(id));
+      } catch {
+        setMembers([]);
+      }
+    })();
     return () => {
       clearCurrent();
       clearTasks();
       clearPrelabel();
     };
   }, [id, loadOne, loadForProject, clearCurrent, clearTasks, loadModels, clearPrelabel]);
+
+  async function onAssigneeChange(taskId: string, assigneeId: string | null) {
+    try {
+      await updateAssignee(taskId, assigneeId);
+      message.success(assigneeId ? "Assigned" : "Unassigned");
+    } catch (e) {
+      message.error(e instanceof ApiError ? e.message : "Assign failed");
+    }
+  }
 
   const onSocketEvent = useCallback(
     (event: ProjectEvent) => {
@@ -297,9 +317,17 @@ export function ProjectDetailPage() {
             </Typography.Paragraph>
           ) : null}
         </div>
-        <Link to={`/projects/${id}/settings`}>
-          <Button disabled={!current}>Settings</Button>
-        </Link>
+        <Space wrap>
+          <Link to={`/projects/${id}/dashboard`}>
+            <Button disabled={!current}>Dashboard</Button>
+          </Link>
+          <Link to={`/projects/${id}/review`}>
+            <Button disabled={!current}>Review queue</Button>
+          </Link>
+          <Link to={`/projects/${id}/settings`}>
+            <Button disabled={!current}>Settings</Button>
+          </Link>
+        </Space>
       </Space>
 
       <Space style={{ width: "100%", justifyContent: "space-between" }}>
@@ -438,6 +466,28 @@ export function ProjectDetailPage() {
               ),
           },
           { title: "Media key", dataIndex: "media_key" },
+          {
+            title: "Assignee",
+            key: "assignee",
+            render: (_: unknown, row: Task) =>
+              adminOk ? (
+                <Select
+                  allowClear
+                  placeholder="Unassigned"
+                  style={{ width: 180 }}
+                  value={row.assignee_id ?? undefined}
+                  options={members.map((m) => ({
+                    value: m.user_id,
+                    label: m.email,
+                  }))}
+                  onChange={(value) =>
+                    void onAssigneeChange(row.id, value ?? null)
+                  }
+                />
+              ) : (
+                row.assignee_email || "—"
+              ),
+          },
           { title: "Ann. version", dataIndex: "annotation_version" },
           {
             title: "Review",

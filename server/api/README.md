@@ -39,21 +39,36 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 | 方法 | 路径 | 说明 |
 |------|------|------|
 | GET | `/health` | 存活 |
-| GET | `/ready` | 就绪（探测 DB） |
+| GET | `/ready` | 就绪（探测 DB；Redis 降级为 degraded） |
+| GET | `/metrics` | Prometheus 文本指标（`annoforge_up`、预标注 job 按 status） |
 | POST | `/api/v1/auth/register` | 注册 |
 | POST | `/api/v1/auth/login` | 登录 → JWT |
 | GET | `/api/v1/auth/me` | 当前用户 |
+| PATCH | `/api/v1/auth/me` | 更新 display_name |
+| POST | `/api/v1/auth/me/password` | 修改密码（需当前密码） |
 | POST/GET | `/api/v1/projects` | 创建/列表 |
 | GET | `/api/v1/projects/{id}` | 详情 |
+| GET | `/api/v1/projects/{id}/stats` | 进度统计（按状态 / 指派人） |
+| PATCH | `/api/v1/projects/{id}` | 更新状态（归档等；admin） |
+| DELETE | `/api/v1/projects/{id}` | 硬删项目及子资源（admin；审计 `project.delete`） |
 | GET/POST | `/api/v1/projects/{id}/members` | 成员列表 / 添加（admin） |
 | PATCH/DELETE | `/api/v1/projects/{id}/members/{user_id}` | 改角色 / 移除（admin） |
 | GET/PUT | `/api/v1/projects/{id}/label-schema` | 标签体系（PUT 需 admin） |
 | POST | `/api/v1/projects/{id}/media/upload` | 上传媒体并建任务（≥ annotator） |
 | GET | `/api/v1/tasks/{id}/media` | 读取任务媒体字节（项目成员） |
-| POST/GET | `/api/v1/projects/{id}/tasks` | 创建/列表任务（`?status=`） |
+| POST/GET | `/api/v1/projects/{id}/tasks` | 创建/列表任务（`?status=`、`?assignee_id=` / `me`） |
+| GET | `/api/v1/me/tasks` | 当前用户被指派的任务 |
+| PATCH | `/api/v1/tasks/{id}` | 更新 status 和/或 `assignee_id`（指派需 admin） |
 | GET | `/api/v1/projects/{id}/export/annotations` | 导出项目标注 JSON |
+| GET | `/api/v1/projects/{id}/export/coco` | 导出 COCO JSON |
+| GET | `/api/v1/projects/{id}/export/yolo` | 导出 YOLO labels JSON |
+| GET | `/api/v1/projects/{id}/export/yolo.zip` | 导出 YOLO labels ZIP |
+| GET | `/api/v1/projects/{id}/export/voc.zip` | 导出 Pascal VOC Annotations ZIP |
+| GET | `/api/v1/projects/{id}/export/preferences` | 导出 LLM 偏好 pair/rank JSON |
 | GET/PATCH | `/api/v1/tasks/{id}` | 详情 / 更新状态 |
 | GET/PUT | `/api/v1/tasks/{id}/annotations` | 读/写标注（PUT 带 `version`） |
+| GET | `/api/v1/tasks/{id}/annotation-revisions` | 标注修订历史（最新优先） |
+| POST | `/api/v1/tasks/{id}/annotation-revisions/{rid}/restore` | 回滚到指定修订（body: `{version}`） |
 | POST | `/api/v1/tasks/{id}/annotations/accept-prelabel` | 接受预标注候选 |
 | POST | `/api/v1/projects/{id}/prelabel-jobs` | 创建预标注 Job（Celery；worker 嵌入 media `image_b64`） |
 | GET | `/api/v1/prelabel-jobs/{id}` | 查询 Job |

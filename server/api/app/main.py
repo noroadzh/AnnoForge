@@ -6,7 +6,7 @@ from pathlib import Path
 from fastapi import FastAPI
 
 from app.api.router import api_router
-from app.api.routes import health, ready
+from app.api.routes import health, metrics, ready
 from app.core.errors import AppError, app_error_handler
 from app.core.settings import get_settings
 
@@ -45,6 +45,7 @@ def create_app() -> FastAPI:
     app.add_exception_handler(AppError, app_error_handler)
     app.include_router(health.router)
     app.include_router(ready.router)
+    app.include_router(metrics.router)
     app.include_router(api_router)
     return app
 

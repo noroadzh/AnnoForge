@@ -32,3 +32,7 @@ export function updateProjectStatus(
 export function archiveProject(projectId: string): Promise<Project> {
   return updateProjectStatus(projectId, "archived");
 }
+
+export function deleteProject(projectId: string): Promise<void> {
+  return apiFetch<void>(`/projects/${projectId}`, { method: "DELETE" });
+}

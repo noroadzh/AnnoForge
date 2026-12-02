@@ -9,6 +9,8 @@ from app.repositories.task_repo import TaskRepository
 from app.services.audit_service import AuditService
 from app.services.coco_export import build_coco_document
 from app.services.project_service import ProjectService
+from app.services.preference_export import build_preference_document
+from app.services.voc_export import build_voc_document, build_voc_zip_bytes
 from app.services.yolo_export import build_yolo_document, build_yolo_zip_bytes
 
 router = APIRouter(tags=["export"])
@@ -134,5 +136,45 @@ async def export_yolo_zip(project_id: UUID, db: DbSession, user: CurrentUser) ->
         media_type="application/zip",
         headers={
             "Content-Disposition": f'attachment; filename="project-{project_id}-yolo.zip"'
+        },
+    )
+
+
+@router.get("/projects/{project_id}/export/preferences")
+async def export_preferences(project_id: UUID, db: DbSession, user: CurrentUser) -> dict:
+    await ProjectService(db).require_role(user, project_id, "viewer")
+    out_tasks = await _load_export_tasks(db, project_id)
+    doc = build_preference_document(str(project_id), out_tasks)
+    await AuditService(db).record(
+        actor_id=user.id,
+        action="export.preferences",
+        project_id=project_id,
+        meta={"item_count": len(doc.get("items") or [])},
+    )
+    await db.commit()
+    return doc
+
+
+@router.get("/projects/{project_id}/export/voc.zip")
+async def export_voc_zip(project_id: UUID, db: DbSession, user: CurrentUser) -> Response:
+    await ProjectService(db).require_role(user, project_id, "viewer")
+    out_tasks = await _load_export_tasks(db, project_id)
+    doc = build_voc_document(str(project_id), out_tasks)
+    payload = build_voc_zip_bytes(doc)
+    await AuditService(db).record(
+        actor_id=user.id,
+        action="export.voc_zip",
+        project_id=project_id,
+        meta={
+            "image_count": len(doc.get("images") or []),
+            "bytes": len(payload),
+        },
+    )
+    await db.commit()
+    return Response(
+        content=payload,
+        media_type="application/zip",
+        headers={
+            "Content-Disposition": f'attachment; filename="project-{project_id}-voc.zip"'
         },
     )

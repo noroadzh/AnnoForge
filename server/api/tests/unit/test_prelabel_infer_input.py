@@ -1,8 +1,9 @@
 import base64
+from unittest.mock import patch
 
 import pytest
 
-from app.services.prelabel_infer_input import build_infer_input
+from app.services.prelabel_infer_input import build_infer_input, extract_poster_frame
 
 
 def test_text_modality_uses_meta_without_media() -> None:
@@ -48,3 +49,45 @@ def test_image_requires_bytes() -> None:
         media_bytes=raw,
     )
     assert inp["extra"]["image_b64"] == base64.b64encode(raw).decode("ascii")
+
+
+def test_video_jpeg_passthrough_as_image() -> None:
+    jpeg = b"\xff\xd8\xff" + b"\x00" * 32
+    inp = build_infer_input(
+        task_id="t1",
+        modality="video",
+        media_key="clip.mp4",
+        meta={},
+        media_bytes=jpeg,
+    )
+    assert inp["modality"] == "image"
+    assert inp["extra"]["source_modality"] == "video"
+    assert inp["extra"]["image_b64"] == base64.b64encode(jpeg).decode("ascii")
+
+
+def test_audio_rejected() -> None:
+    with pytest.raises(ValueError, match="audio modality"):
+        build_infer_input(
+            task_id="t1",
+            modality="audio",
+            media_key="a.wav",
+            meta={},
+            media_bytes=b"RIFF",
+        )
+
+
+def test_extract_poster_uses_ffmpeg_when_not_image() -> None:
+    fake = b"not-an-image-container"
+    with patch("app.services.prelabel_infer_input.shutil.which", return_value="/bin/ffmpeg"):
+        with patch("app.services.prelabel_infer_input.subprocess.run") as run:
+            run.return_value.returncode = 0
+            run.return_value.stdout = b"\xff\xd8\xff\x00frame"
+            run.return_value.stderr = b""
+            out = extract_poster_frame(fake)
+    assert out.startswith(b"\xff\xd8\xff")
+
+
+def test_extract_poster_errors_without_ffmpeg() -> None:
+    with patch("app.services.prelabel_infer_input.shutil.which", return_value=None):
+        with pytest.raises(ValueError, match="ffmpeg"):
+            extract_poster_frame(b"not-an-image")

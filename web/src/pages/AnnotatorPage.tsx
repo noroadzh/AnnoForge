@@ -1,16 +1,24 @@
 import {
   Alert,
   Button,
+  Drawer,
   Input,
   Radio,
   Select,
   Slider,
   Space,
+  Table,
   Typography,
   message,
 } from "antd";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import {
+  listAnnotationRevisions,
+  restoreAnnotationRevision,
+  type AnnotationRevision,
+} from "../api/annotationRevisions";
+import { fromApiItem } from "../features/annotation/ShapeSerializer";
 import {
   acquireTaskLock,
   heartbeatTaskLock,
@@ -68,6 +76,10 @@ export function AnnotatorPage() {
   const { canAnnotate, loading: roleLoading } = useProjectRole(projectId);
   const [lockInfo, setLockInfo] = useState<TaskLock | null>(null);
   const [lockBlocked, setLockBlocked] = useState<string | null>(null);
+  const [lockRetryNonce, setLockRetryNonce] = useState(0);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyRows, setHistoryRows] = useState<AnnotationRevision[]>([]);
   const readOnly = (!roleLoading && !canAnnotate) || Boolean(lockBlocked);
 
   const version = useAnnotationStore((s) => s.version);
@@ -139,6 +151,27 @@ export function AnnotatorPage() {
         message.info("Annotations updated");
         if (String(event.task_id) === taskId) {
           void load(taskId);
+        }
+        return;
+      }
+      if (event.type === "task.lock" && String(event.task_id) === taskId) {
+        const held = Boolean(event.held);
+        const lockedBy = event.locked_by ? String(event.locked_by) : null;
+        const holderEmail =
+          typeof event.holder_email === "string" ? event.holder_email : null;
+        if (held && !holdLockRef.current) {
+          setLockBlocked(
+            holderEmail
+              ? `Task locked by ${holderEmail}`
+              : lockedBy
+                ? `Task locked by ${lockedBy}`
+                : "Task locked by another annotator",
+          );
+          setLockInfo(null);
+          return;
+        }
+        if (!held && !holdLockRef.current) {
+          setLockRetryNonce((n) => n + 1);
         }
       }
     },
@@ -224,7 +257,7 @@ export function AnnotatorPage() {
         void releaseTaskLock(taskId).catch(() => undefined);
       }
     };
-  }, [taskId, canAnnotate, roleLoading]);
+  }, [taskId, canAnnotate, roleLoading, lockRetryNonce]);
 
   useEffect(() => {
     void load(taskId);
@@ -539,6 +572,38 @@ export function AnnotatorPage() {
     }
   }
 
+  async function onOpenHistory() {
+    setHistoryOpen(true);
+    setHistoryLoading(true);
+    try {
+      setHistoryRows(await listAnnotationRevisions(taskId));
+    } catch (e) {
+      message.error(e instanceof ApiError ? e.message : "Failed to load history");
+    } finally {
+      setHistoryLoading(false);
+    }
+  }
+
+  async function onRestoreRevision(revisionId: string) {
+    if (readOnly) return;
+    try {
+      const data = await restoreAnnotationRevision(taskId, revisionId, version);
+      const items = data.items
+        .map(fromApiItem)
+        .filter((x): x is NonNullable<typeof x> => x !== null);
+      useAnnotationStore.setState({
+        version: data.version,
+        items,
+        dirty: false,
+        conflict: false,
+      });
+      setHistoryRows(await listAnnotationRevisions(taskId));
+      message.success(`Restored to revision; now version ${data.version}`);
+    } catch (e) {
+      message.error(e instanceof ApiError ? e.message : "Restore failed");
+    }
+  }
+
   async function onSubmitTask() {
     if (readOnly || submitting) return;
     setSubmitting(true);
@@ -586,6 +651,7 @@ export function AnnotatorPage() {
           </Typography.Text>
         </div>
         <Space>
+          <Button onClick={() => void onOpenHistory()}>History</Button>
           <Button onClick={() => void onReload()} disabled={loading || saving}>
             Reload
           </Button>
@@ -622,7 +688,8 @@ export function AnnotatorPage() {
       ) : null}
       {lockInfo?.held_by_me ? (
         <Typography.Text type="secondary">
-          Soft lock held until {lockInfo.locked_until ?? "—"}
+          Soft lock held by you ({lockInfo.holder_email ?? "me"}) until{" "}
+          {lockInfo.locked_until ?? "—"}
         </Typography.Text>
       ) : null}
       {readOnly && !lockBlocked ? (
@@ -669,6 +736,7 @@ export function AnnotatorPage() {
       ) : isPrefTask ? (
         <PreferenceAnnotator
           meta={prefMeta}
+          rawMeta={task?.meta_json}
           items={items}
           onChange={setLocalItems}
           readOnly={readOnly}
@@ -916,6 +984,53 @@ export function AnnotatorPage() {
           </Space>
         </Space>
       )}
+
+      <Drawer
+        title="Annotation history"
+        open={historyOpen}
+        onClose={() => setHistoryOpen(false)}
+        width={480}
+      >
+        <Table
+          rowKey="id"
+          loading={historyLoading}
+          dataSource={historyRows}
+          pagination={false}
+          size="small"
+          columns={[
+            { title: "Ver", dataIndex: "version", width: 56 },
+            {
+              title: "When",
+              dataIndex: "created_at",
+              render: (v: string) => new Date(v).toLocaleString(),
+            },
+            {
+              title: "Items",
+              dataIndex: "items_json",
+              render: (items: AnnotationRevision["items_json"]) => items.length,
+            },
+            {
+              title: "Actor",
+              dataIndex: "actor_id",
+              render: (id: string) => id.slice(0, 8),
+            },
+            {
+              title: "",
+              key: "restore",
+              width: 88,
+              render: (_: unknown, row: AnnotationRevision) => (
+                <Button
+                  size="small"
+                  disabled={readOnly}
+                  onClick={() => void onRestoreRevision(row.id)}
+                >
+                  Restore
+                </Button>
+              ),
+            },
+          ]}
+        />
+      </Drawer>
     </Space>
   );
 }

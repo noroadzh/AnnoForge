@@ -33,3 +33,24 @@ Task and annotation endpoints SHALL require authentication.
 #### Scenario: Create task without auth
 - **WHEN** a client creates a task without a valid token
 - **THEN** the system responds with unauthorized
+
+### Requirement: System records annotation revision snapshots
+After a successful annotation replace, the system SHALL store a revision row with the new version and items snapshot for that task.
+
+#### Scenario: Put creates a revision
+- **WHEN** an annotator PUTs annotations with a matching version
+- **THEN** GET annotation-revisions includes an entry for the new version
+
+### Requirement: Members can list recent annotation revisions
+The system SHALL allow project members to list recent revisions for a task, newest first.
+
+#### Scenario: Member lists revisions
+- **WHEN** a member requests annotation revisions for a task they can access
+- **THEN** the response is a list ordered from newest to oldest
+
+### Requirement: Annotator can restore a prior annotation revision
+The system SHALL allow an annotator to restore a stored revision's items onto the task when the provided version matches the current annotation_version, producing a new revision snapshot.
+
+#### Scenario: Restore prior revision
+- **WHEN** an annotator restores a revision with the current version
+- **THEN** task annotations match that revision's items and version increments

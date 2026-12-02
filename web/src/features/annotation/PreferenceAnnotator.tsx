@@ -6,21 +6,51 @@ import {
   type PreferenceMeta,
   upsertHumanPreference,
 } from "./preferencePayload";
+import {
+  currentHumanRank,
+  defaultRankOrder,
+  listPreferenceCandidates,
+  moveRankItem,
+  upsertHumanRank,
+} from "./preferenceRank";
 
 type Props = {
   meta: PreferenceMeta;
+  rawMeta?: Record<string, unknown> | null;
   items: AnnotationDto[];
   onChange: (items: AnnotationDto[]) => void;
   readOnly?: boolean;
 };
 
-export function PreferenceAnnotator({ meta, items, onChange, readOnly }: Props) {
+export function PreferenceAnnotator({
+  meta,
+  rawMeta,
+  items,
+  onChange,
+  readOnly,
+}: Props) {
   const chosen = currentHumanChoice(items);
+  const candidates = listPreferenceCandidates(
+    rawMeta ?? {
+      response_a: meta.response_a,
+      response_b: meta.response_b,
+    },
+  );
+  const rank =
+    currentHumanRank(items) ??
+    (candidates.length >= 2 ? defaultRankOrder(candidates) : []);
 
   function pick(value: PreferenceChoice) {
     if (readOnly) return;
     onChange(upsertHumanPreference(items, value));
   }
+
+  function reorder(index: number, direction: -1 | 1) {
+    if (readOnly) return;
+    onChange(upsertHumanRank(items, moveRankItem(rank, index, direction)));
+  }
+
+  const byKey = new Map(candidates.map((c) => [c.key, c]));
 
   return (
     <Space direction="vertical" style={{ width: "100%", maxWidth: 720 }} size="middle">
@@ -93,6 +123,54 @@ export function PreferenceAnnotator({ meta, items, onChange, readOnly }: Props) 
           Choice: {chosen ?? "(none)"}
         </Typography.Text>
       )}
+
+      {candidates.length >= 2 ? (
+        <Space direction="vertical" style={{ width: "100%" }} size="small">
+          <Typography.Text strong>Ranking (best → worst)</Typography.Text>
+          {rank.map((key, index) => {
+            const candidate = byKey.get(key);
+            return (
+              <Space key={key} align="start" style={{ width: "100%" }}>
+                <Typography.Text style={{ width: 28 }}>{index + 1}.</Typography.Text>
+                <div style={{ flex: 1 }}>
+                  <Typography.Text strong>
+                    {candidate?.label ?? key}
+                  </Typography.Text>
+                  <Typography.Paragraph
+                    style={{
+                      whiteSpace: "pre-wrap",
+                      marginBottom: 0,
+                      border: "1px solid #f0f0f0",
+                      padding: 8,
+                      background: "#fafafa",
+                    }}
+                  >
+                    {candidate?.text || "(empty)"}
+                  </Typography.Paragraph>
+                </div>
+                {!readOnly ? (
+                  <Space direction="vertical" size={4}>
+                    <Button
+                      size="small"
+                      disabled={index === 0}
+                      onClick={() => reorder(index, -1)}
+                    >
+                      Up
+                    </Button>
+                    <Button
+                      size="small"
+                      disabled={index === rank.length - 1}
+                      onClick={() => reorder(index, 1)}
+                    >
+                      Down
+                    </Button>
+                  </Space>
+                ) : null}
+              </Space>
+            );
+          })}
+        </Space>
+      ) : null}
     </Space>
   );
 }

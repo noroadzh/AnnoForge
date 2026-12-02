@@ -32,3 +32,20 @@ class AuthService:
         if user is None or not verify_password(password, user.password_hash):
             raise AppError("UNAUTHORIZED", "Invalid email or password", status_code=401)
         return create_access_token(user_id=user.id, settings=self.settings)
+
+    async def update_profile(self, user: User, *, display_name: str) -> User:
+        name = display_name.strip()
+        if not name:
+            raise AppError("VALIDATION_ERROR", "display_name required", status_code=422)
+        user.display_name = name
+        await self.db.commit()
+        await self.db.refresh(user)
+        return user
+
+    async def change_password(
+        self, user: User, *, current_password: str, new_password: str
+    ) -> None:
+        if not verify_password(current_password, user.password_hash):
+            raise AppError("UNAUTHORIZED", "Current password is incorrect", status_code=401)
+        user.password_hash = hash_password(new_password)
+        await self.db.commit()

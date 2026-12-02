@@ -15,10 +15,15 @@ export type PreferencePairPayload = {
   chosen: "a" | "b" | "tie" | string;
 };
 
+export type PreferenceRankPayload = {
+  order: string[];
+};
+
 export type AnnotationPayload =
   | BBoxPayload
   | PolygonPayload
   | PreferencePairPayload
+  | PreferenceRankPayload
   | Record<string, unknown>;
 
 export type AnnotationDto = {

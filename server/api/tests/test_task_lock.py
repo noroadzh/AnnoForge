@@ -1,3 +1,5 @@
+from unittest.mock import AsyncMock, patch
+
 from httpx import AsyncClient
 
 
@@ -77,3 +79,27 @@ async def test_lock_conflict_with_another_user(client: AsyncClient) -> None:
     again = await client.post(f"/api/v1/tasks/{task_id}/lock", headers=owner)
     assert again.status_code == 200
     assert again.json()["held_by_me"] is True
+
+
+async def test_acquire_and_release_emit_task_lock(client: AsyncClient) -> None:
+    headers = await _auth_headers(client, email="lock-ws@example.com")
+    _, task_id = await _project_and_task(client, headers)
+
+    with patch("app.realtime.bus.emit_project_event", new_callable=AsyncMock) as emit:
+        acquired = await client.post(f"/api/v1/tasks/{task_id}/lock", headers=headers)
+        assert acquired.status_code == 200
+        emit.assert_awaited()
+        _pid, payload = emit.await_args.args
+        assert payload["type"] == "task.lock"
+        assert payload["task_id"] == task_id
+        assert payload["held"] is True
+        assert payload["holder_email"] == "lock-ws@example.com"
+
+        emit.reset_mock()
+        released = await client.delete(f"/api/v1/tasks/{task_id}/lock", headers=headers)
+        assert released.status_code == 200
+        emit.assert_awaited()
+        _pid2, payload2 = emit.await_args.args
+        assert payload2["type"] == "task.lock"
+        assert payload2["held"] is False
+        assert payload2["locked_by"] is None

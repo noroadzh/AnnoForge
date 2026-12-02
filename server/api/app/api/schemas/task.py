@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Any
 from uuid import UUID
 
@@ -20,6 +21,8 @@ class TaskOut(BaseModel):
     media_bucket: str
     meta_json: dict[str, Any]
     annotation_version: int
+    assignee_id: UUID | None = None
+    assignee_email: str | None = None
 
     model_config = {"from_attributes": True}
 
@@ -56,8 +59,30 @@ class AnnotationListOut(BaseModel):
     items: list[AnnotationOut]
 
 
+class AnnotationRevisionOut(BaseModel):
+    id: UUID
+    task_id: UUID
+    version: int
+    actor_id: UUID
+    items_json: list[dict[str, Any]]
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class AnnotationRevisionRestoreRequest(BaseModel):
+    version: int
+
+
 class TaskStatusUpdate(BaseModel):
+    """Backward-compatible alias; prefer TaskUpdate. """
+
     status: str = Field(min_length=1, max_length=32)
+
+
+class TaskUpdate(BaseModel):
+    status: str | None = Field(default=None, min_length=1, max_length=32)
+    assignee_id: UUID | None = None
 
 
 class AcceptPrelabelRequest(BaseModel):

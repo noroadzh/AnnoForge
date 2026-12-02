@@ -8,16 +8,22 @@ from app.api.schemas.task import (
     AnnotationListOut,
     AnnotationOut,
     AnnotationPutRequest,
+    AnnotationRevisionOut,
+    AnnotationRevisionRestoreRequest,
     DiscardPrelabelRequest,
     TaskCreate,
     TaskOut,
-    TaskStatusUpdate,
+    TaskUpdate,
 )
 from app.core.deps import CurrentUser, DbSession
 from app.services.task_lock_service import TaskLockService
 from app.services.task_service import TaskService
 
 router = APIRouter(tags=["tasks"])
+
+
+async def _task_out(svc: TaskService, task) -> TaskOut:
+    return TaskOut.model_validate(await svc.enrich(task))
 
 
 @router.post("/projects/{project_id}/tasks", response_model=TaskOut)
@@ -27,7 +33,8 @@ async def create_task(
     db: DbSession,
     user: CurrentUser,
 ) -> TaskOut:
-    task = await TaskService(db).create(
+    svc = TaskService(db)
+    task = await svc.create(
         user,
         project_id,
         modality=body.modality,
@@ -35,7 +42,18 @@ async def create_task(
         media_bucket=body.media_bucket,
         meta=body.meta,
     )
-    return TaskOut.model_validate(task)
+    return await _task_out(svc, task)
+
+
+@router.get("/me/tasks", response_model=list[TaskOut])
+async def list_my_tasks(
+    db: DbSession,
+    user: CurrentUser,
+    status: str | None = Query(default=None),
+) -> list[TaskOut]:
+    svc = TaskService(db)
+    tasks = await svc.list_mine(user, status=status)
+    return [await _task_out(svc, t) for t in tasks]
 
 
 @router.get("/projects/{project_id}/tasks", response_model=list[TaskOut])
@@ -44,26 +62,39 @@ async def list_tasks(
     db: DbSession,
     user: CurrentUser,
     status: str | None = Query(default=None),
+    assignee_id: str | None = Query(default=None),
 ) -> list[TaskOut]:
-    tasks = await TaskService(db).list_for_project(user, project_id, status=status)
-    return [TaskOut.model_validate(t) for t in tasks]
+    svc = TaskService(db)
+    tasks = await svc.list_for_project(
+        user, project_id, status=status, assignee_id=assignee_id
+    )
+    return [await _task_out(svc, t) for t in tasks]
 
 
 @router.get("/tasks/{task_id}", response_model=TaskOut)
 async def get_task(task_id: UUID, db: DbSession, user: CurrentUser) -> TaskOut:
-    task = await TaskService(db).get(user, task_id)
-    return TaskOut.model_validate(task)
+    svc = TaskService(db)
+    task = await svc.get(user, task_id)
+    return await _task_out(svc, task)
 
 
 @router.patch("/tasks/{task_id}", response_model=TaskOut)
 async def patch_task(
     task_id: UUID,
-    body: TaskStatusUpdate,
+    body: TaskUpdate,
     db: DbSession,
     user: CurrentUser,
 ) -> TaskOut:
-    task = await TaskService(db).update_status(user, task_id, status=body.status)
-    return TaskOut.model_validate(task)
+    svc = TaskService(db)
+    fields = body.model_fields_set
+    task = await svc.update(
+        user,
+        task_id,
+        status=body.status if "status" in fields else None,
+        assignee_id=body.assignee_id if "assignee_id" in fields else None,
+        set_assignee="assignee_id" in fields,
+    )
+    return await _task_out(svc, task)
 
 
 @router.get("/tasks/{task_id}/annotations", response_model=AnnotationListOut)
@@ -87,6 +118,40 @@ async def put_annotations(
         task_id,
         version=body.version,
         items=[item.model_dump() for item in body.items],
+    )
+    return AnnotationListOut(
+        version=task.annotation_version,
+        items=[AnnotationOut.model_validate(a) for a in items],
+    )
+
+
+@router.get(
+    "/tasks/{task_id}/annotation-revisions",
+    response_model=list[AnnotationRevisionOut],
+)
+async def list_annotation_revisions(
+    task_id: UUID,
+    db: DbSession,
+    user: CurrentUser,
+    limit: int = Query(default=20, ge=1, le=50),
+) -> list[AnnotationRevisionOut]:
+    rows = await TaskService(db).list_annotation_revisions(user, task_id, limit=limit)
+    return [AnnotationRevisionOut.model_validate(r) for r in rows]
+
+
+@router.post(
+    "/tasks/{task_id}/annotation-revisions/{revision_id}/restore",
+    response_model=AnnotationListOut,
+)
+async def restore_annotation_revision(
+    task_id: UUID,
+    revision_id: UUID,
+    body: AnnotationRevisionRestoreRequest,
+    db: DbSession,
+    user: CurrentUser,
+) -> AnnotationListOut:
+    task, items = await TaskService(db).restore_annotation_revision(
+        user, task_id, revision_id, version=body.version
     )
     return AnnotationListOut(
         version=task.annotation_version,

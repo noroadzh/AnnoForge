@@ -1,10 +1,21 @@
 from uuid import UUID
 
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError
 from app.core.roles import ALLOWED_ROLES, role_at_least
-from app.db.models import Membership, Project, User
+from app.db.models import (
+    Annotation,
+    AnnotationRevision,
+    AuditEvent,
+    LabelSchema,
+    Membership,
+    PreLabelJob,
+    Project,
+    Task,
+    User,
+)
 from app.repositories.project_repo import ProjectRepository
 from app.repositories.user_repo import UserRepository
 from app.services.audit_service import AuditService
@@ -109,4 +120,39 @@ class ProjectService:
         if membership is None:
             raise AppError("NOT_FOUND", "Membership not found", status_code=404)
         await self.projects.delete_membership(membership)
+        await self.db.commit()
+
+    async def delete(self, user: User, project_id: UUID) -> None:
+        await self.require_role(user, project_id, "admin")
+        project = await self.projects.get(project_id)
+        assert project is not None
+        await AuditService(self.db).record(
+            actor_id=user.id,
+            action="project.delete",
+            project_id=project_id,
+            meta={"name": project.name, "project_id": str(project_id)},
+        )
+        task_ids = list(
+            (
+                await self.db.execute(select(Task.id).where(Task.project_id == project_id))
+            ).scalars().all()
+        )
+        if task_ids:
+            await self.db.execute(
+                delete(AnnotationRevision).where(AnnotationRevision.task_id.in_(task_ids))
+            )
+            await self.db.execute(delete(Annotation).where(Annotation.task_id.in_(task_ids)))
+            await self.db.execute(delete(Task).where(Task.project_id == project_id))
+        await self.db.execute(
+            delete(AnnotationRevision).where(AnnotationRevision.project_id == project_id)
+        )
+        await self.db.execute(delete(Membership).where(Membership.project_id == project_id))
+        await self.db.execute(delete(LabelSchema).where(LabelSchema.project_id == project_id))
+        await self.db.execute(delete(PreLabelJob).where(PreLabelJob.project_id == project_id))
+        await self.db.execute(
+            update(AuditEvent)
+            .where(AuditEvent.project_id == project_id)
+            .values(project_id=None)
+        )
+        await self.projects.delete_project(project)
         await self.db.commit()

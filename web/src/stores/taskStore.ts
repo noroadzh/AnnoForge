@@ -18,6 +18,7 @@ type TaskState = {
     },
   ) => Promise<Task>;
   updateStatus: (taskId: string, status: string) => Promise<Task>;
+  updateAssignee: (taskId: string, assigneeId: string | null) => Promise<Task>;
   clear: () => void;
 };
 
@@ -53,6 +54,14 @@ export const useTaskStore = create<TaskState>((set, get) => ({
 
   async updateStatus(taskId, status) {
     const task = await tasksApi.updateTaskStatus(taskId, status);
+    set({
+      items: get().items.map((t) => (t.id === taskId ? task : t)),
+    });
+    return task;
+  },
+
+  async updateAssignee(taskId, assigneeId) {
+    const task = await tasksApi.updateTaskAssignee(taskId, assigneeId);
     set({
       items: get().items.map((t) => (t.id === taskId ? task : t)),
     });

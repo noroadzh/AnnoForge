@@ -21,8 +21,12 @@ import {
   exportFilename,
   fetchAnnotationExport,
   fetchCocoExport,
+  fetchPreferencesExport,
+  fetchVocZip,
   fetchYoloExport,
   fetchYoloZip,
+  preferencesFilename,
+  vocZipFilename,
   yoloFilename,
   yoloZipFilename,
 } from "../api/export";
@@ -54,6 +58,7 @@ export function ProjectSettingsPage() {
   const navigate = useNavigate();
   const me = useAuthStore((s) => s.user);
   const archiveProject = useProjectStore((s) => s.archive);
+  const removeProject = useProjectStore((s) => s.remove);
   const [projectName, setProjectName] = useState("");
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -73,7 +78,10 @@ export function ProjectSettingsPage() {
   const [exportingCoco, setExportingCoco] = useState(false);
   const [exportingYolo, setExportingYolo] = useState(false);
   const [exportingYoloZip, setExportingYoloZip] = useState(false);
+  const [exportingVocZip, setExportingVocZip] = useState(false);
+  const [exportingPreferences, setExportingPreferences] = useState(false);
   const [archiving, setArchiving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [auditEvents, setAuditEvents] = useState<AuditEvent[]>([]);
   const [auditLoading, setAuditLoading] = useState(false);
 
@@ -259,6 +267,32 @@ export function ProjectSettingsPage() {
     }
   }
 
+  async function onExportVocZip() {
+    setExportingVocZip(true);
+    try {
+      const blob = await fetchVocZip(projectId);
+      downloadBlob(vocZipFilename(projectId), blob);
+      message.success("VOC zip downloaded");
+    } catch (e) {
+      message.error(e instanceof ApiError ? e.message : "VOC zip failed");
+    } finally {
+      setExportingVocZip(false);
+    }
+  }
+
+  async function onExportPreferences() {
+    setExportingPreferences(true);
+    try {
+      const data = await fetchPreferencesExport(projectId);
+      downloadJson(preferencesFilename(projectId), data);
+      message.success("Preferences export downloaded");
+    } catch (e) {
+      message.error(e instanceof ApiError ? e.message : "Preferences export failed");
+    } finally {
+      setExportingPreferences(false);
+    }
+  }
+
   async function onArchive() {
     setArchiving(true);
     try {
@@ -269,6 +303,19 @@ export function ProjectSettingsPage() {
       message.error(e instanceof ApiError ? e.message : "Archive failed");
     } finally {
       setArchiving(false);
+    }
+  }
+
+  async function onDelete() {
+    setDeleting(true);
+    try {
+      await removeProject(projectId);
+      message.success("Project deleted");
+      navigate("/projects");
+    } catch (e) {
+      message.error(e instanceof ApiError ? e.message : "Delete failed");
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -490,6 +537,15 @@ export function ProjectSettingsPage() {
                   <Button loading={exportingYoloZip} onClick={() => void onExportYoloZip()}>
                     Download YOLO labels ZIP
                   </Button>
+                  <Button loading={exportingVocZip} onClick={() => void onExportVocZip()}>
+                    Download VOC annotations ZIP
+                  </Button>
+                  <Button
+                    loading={exportingPreferences}
+                    onClick={() => void onExportPreferences()}
+                  >
+                    Download preferences JSON
+                  </Button>
                 </Space>
               </Space>
             ),
@@ -552,6 +608,19 @@ export function ProjectSettingsPage() {
                 >
                   <Button danger loading={archiving} disabled={!isAdmin}>
                     Archive project
+                  </Button>
+                </Popconfirm>
+                <Typography.Paragraph type="secondary" style={{ marginBottom: 0, marginTop: 16 }}>
+                  Permanently deletes the project, tasks, and annotations. Cannot be undone.
+                </Typography.Paragraph>
+                <Popconfirm
+                  title="Delete this project permanently?"
+                  description="Tasks, annotations, memberships, and schema will be removed."
+                  disabled={!isAdmin}
+                  onConfirm={() => void onDelete()}
+                >
+                  <Button danger type="primary" loading={deleting} disabled={!isAdmin}>
+                    Delete project
                   </Button>
                 </Popconfirm>
               </Space>

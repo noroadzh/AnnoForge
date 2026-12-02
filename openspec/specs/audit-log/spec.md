@@ -31,3 +31,10 @@ The system SHALL allow a project admin to list audit events for that project, ne
 #### Scenario: Non-admin is forbidden
 - **WHEN** a non-admin member requests audit events for a project
 - **THEN** the API returns forbidden
+
+### Requirement: System records project delete audit events
+When an admin permanently deletes a project, the system SHALL append an audit event with action `project.delete` including actor and project identity in metadata.
+
+#### Scenario: Delete creates audit event
+- **WHEN** an admin deletes a project
+- **THEN** an audit event with action project.delete is stored for that actor

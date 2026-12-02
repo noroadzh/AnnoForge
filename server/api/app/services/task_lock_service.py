@@ -79,7 +79,9 @@ class TaskLockService:
         task.locked_until = now + timedelta(seconds=ttl_seconds)
         await self.db.commit()
         await self.db.refresh(task)
-        return await self._out(task, user)
+        out = await self._out(task, user)
+        await self._emit_lock(task.project_id, out)
+        return out
 
     async def heartbeat(
         self, user: User, task_id: UUID, *, ttl_seconds: int = DEFAULT_TTL_SECONDS
@@ -117,4 +119,23 @@ class TaskLockService:
         task.locked_until = None
         await self.db.commit()
         await self.db.refresh(task)
-        return await self._out(task, user)
+        out = await self._out(task, user)
+        await self._emit_lock(task.project_id, out)
+        return out
+
+    async def _emit_lock(self, project_id: UUID, out: dict) -> None:
+        from app.realtime.bus import emit_project_event
+
+        locked_by = out.get("locked_by")
+        locked_until = out.get("locked_until")
+        await emit_project_event(
+            project_id,
+            {
+                "type": "task.lock",
+                "task_id": str(out["task_id"]),
+                "locked_by": str(locked_by) if locked_by else None,
+                "locked_until": locked_until.isoformat() if locked_until else None,
+                "holder_email": out.get("holder_email"),
+                "held": bool(locked_by),
+            },
+        )

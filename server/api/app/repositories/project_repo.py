@@ -56,3 +56,7 @@ class ProjectRepository:
     async def delete_membership(self, membership: Membership) -> None:
         await self.db.delete(membership)
         await self.db.flush()
+
+    async def delete_project(self, project: Project) -> None:
+        await self.db.delete(project)
+        await self.db.flush()

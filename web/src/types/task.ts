@@ -7,6 +7,8 @@ export type Task = {
   media_bucket: string;
   meta_json: Record<string, unknown>;
   annotation_version: number;
+  assignee_id?: string | null;
+  assignee_email?: string | null;
 };
 
 export const TASK_STATUSES = [

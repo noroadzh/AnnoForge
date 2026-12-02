@@ -9,6 +9,8 @@ type AuthState = {
   ready: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, displayName: string) => Promise<void>;
+  updateProfile: (displayName: string) => Promise<void>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   logout: () => Promise<void>;
   restore: () => Promise<void>;
 };
@@ -36,6 +38,18 @@ export const useAuthStore = create<AuthState>((set) => ({
     setToken(access_token);
     const user = await authApi.me();
     set({ token: access_token, user, ready: true });
+  },
+
+  async updateProfile(displayName) {
+    const user = await authApi.updateProfile(displayName);
+    set({ user });
+  },
+
+  async changePassword(currentPassword, newPassword) {
+    await authApi.changePassword({
+      current_password: currentPassword,
+      new_password: newPassword,
+    });
   },
 
   async logout() {

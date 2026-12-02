@@ -1,6 +1,13 @@
 from fastapi import APIRouter, Response
 
-from app.api.schemas.auth import LoginRequest, RegisterRequest, TokenResponse, UserOut
+from app.api.schemas.auth import (
+    LoginRequest,
+    PasswordChangeRequest,
+    RegisterRequest,
+    TokenResponse,
+    UserOut,
+    UserUpdateRequest,
+)
 from app.core.deps import AppSettings, CurrentUser, DbSession
 from app.services.auth_service import AuthService
 
@@ -26,6 +33,34 @@ async def login(body: LoginRequest, db: DbSession, settings: AppSettings) -> Tok
 @router.get("/me", response_model=UserOut)
 async def me(user: CurrentUser) -> UserOut:
     return UserOut.model_validate(user)
+
+
+@router.patch("/me", response_model=UserOut)
+async def update_me(
+    body: UserUpdateRequest,
+    db: DbSession,
+    user: CurrentUser,
+    settings: AppSettings,
+) -> UserOut:
+    updated = await AuthService(db, settings).update_profile(
+        user, display_name=body.display_name
+    )
+    return UserOut.model_validate(updated)
+
+
+@router.post("/me/password", status_code=204)
+async def change_password(
+    body: PasswordChangeRequest,
+    db: DbSession,
+    user: CurrentUser,
+    settings: AppSettings,
+) -> Response:
+    await AuthService(db, settings).change_password(
+        user,
+        current_password=body.current_password,
+        new_password=body.new_password,
+    )
+    return Response(status_code=204)
 
 
 @router.post("/logout", status_code=204)

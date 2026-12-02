@@ -19,14 +19,28 @@ export function AppLayout() {
           background: "#001529",
         }}
       >
-        <Typography.Text
-          style={{ color: "#fff", fontSize: 18, cursor: "pointer" }}
-          onClick={() => navigate("/projects")}
-        >
-          AnnoForge
-        </Typography.Text>
+        <Space size="large">
+          <Typography.Text
+            style={{ color: "#fff", fontSize: 18, cursor: "pointer" }}
+            onClick={() => navigate("/projects")}
+          >
+            AnnoForge
+          </Typography.Text>
+          <Button type="link" style={{ color: "#fff" }} onClick={() => navigate("/projects")}>
+            Projects
+          </Button>
+          <Button type="link" style={{ color: "#fff" }} onClick={() => navigate("/my-tasks")}>
+            My tasks
+          </Button>
+          <Button type="link" style={{ color: "#fff" }} onClick={() => navigate("/account")}>
+            Account
+          </Button>
+        </Space>
         <Space>
-          <Typography.Text style={{ color: "#fff" }}>
+          <Typography.Text
+            style={{ color: "#fff", cursor: "pointer" }}
+            onClick={() => navigate("/account")}
+          >
             {user?.display_name || user?.email}
           </Typography.Text>
           <Button

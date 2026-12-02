@@ -16,8 +16,26 @@ class TaskRepository:
         await self.db.flush()
         return task
 
-    async def list_by_project(self, project_id: UUID, *, status: str | None = None) -> list[Task]:
+    async def list_by_project(
+        self,
+        project_id: UUID,
+        *,
+        status: str | None = None,
+        assignee_id: UUID | None = None,
+    ) -> list[Task]:
         stmt = select(Task).where(Task.project_id == project_id)
+        if status:
+            stmt = stmt.where(Task.status == status)
+        if assignee_id is not None:
+            stmt = stmt.where(Task.assignee_id == assignee_id)
+        stmt = stmt.order_by(Task.created_at.desc())
+        result = await self.db.execute(stmt)
+        return list(result.scalars().all())
+
+    async def list_assigned_to(
+        self, user_id: UUID, *, status: str | None = None
+    ) -> list[Task]:
+        stmt = select(Task).where(Task.assignee_id == user_id)
         if status:
             stmt = stmt.where(Task.status == status)
         stmt = stmt.order_by(Task.created_at.desc())
