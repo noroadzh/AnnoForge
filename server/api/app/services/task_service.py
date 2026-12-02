@@ -39,7 +39,9 @@ class TaskService:
         await self.db.refresh(task)
         return task
 
-    ALLOWED_STATUSES = frozenset({"ready", "in_progress", "submitted", "accepted", "rejected"})
+    ALLOWED_STATUSES = frozenset(
+        {"ready", "in_progress", "prelabeled", "submitted", "accepted", "rejected"}
+    )
 
     async def list_for_project(
         self, user: User, project_id: UUID, *, status: str | None = None

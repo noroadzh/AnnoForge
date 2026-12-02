@@ -87,6 +87,8 @@ async def _run_job(job_id: UUID) -> None:
                             )
                         )
                     await TaskRepository(db).replace_annotations(loaded, new_rows)
+                    if loaded.status in {"ready", "in_progress", "prelabeled"}:
+                        loaded.status = "prelabeled"
                     job.progress = int(((idx + 1) / total) * 100)
                     await db.commit()
 

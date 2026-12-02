@@ -91,6 +91,19 @@ async def test_prelabel_job_writes_candidates(client: AsyncClient) -> None:
     assert items[0]["status"] == "candidate"
     assert items[0]["ann_type"] == "bbox"
 
+    refreshed = await client.get(f"/api/v1/tasks/{task['id']}", headers=headers)
+    assert refreshed.status_code == 200
+    assert refreshed.json()["status"] == "prelabeled"
+
+    filtered = await client.get(
+        f"/api/v1/projects/{project['id']}/tasks",
+        headers=headers,
+        params={"status": "prelabeled"},
+    )
+    assert filtered.status_code == 200
+    assert len(filtered.json()) == 1
+    assert filtered.json()[0]["id"] == task["id"]
+
 
 @pytest.mark.asyncio
 async def test_prelabel_fails_when_media_missing(client: AsyncClient) -> None:

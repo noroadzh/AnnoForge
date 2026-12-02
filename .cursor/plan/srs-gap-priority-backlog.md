@@ -15,8 +15,8 @@
 
 | 序 | Pri | ID | 切片 | 状态 |
 |----|-----|-----|------|------|
-| 1 | P0 | F-AUTH-02 | Web 角色门禁：viewer 只读；annotator 不可管理成员/归档/标签写 | 进行中 |
-| 2 | P0 | F-PRJ-03 | 任务状态 `prelabeled` + 列表筛选；预标注成功写状态 | 待办 |
+| 1 | P0 | F-AUTH-02 | Web 角色门禁：viewer 只读；annotator 不可管理成员/归档/标签写 | 完成 |
+| 2 | P0 | F-PRJ-03 | 任务状态 `prelabeled` + 列表筛选；预标注成功写状态 | 完成 |
 | 3 | P0 | F-ML-01 | 项目页批量预标注（多 taskIds） | 待办 |
 | 4 | P0 | F-IMG-05 | 标注 debounce 自动保存 | 待办 |
 | 5 | P1 | F-COL-01 / F-ML-02 | 预标注失败 WS；retry API 测试 | 待办 |

@@ -12,6 +12,7 @@ export type Task = {
 export const TASK_STATUSES = [
   "ready",
   "in_progress",
+  "prelabeled",
   "submitted",
   "accepted",
   "rejected",
