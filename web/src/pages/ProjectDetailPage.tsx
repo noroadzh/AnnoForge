@@ -16,6 +16,7 @@ import { Link, useParams } from "react-router-dom";
 import { ApiError } from "../api/http";
 import { uploadProjectMediaBatch } from "../api/media";
 import { useProjectRole } from "../features/auth/useProjectRole";
+import { usePrelabelStore } from "../stores/prelabelStore";
 import { useProjectStore } from "../stores/projectStore";
 import { useTaskStore } from "../stores/taskStore";
 import { TASK_STATUSES, type Task } from "../types/task";
@@ -40,18 +41,30 @@ export function ProjectDetailPage() {
   const updateStatus = useTaskStore((s) => s.updateStatus);
   const clearTasks = useTaskStore((s) => s.clear);
 
+  const prelabelModels = usePrelabelStore((s) => s.models);
+  const selectedModel = usePrelabelStore((s) => s.selectedModel);
+  const prelabelRunning = usePrelabelStore((s) => s.running);
+  const loadModels = usePrelabelStore((s) => s.loadModels);
+  const setSelectedModel = usePrelabelStore((s) => s.setSelectedModel);
+  const startPrelabel = usePrelabelStore((s) => s.start);
+  const pollUntilDone = usePrelabelStore((s) => s.pollUntilDone);
+  const clearPrelabel = usePrelabelStore((s) => s.clear);
+
   const [open, setOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [selectedTaskIds, setSelectedTaskIds] = useState<string[]>([]);
 
   useEffect(() => {
     void loadOne(id);
     void loadForProject(id);
+    void loadModels();
     return () => {
       clearCurrent();
       clearTasks();
+      clearPrelabel();
     };
-  }, [id, loadOne, loadForProject, clearCurrent, clearTasks]);
+  }, [id, loadOne, loadForProject, clearCurrent, clearTasks, loadModels, clearPrelabel]);
 
   async function onFilterChange(value: string) {
     setStatusFilter(value);
@@ -128,6 +141,32 @@ export function ProjectDetailPage() {
     }
   }
 
+  async function onBatchPrelabel() {
+    if (!selectedTaskIds.length) {
+      message.warning("Select at least one task");
+      return;
+    }
+    const started = await startPrelabel(id, selectedTaskIds);
+    if (!started) {
+      message.error(usePrelabelStore.getState().error ?? "Prelabel failed to start");
+      return;
+    }
+    message.success(`Prelabel job started (${selectedTaskIds.length} tasks)`);
+    if (started.status === "succeeded") {
+      await loadForProject(id);
+      setSelectedTaskIds([]);
+      return;
+    }
+    const done = await pollUntilDone(started.id, { intervalMs: 1000 });
+    if (done?.status === "succeeded") {
+      message.success("Batch prelabel finished");
+      await loadForProject(id);
+      setSelectedTaskIds([]);
+    } else if (done?.status === "failed") {
+      message.error(done.error || "Prelabel failed");
+    }
+  }
+
   if (projectError) {
     return (
       <Space direction="vertical">
@@ -171,9 +210,26 @@ export function ProjectDetailPage() {
             ]}
           />
         </Space>
-        <Space>
+        <Space wrap>
           {writeOk ? (
             <>
+              <Select
+                style={{ width: 200 }}
+                value={selectedModel}
+                onChange={(value) => setSelectedModel(value)}
+                options={prelabelModels.map((m) => ({
+                  value: m.name,
+                  label: m.mode ? `${m.name} (${m.mode})` : m.name,
+                }))}
+                disabled={prelabelRunning}
+              />
+              <Button
+                loading={prelabelRunning}
+                disabled={!current || selectedTaskIds.length === 0}
+                onClick={() => void onBatchPrelabel()}
+              >
+                Run prelabel ({selectedTaskIds.length})
+              </Button>
               <Upload
                 accept="image/*"
                 multiple
@@ -203,6 +259,14 @@ export function ProjectDetailPage() {
         loading={taskLoading}
         dataSource={tasks}
         pagination={false}
+        rowSelection={
+          writeOk
+            ? {
+                selectedRowKeys: selectedTaskIds,
+                onChange: (keys) => setSelectedTaskIds(keys.map(String)),
+              }
+            : undefined
+        }
         columns={[
           {
             title: "ID",

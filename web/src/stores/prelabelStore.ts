@@ -17,7 +17,10 @@ type PrelabelState = {
   selectedModel: string;
   loadModels: () => Promise<void>;
   setSelectedModel: (name: string) => void;
-  start: (projectId: string, taskId: string) => Promise<PreLabelJob | null>;
+  start: (
+    projectId: string,
+    taskIdOrIds: string | string[],
+  ) => Promise<PreLabelJob | null>;
   retry: () => Promise<PreLabelJob | null>;
   pollUntilDone: (
     jobId: string,
@@ -50,12 +53,17 @@ export const usePrelabelStore = create<PrelabelState>((set, get) => ({
     set({ selectedModel: name });
   },
 
-  async start(projectId, taskId) {
+  async start(projectId, taskIdOrIds) {
+    const taskIds = Array.isArray(taskIdOrIds) ? taskIdOrIds : [taskIdOrIds];
+    if (!taskIds.length) {
+      set({ running: false, error: "No tasks selected" });
+      return null;
+    }
     set({ running: true, error: null });
     try {
       const job = await prelabelApi.createPrelabelJob({
         projectId,
-        taskIds: [taskId],
+        taskIds,
         model: get().selectedModel,
       });
       set({ job, running: !isTerminalJobStatus(job.status) });

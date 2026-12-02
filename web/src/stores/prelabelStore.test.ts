@@ -42,6 +42,26 @@ describe("prelabelStore", () => {
     expect(usePrelabelStore.getState().running).toBe(true);
   });
 
+  it("start accepts multiple task ids", async () => {
+    usePrelabelStore.getState().setSelectedModel("mock-detect");
+    vi.mocked(prelabelApi.createPrelabelJob).mockResolvedValue({
+      id: "j2",
+      project_id: "p1",
+      model: "mock-detect",
+      task_ids: ["t1", "t2"],
+      status: "queued",
+      progress: 0,
+      error: null,
+    });
+    const job = await usePrelabelStore.getState().start("p1", ["t1", "t2"]);
+    expect(job?.id).toBe("j2");
+    expect(prelabelApi.createPrelabelJob).toHaveBeenCalledWith({
+      projectId: "p1",
+      taskIds: ["t1", "t2"],
+      model: "mock-detect",
+    });
+  });
+
   it("pollUntilDone stops on succeeded", async () => {
     vi.mocked(prelabelApi.getPrelabelJob)
       .mockResolvedValueOnce({
