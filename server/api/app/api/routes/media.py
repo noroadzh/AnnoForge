@@ -8,6 +8,7 @@ from app.api.schemas.media import ZipImportOut
 from app.api.schemas.task import TaskOut
 from app.core.deps import AppSettings, CurrentUser, DbSession
 from app.core.errors import AppError
+from app.services.image_dims import meta_with_dims
 from app.services.media_service import MediaService
 from app.services.project_service import ProjectService
 from app.services.task_service import TaskService
@@ -32,13 +33,17 @@ async def upload_media(
         filename=file.filename or "upload.bin",
         data=data,
     )
+    meta = meta_with_dims(
+        {"filename": file.filename or "", "content_type": file.content_type or ""},
+        data,
+    )
     task = await TaskService(db).create(
         user,
         project_id,
         modality=modality,
         media_key=key,
         media_bucket=bucket,
-        meta={"filename": file.filename or "", "content_type": file.content_type or ""},
+        meta=meta,
     )
     return TaskOut.model_validate(task)
 
@@ -69,13 +74,17 @@ async def import_zip_media(
             filename=member.filename,
             data=member.data,
         )
+        meta = meta_with_dims(
+            {"filename": member.filename, "content_type": "", "from_zip": True},
+            member.data,
+        )
         task = await tasks.create(
             user,
             project_id,
             modality=member.modality,
             media_key=key,
             media_bucket=bucket,
-            meta={"filename": member.filename, "content_type": "", "from_zip": True},
+            meta=meta,
         )
         created.append(TaskOut.model_validate(task))
     return ZipImportOut(created=created, skipped=skipped)

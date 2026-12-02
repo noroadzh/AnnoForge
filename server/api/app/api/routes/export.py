@@ -24,6 +24,7 @@ async def _load_export_tasks(db: DbSession, project_id: UUID) -> list[dict]:
                 "modality": loaded.modality,
                 "status": loaded.status,
                 "media_key": loaded.media_key,
+                "meta_json": loaded.meta_json or {},
                 "annotation_version": loaded.annotation_version,
                 "annotations": [
                     {

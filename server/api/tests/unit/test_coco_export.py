@@ -130,6 +130,23 @@ def test_skip_invalid_and_non_image() -> None:
     assert doc["annotations"][0]["bbox"] == [1, 2, 3, 4]
 
 
+def test_coco_uses_meta_dimensions() -> None:
+    doc = build_coco_document(
+        project_id="p1",
+        tasks=[
+            {
+                "modality": "image",
+                "media_key": "sized.jpg",
+                "meta_json": {"width": 640, "height": 480},
+                "annotations": [],
+            }
+        ],
+        labels=[],
+    )
+    assert doc["images"][0]["width"] == 640
+    assert doc["images"][0]["height"] == 480
+
+
 def test_empty_project() -> None:
     doc = build_coco_document(project_id="p1", tasks=[], labels=[])
     assert doc["images"] == []

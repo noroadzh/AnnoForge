@@ -88,12 +88,17 @@ def build_coco_document(
         if task.get("modality") != "image":
             continue
         image_id = len(images) + 1
+        meta = task.get("meta_json") or {}
+        if not isinstance(meta, dict):
+            meta = {}
+        width = _as_float(meta.get("width"))
+        height = _as_float(meta.get("height"))
         images.append(
             {
                 "id": image_id,
                 "file_name": str(task.get("media_key") or ""),
-                "width": 0,
-                "height": 0,
+                "width": int(width) if width and width > 0 else 0,
+                "height": int(height) if height and height > 0 else 0,
             }
         )
         for ann in task.get("annotations") or []:
