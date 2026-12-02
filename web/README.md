@@ -1,6 +1,6 @@
 # AnnoForge Web
 
-React + TypeScript frontend (Vite). Slice A: auth + project/task navigation (no canvas yet).
+React + TypeScript frontend (Vite). Auth, project/task navigation, and image bbox annotator (Fabric.js).
 
 ## Setup
 
@@ -34,3 +34,10 @@ Open `http://localhost:5173`. Vite proxies `/api`, `/health`, `/ready` → `http
 
 - `/login`, `/register`
 - `/projects`, `/projects/:id` (task list + create with modality / media_key)
+- `/projects/:projectId/tasks/:taskId` — bbox annotator
+
+### Annotator image source
+
+- If task `media_key` is an `http(s)` URL, it is used as the canvas background.
+- Otherwise `/placeholder.svg` is used; set **Image URL override** in the side panel to load any image URL.
+- Media download API is out of scope for this slice.

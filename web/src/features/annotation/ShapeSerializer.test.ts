@@ -1,0 +1,61 @@
+import { describe, expect, it } from "vitest";
+import {
+  fromApiItem,
+  payloadFromRect,
+  rectPropsFromPayload,
+  toPutItem,
+} from "./ShapeSerializer";
+
+describe("ShapeSerializer", () => {
+  it("round-trips bbox payload via rect props", () => {
+    const payload = { x: 10, y: 20, w: 30, h: 40 };
+    const props = rectPropsFromPayload(payload);
+    expect(payloadFromRect({ ...props, scaleX: 1, scaleY: 1 })).toEqual(payload);
+  });
+
+  it("applies scale when exporting payload", () => {
+    expect(
+      payloadFromRect({ left: 0, top: 0, width: 10, height: 5, scaleX: 2, scaleY: 3 }),
+    ).toEqual({ x: 0, y: 0, w: 20, h: 15 });
+  });
+
+  it("maps API item to DTO and back to put item", () => {
+    const dto = fromApiItem({
+      id: "a1",
+      label_id: "car",
+      ann_type: "bbox",
+      payload_json: { x: 1, y: 2, w: 3, h: 4 },
+      source: "human",
+      model_name: null,
+      status: "draft",
+    });
+    expect(dto).toEqual({
+      id: "a1",
+      label_id: "car",
+      ann_type: "bbox",
+      payload: { x: 1, y: 2, w: 3, h: 4 },
+      source: "human",
+      model_name: null,
+      status: "draft",
+    });
+    expect(toPutItem(dto!)).toMatchObject({
+      label_id: "car",
+      ann_type: "bbox",
+      payload: { x: 1, y: 2, w: 3, h: 4 },
+    });
+  });
+
+  it("rejects non-bbox API items", () => {
+    expect(
+      fromApiItem({
+        id: "a1",
+        label_id: "car",
+        ann_type: "polygon",
+        payload_json: { points: [] },
+        source: "human",
+        model_name: null,
+        status: "draft",
+      }),
+    ).toBeNull();
+  });
+});

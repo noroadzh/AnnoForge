@@ -90,11 +90,25 @@ export function ProjectDetailPage() {
         dataSource={tasks}
         pagination={false}
         columns={[
-          { title: "ID", dataIndex: "id", ellipsis: true },
+          {
+            title: "ID",
+            dataIndex: "id",
+            ellipsis: true,
+            render: (taskId: string) => (
+              <Link to={`/projects/${id}/tasks/${taskId}`}>{taskId}</Link>
+            ),
+          },
           { title: "Modality", dataIndex: "modality" },
           { title: "Status", dataIndex: "status" },
           { title: "Media key", dataIndex: "media_key" },
           { title: "Ann. version", dataIndex: "annotation_version" },
+          {
+            title: "Annotate",
+            key: "annotate",
+            render: (_: unknown, row: { id: string }) => (
+              <Link to={`/projects/${id}/tasks/${row.id}`}>Open</Link>
+            ),
+          },
         ]}
       />
 

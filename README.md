@@ -28,7 +28,7 @@ Python 后端全部在 `server/`，前端全部在 `web/`。文档索引见 [`do
 
 ## 开发状态
 
-已落地：文档；`server/api` 后端 handoff；`web/` 切片 A（登录/注册、项目与任务导航，Vite proxy 联调）。画布 / 真实 YOLO/SAM 尚未实现。
+已落地：文档；`server/api` 后端 handoff；`web/` 登录/项目导航 + 图像 bbox 标注页（Fabric）。预标注 UI / 真实 YOLO/SAM / 读媒体 API 尚未实现。
 
 ### Docker Compose（推荐联调）
 
