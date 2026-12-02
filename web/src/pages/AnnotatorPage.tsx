@@ -13,6 +13,7 @@ import { isCandidateAnnotation } from "../features/annotation/candidates";
 import { decodeImageBitmap } from "../features/annotation/imageDecode";
 import { resolveBackdropUrl } from "../features/annotation/imageUrl";
 import { isGeometryAnnType } from "../features/annotation/ShapeSerializer";
+import { TextAnnotator } from "../features/annotation/TextAnnotator";
 import { useProjectSocket } from "../realtime/useProjectSocket";
 import type { ProjectEvent } from "../realtime/projectSocket";
 import { useAnnotationStore } from "../stores/annotationStore";
@@ -126,7 +127,7 @@ export function AnnotatorPage() {
   }, [taskId, load, loadModels, clear, clearPrelabel]);
 
   useEffect(() => {
-    if (!canvasRef.current || !task) return;
+    if (!canvasRef.current || !task || task.modality === "text") return;
     let cancelled = false;
     let revoke: () => void = () => {};
     const controller = new CanvasController(canvasRef.current, {
@@ -203,11 +204,15 @@ export function AnnotatorPage() {
   }, []);
 
   async function onSave() {
-    const geometry = controllerRef.current?.exportItems() ?? items.filter((i) =>
-      isGeometryAnnType(i.ann_type),
-    );
-    const opaque = items.filter((i) => !isGeometryAnnType(i.ann_type));
-    const ok = await save([...geometry, ...opaque]);
+    const toSave =
+      task?.modality === "text"
+        ? items
+        : [
+            ...(controllerRef.current?.exportItems() ??
+              items.filter((i) => isGeometryAnnType(i.ann_type))),
+            ...items.filter((i) => !isGeometryAnnType(i.ann_type)),
+          ];
+    const ok = await save(toSave);
     if (ok) message.success("Saved");
     else if (useAnnotationStore.getState().conflict) {
       message.error("Version conflict — reload and retry");
@@ -215,6 +220,10 @@ export function AnnotatorPage() {
       message.error(useAnnotationStore.getState().error ?? "Save failed");
     }
   }
+
+  const textBody =
+    typeof task?.meta_json?.text === "string" ? (task.meta_json.text as string) : "";
+  const isTextTask = task?.modality === "text";
 
   async function onReload() {
     await load(taskId);
@@ -343,93 +352,112 @@ export function AnnotatorPage() {
       {error && !conflict ? <Alert type="error" message={error} showIcon /> : null}
       {prelabelError ? <Alert type="error" message={prelabelError} showIcon /> : null}
 
-      <Space align="start" size="large" wrap>
-        <div style={{ overflow: "auto", border: "1px solid #d9d9d9", background: "#fff" }}>
-          <canvas ref={canvasRef} />
-        </div>
-        <Space direction="vertical" style={{ width: 280 }}>
-          <Typography.Text strong>Tool</Typography.Text>
-          <Radio.Group
-            value={tool}
-            onChange={(e) => setTool(e.target.value)}
-            optionType="button"
-            options={[
-              { label: "BBox", value: "bbox" },
-              { label: "Polygon", value: "polygon" },
-              { label: "Select", value: "select" },
-              { label: "Pan", value: "pan" },
-            ]}
+      {isTextTask ? (
+        <Space align="start" size="large" wrap>
+          <TextAnnotator
+            text={textBody}
+            items={items}
+            labelId={labelId}
+            onChange={setLocalItems}
           />
-          <Button onClick={() => controllerRef.current?.fitToView()}>Fit</Button>
-          <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
-            Polygon: click vertices, double-click or Enter to close, Esc to cancel.
-            Wheel zooms; Pan tool drags the view.
-          </Typography.Paragraph>
-          <Typography.Text strong>Current label_id</Typography.Text>
-          <Input value={labelId} onChange={(e) => setLabelId(e.target.value)} />
-          <Typography.Text strong>Image URL override</Typography.Text>
-          <Input
-            placeholder="https://… or leave empty"
-            value={imageOverride}
-            onChange={(e) => setImageOverride(e.target.value)}
-          />
-          <Typography.Text strong>Prelabel</Typography.Text>
-          <Select
-            style={{ width: "100%" }}
-            value={selectedModel}
-            onChange={(value) => setSelectedModel(value)}
-            options={prelabelModels.map((m) => ({
-              value: m.name,
-              label: m.mode ? `${m.name} (${m.mode})` : m.name,
-            }))}
-            disabled={prelabelRunning}
-          />
-          <Button
-            loading={prelabelRunning}
-            onClick={() => void onRunPrelabel()}
-            disabled={!task}
-          >
-            Run prelabel
-          </Button>
-          {job?.status === "failed" ? (
+          <Space direction="vertical" style={{ width: 280 }}>
+            <Typography.Text strong>Current label_id</Typography.Text>
+            <Input value={labelId} onChange={(e) => setLabelId(e.target.value)} />
+            <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
+              Text tasks use classification and character spans. Save persists via the
+              annotations API.
+            </Typography.Paragraph>
+          </Space>
+        </Space>
+      ) : (
+        <Space align="start" size="large" wrap>
+          <div style={{ overflow: "auto", border: "1px solid #d9d9d9", background: "#fff" }}>
+            <canvas ref={canvasRef} />
+          </div>
+          <Space direction="vertical" style={{ width: 280 }}>
+            <Typography.Text strong>Tool</Typography.Text>
+            <Radio.Group
+              value={tool}
+              onChange={(e) => setTool(e.target.value)}
+              optionType="button"
+              options={[
+                { label: "BBox", value: "bbox" },
+                { label: "Polygon", value: "polygon" },
+                { label: "Select", value: "select" },
+                { label: "Pan", value: "pan" },
+              ]}
+            />
+            <Button onClick={() => controllerRef.current?.fitToView()}>Fit</Button>
+            <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
+              Polygon: click vertices, double-click or Enter to close, Esc to cancel.
+              Wheel zooms; Pan tool drags the view.
+            </Typography.Paragraph>
+            <Typography.Text strong>Current label_id</Typography.Text>
+            <Input value={labelId} onChange={(e) => setLabelId(e.target.value)} />
+            <Typography.Text strong>Image URL override</Typography.Text>
+            <Input
+              placeholder="https://… or leave empty"
+              value={imageOverride}
+              onChange={(e) => setImageOverride(e.target.value)}
+            />
+            <Typography.Text strong>Prelabel</Typography.Text>
+            <Select
+              style={{ width: "100%" }}
+              value={selectedModel}
+              onChange={(value) => setSelectedModel(value)}
+              options={prelabelModels.map((m) => ({
+                value: m.name,
+                label: m.mode ? `${m.name} (${m.mode})` : m.name,
+              }))}
+              disabled={prelabelRunning}
+            />
             <Button
               loading={prelabelRunning}
-              onClick={() => void onRetryPrelabel()}
+              onClick={() => void onRunPrelabel()}
               disabled={!task}
             >
-              Retry job
+              Run prelabel
             </Button>
-          ) : null}
-          <Button
-            loading={accepting}
-            onClick={() => void onAcceptPrelabel()}
-            disabled={!task || candidateCount === 0}
-          >
-            Accept candidates ({candidateCount})
-          </Button>
-          <Button
-            danger
-            loading={discarding}
-            onClick={() => void onDiscardPrelabel()}
-            disabled={!task || candidateCount === 0}
-          >
-            Discard candidates ({candidateCount})
-          </Button>
-          {job ? (
-            <Typography.Text type="secondary">
-              Job {job.id.slice(0, 8)}… · {job.model} · {job.status} · {job.progress}%
-              {job.error ? ` · ${job.error}` : ""}
-            </Typography.Text>
-          ) : null}
-          <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
-            Orange dashed boxes are model candidates. WS events toast and refresh this
-            task when applicable.
-          </Typography.Paragraph>
-          <Button danger onClick={() => controllerRef.current?.deleteActive()}>
-            Delete selected
-          </Button>
+            {job?.status === "failed" ? (
+              <Button
+                loading={prelabelRunning}
+                onClick={() => void onRetryPrelabel()}
+                disabled={!task}
+              >
+                Retry job
+              </Button>
+            ) : null}
+            <Button
+              loading={accepting}
+              onClick={() => void onAcceptPrelabel()}
+              disabled={!task || candidateCount === 0}
+            >
+              Accept candidates ({candidateCount})
+            </Button>
+            <Button
+              danger
+              loading={discarding}
+              onClick={() => void onDiscardPrelabel()}
+              disabled={!task || candidateCount === 0}
+            >
+              Discard candidates ({candidateCount})
+            </Button>
+            {job ? (
+              <Typography.Text type="secondary">
+                Job {job.id.slice(0, 8)}… · {job.model} · {job.status} · {job.progress}%
+                {job.error ? ` · ${job.error}` : ""}
+              </Typography.Text>
+            ) : null}
+            <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
+              Orange dashed boxes are model candidates. WS events toast and refresh this
+              task when applicable.
+            </Typography.Paragraph>
+            <Button danger onClick={() => controllerRef.current?.deleteActive()}>
+              Delete selected
+            </Button>
+          </Space>
         </Space>
-      </Space>
+      )}
     </Space>
   );
 }

@@ -11,7 +11,11 @@ type TaskState = {
   setStatusFilter: (status: string) => void;
   create: (
     projectId: string,
-    body: { modality: string; media_key: string },
+    body: {
+      modality: string;
+      media_key?: string;
+      meta?: Record<string, unknown>;
+    },
   ) => Promise<Task>;
   updateStatus: (taskId: string, status: string) => Promise<Task>;
   clear: () => void;

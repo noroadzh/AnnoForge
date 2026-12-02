@@ -64,10 +64,30 @@ export function ProjectDetailPage() {
     }
   }
 
-  async function onCreate(values: { modality: string; media_key: string }) {
+  async function onCreate(values: {
+    modality: string;
+    media_key?: string;
+    text_body?: string;
+  }) {
     setSubmitting(true);
     try {
-      await createTask(id, values);
+      if (values.modality === "text") {
+        const text = (values.text_body ?? "").trim();
+        if (!text) {
+          message.error("Text body is required");
+          return;
+        }
+        await createTask(id, {
+          modality: "text",
+          media_key: values.media_key?.trim() || "",
+          meta: { text },
+        });
+      } else {
+        await createTask(id, {
+          modality: values.modality,
+          media_key: values.media_key ?? "",
+        });
+      }
       message.success("Task created");
       setOpen(false);
     } catch (e) {
@@ -219,8 +239,8 @@ export function ProjectDetailPage() {
       >
         <Form
           layout="vertical"
-          initialValues={{ modality: "image", media_key: "" }}
-          onFinish={onCreate}
+          initialValues={{ modality: "image", media_key: "", text_body: "" }}
+          onFinish={(values) => void onCreate(values)}
         >
           <Form.Item name="modality" label="Modality" rules={[{ required: true }]}>
             <Select
@@ -232,8 +252,22 @@ export function ProjectDetailPage() {
               ]}
             />
           </Form.Item>
-          <Form.Item name="media_key" label="Media key" rules={[{ required: true }]}>
-            <Input placeholder="e.g. demo/1.jpg" />
+          <Form.Item shouldUpdate={(prev, next) => prev.modality !== next.modality} noStyle>
+            {({ getFieldValue }) =>
+              getFieldValue("modality") === "text" ? (
+                <Form.Item
+                  name="text_body"
+                  label="Text body"
+                  rules={[{ required: true, message: "Enter text to annotate" }]}
+                >
+                  <Input.TextArea rows={4} placeholder="Paste text to annotate" />
+                </Form.Item>
+              ) : (
+                <Form.Item name="media_key" label="Media key" rules={[{ required: true }]}>
+                  <Input placeholder="e.g. demo/1.jpg" />
+                </Form.Item>
+              )
+            }
           </Form.Item>
           <Button type="primary" htmlType="submit" loading={submitting} block>
             Create

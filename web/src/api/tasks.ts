@@ -13,11 +13,19 @@ export function listTasks(projectId: string, status?: string): Promise<Task[]> {
 
 export function createTask(
   projectId: string,
-  body: { modality: string; media_key: string },
+  body: {
+    modality: string;
+    media_key?: string;
+    meta?: Record<string, unknown>;
+  },
 ): Promise<Task> {
   return apiFetch<Task>(`/projects/${projectId}/tasks`, {
     method: "POST",
-    body: JSON.stringify(body),
+    body: JSON.stringify({
+      modality: body.modality,
+      media_key: body.media_key ?? "",
+      meta: body.meta ?? {},
+    }),
   });
 }
 
