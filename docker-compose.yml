@@ -96,6 +96,14 @@ services:
       ml:
         condition: service_started
 
+  web:
+    build:
+      context: ./web
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+
 volumes:
   pgdata:
   miniodata:
