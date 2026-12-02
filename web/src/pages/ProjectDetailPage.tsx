@@ -84,6 +84,9 @@ export function ProjectDetailPage() {
     modality: string;
     media_key?: string;
     text_body?: string;
+    prompt?: string;
+    response_a?: string;
+    response_b?: string;
   }) {
     setSubmitting(true);
     try {
@@ -97,6 +100,19 @@ export function ProjectDetailPage() {
           modality: "text",
           media_key: values.media_key?.trim() || "",
           meta: { text },
+        });
+      } else if (values.modality === "llm_preference") {
+        const prompt = (values.prompt ?? "").trim();
+        const response_a = (values.response_a ?? "").trim();
+        const response_b = (values.response_b ?? "").trim();
+        if (!prompt || !response_a || !response_b) {
+          message.error("Prompt and both responses are required");
+          return;
+        }
+        await createTask(id, {
+          modality: "llm_preference",
+          media_key: "",
+          meta: { prompt, response_a, response_b },
         });
       } else {
         await createTask(id, {
@@ -313,7 +329,14 @@ export function ProjectDetailPage() {
       >
         <Form
           layout="vertical"
-          initialValues={{ modality: "image", media_key: "", text_body: "" }}
+          initialValues={{
+            modality: "image",
+            media_key: "",
+            text_body: "",
+            prompt: "",
+            response_a: "",
+            response_b: "",
+          }}
           onFinish={(values) => void onCreate(values)}
         >
           <Form.Item name="modality" label="Modality" rules={[{ required: true }]}>
@@ -323,25 +346,57 @@ export function ProjectDetailPage() {
                 { value: "video", label: "video" },
                 { value: "text", label: "text" },
                 { value: "audio", label: "audio" },
+                { value: "llm_preference", label: "llm_preference" },
               ]}
             />
           </Form.Item>
           <Form.Item shouldUpdate={(prev, next) => prev.modality !== next.modality} noStyle>
-            {({ getFieldValue }) =>
-              getFieldValue("modality") === "text" ? (
-                <Form.Item
-                  name="text_body"
-                  label="Text body"
-                  rules={[{ required: true, message: "Enter text to annotate" }]}
-                >
-                  <Input.TextArea rows={4} placeholder="Paste text to annotate" />
-                </Form.Item>
-              ) : (
+            {({ getFieldValue }) => {
+              const modality = getFieldValue("modality");
+              if (modality === "text") {
+                return (
+                  <Form.Item
+                    name="text_body"
+                    label="Text body"
+                    rules={[{ required: true, message: "Enter text to annotate" }]}
+                  >
+                    <Input.TextArea rows={4} placeholder="Paste text to annotate" />
+                  </Form.Item>
+                );
+              }
+              if (modality === "llm_preference") {
+                return (
+                  <>
+                    <Form.Item
+                      name="prompt"
+                      label="Prompt"
+                      rules={[{ required: true, message: "Enter prompt" }]}
+                    >
+                      <Input.TextArea rows={2} />
+                    </Form.Item>
+                    <Form.Item
+                      name="response_a"
+                      label="Response A"
+                      rules={[{ required: true, message: "Enter response A" }]}
+                    >
+                      <Input.TextArea rows={3} />
+                    </Form.Item>
+                    <Form.Item
+                      name="response_b"
+                      label="Response B"
+                      rules={[{ required: true, message: "Enter response B" }]}
+                    >
+                      <Input.TextArea rows={3} />
+                    </Form.Item>
+                  </>
+                );
+              }
+              return (
                 <Form.Item name="media_key" label="Media key" rules={[{ required: true }]}>
                   <Input placeholder="e.g. demo/1.jpg" />
                 </Form.Item>
-              )
-            }
+              );
+            }}
           </Form.Item>
           <Button type="primary" htmlType="submit" loading={submitting} block>
             Create

@@ -14,6 +14,8 @@ import { decodeImageBitmap } from "../features/annotation/imageDecode";
 import { resolveBackdropUrl } from "../features/annotation/imageUrl";
 import { isGeometryAnnType } from "../features/annotation/ShapeSerializer";
 import { createDebouncer } from "../features/annotation/debounce";
+import { PreferenceAnnotator } from "../features/annotation/PreferenceAnnotator";
+import { readPreferenceMeta } from "../features/annotation/preferencePayload";
 import { TextAnnotator } from "../features/annotation/TextAnnotator";
 import { useProjectRole } from "../features/auth/useProjectRole";
 import { useProjectSocket } from "../realtime/useProjectSocket";
@@ -134,7 +136,14 @@ export function AnnotatorPage() {
   }, [taskId, load, loadModels, clear, clearPrelabel]);
 
   useEffect(() => {
-    if (!canvasRef.current || !task || task.modality === "text") return;
+    if (
+      !canvasRef.current ||
+      !task ||
+      task.modality === "text" ||
+      task.modality === "llm_preference"
+    ) {
+      return;
+    }
     let cancelled = false;
     let revoke: () => void = () => {};
     const controller = new CanvasController(canvasRef.current, {
@@ -219,7 +228,7 @@ export function AnnotatorPage() {
   async function onSave(opts?: { quiet?: boolean }) {
     const quiet = opts?.quiet ?? false;
     const toSave =
-      task?.modality === "text"
+      task?.modality === "text" || task?.modality === "llm_preference"
         ? useAnnotationStore.getState().items
         : [
             ...(controllerRef.current?.exportItems() ??
@@ -262,6 +271,8 @@ export function AnnotatorPage() {
   const textBody =
     typeof task?.meta_json?.text === "string" ? (task.meta_json.text as string) : "";
   const isTextTask = task?.modality === "text";
+  const isPrefTask = task?.modality === "llm_preference";
+  const prefMeta = readPreferenceMeta(task?.meta_json);
 
   async function onReload() {
     await load(taskId);
@@ -417,6 +428,13 @@ export function AnnotatorPage() {
             </Typography.Paragraph>
           </Space>
         </Space>
+      ) : isPrefTask ? (
+        <PreferenceAnnotator
+          meta={prefMeta}
+          items={items}
+          onChange={setLocalItems}
+          readOnly={readOnly}
+        />
       ) : (
         <Space align="start" size="large" wrap>
           <div style={{ overflow: "auto", border: "1px solid #d9d9d9", background: "#fff" }}>
