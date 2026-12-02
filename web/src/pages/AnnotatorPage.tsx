@@ -14,6 +14,7 @@ import { decodeImageBitmap } from "../features/annotation/imageDecode";
 import { resolveBackdropUrl } from "../features/annotation/imageUrl";
 import { isGeometryAnnType } from "../features/annotation/ShapeSerializer";
 import { TextAnnotator } from "../features/annotation/TextAnnotator";
+import { useProjectRole } from "../features/auth/useProjectRole";
 import { useProjectSocket } from "../realtime/useProjectSocket";
 import type { ProjectEvent } from "../realtime/projectSocket";
 import { useAnnotationStore } from "../stores/annotationStore";
@@ -26,6 +27,8 @@ export function AnnotatorPage() {
   const controllerRef = useRef<CanvasController | null>(null);
   const labelRef = useRef("object");
   const pollAbortRef = useRef<AbortController | null>(null);
+  const { canAnnotate, loading: roleLoading } = useProjectRole(projectId);
+  const readOnly = !roleLoading && !canAnnotate;
 
   const version = useAnnotationStore((s) => s.version);
   const items = useAnnotationStore((s) => s.items);
@@ -188,11 +191,17 @@ export function AnnotatorPage() {
   }, [items, loading]);
 
   useEffect(() => {
+    if (readOnly) {
+      setTool("pan");
+      controllerRef.current?.setTool("pan");
+      return;
+    }
     controllerRef.current?.setTool(tool);
-  }, [tool]);
+  }, [tool, readOnly]);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
+      if (readOnly) return;
       if (e.key === "Delete" || e.key === "Backspace") {
         const tag = (e.target as HTMLElement)?.tagName;
         if (tag === "INPUT" || tag === "TEXTAREA") return;
@@ -201,7 +210,7 @@ export function AnnotatorPage() {
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [readOnly]);
 
   async function onSave() {
     const toSave =
@@ -330,12 +339,17 @@ export function AnnotatorPage() {
           <Button onClick={() => void onReload()} disabled={loading || saving}>
             Reload
           </Button>
-          <Button type="primary" loading={saving} onClick={() => void onSave()}>
-            Save
-          </Button>
+          {!readOnly ? (
+            <Button type="primary" loading={saving} onClick={() => void onSave()}>
+              Save
+            </Button>
+          ) : null}
         </Space>
       </Space>
 
+      {readOnly ? (
+        <Alert type="info" showIcon message="Read-only (viewer role)" />
+      ) : null}
       {conflict ? (
         <Alert
           type="warning"
@@ -359,10 +373,15 @@ export function AnnotatorPage() {
             items={items}
             labelId={labelId}
             onChange={setLocalItems}
+            readOnly={readOnly}
           />
           <Space direction="vertical" style={{ width: 280 }}>
-            <Typography.Text strong>Current label_id</Typography.Text>
-            <Input value={labelId} onChange={(e) => setLabelId(e.target.value)} />
+            {!readOnly ? (
+              <>
+                <Typography.Text strong>Current label_id</Typography.Text>
+                <Input value={labelId} onChange={(e) => setLabelId(e.target.value)} />
+              </>
+            ) : null}
             <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
               Text tasks use classification and character spans. Save persists via the
               annotations API.
@@ -380,81 +399,93 @@ export function AnnotatorPage() {
               value={tool}
               onChange={(e) => setTool(e.target.value)}
               optionType="button"
-              options={[
-                { label: "BBox", value: "bbox" },
-                { label: "Polygon", value: "polygon" },
-                { label: "Select", value: "select" },
-                { label: "Pan", value: "pan" },
-              ]}
+              options={
+                readOnly
+                  ? [
+                      { label: "Select", value: "select" },
+                      { label: "Pan", value: "pan" },
+                    ]
+                  : [
+                      { label: "BBox", value: "bbox" },
+                      { label: "Polygon", value: "polygon" },
+                      { label: "Select", value: "select" },
+                      { label: "Pan", value: "pan" },
+                    ]
+              }
             />
             <Button onClick={() => controllerRef.current?.fitToView()}>Fit</Button>
             <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
               Polygon: click vertices, double-click or Enter to close, Esc to cancel.
               Wheel zooms; Pan tool drags the view.
             </Typography.Paragraph>
-            <Typography.Text strong>Current label_id</Typography.Text>
-            <Input value={labelId} onChange={(e) => setLabelId(e.target.value)} />
-            <Typography.Text strong>Image URL override</Typography.Text>
-            <Input
-              placeholder="https://… or leave empty"
-              value={imageOverride}
-              onChange={(e) => setImageOverride(e.target.value)}
-            />
-            <Typography.Text strong>Prelabel</Typography.Text>
-            <Select
-              style={{ width: "100%" }}
-              value={selectedModel}
-              onChange={(value) => setSelectedModel(value)}
-              options={prelabelModels.map((m) => ({
-                value: m.name,
-                label: m.mode ? `${m.name} (${m.mode})` : m.name,
-              }))}
-              disabled={prelabelRunning}
-            />
-            <Button
-              loading={prelabelRunning}
-              onClick={() => void onRunPrelabel()}
-              disabled={!task}
-            >
-              Run prelabel
-            </Button>
-            {job?.status === "failed" ? (
-              <Button
-                loading={prelabelRunning}
-                onClick={() => void onRetryPrelabel()}
-                disabled={!task}
-              >
-                Retry job
-              </Button>
+            {!readOnly ? (
+              <>
+                <Typography.Text strong>Current label_id</Typography.Text>
+                <Input value={labelId} onChange={(e) => setLabelId(e.target.value)} />
+                <Typography.Text strong>Image URL override</Typography.Text>
+                <Input
+                  placeholder="https://… or leave empty"
+                  value={imageOverride}
+                  onChange={(e) => setImageOverride(e.target.value)}
+                />
+                <Typography.Text strong>Prelabel</Typography.Text>
+                <Select
+                  style={{ width: "100%" }}
+                  value={selectedModel}
+                  onChange={(value) => setSelectedModel(value)}
+                  options={prelabelModels.map((m) => ({
+                    value: m.name,
+                    label: m.mode ? `${m.name} (${m.mode})` : m.name,
+                  }))}
+                  disabled={prelabelRunning}
+                />
+                <Button
+                  loading={prelabelRunning}
+                  onClick={() => void onRunPrelabel()}
+                  disabled={!task}
+                >
+                  Run prelabel
+                </Button>
+                {job?.status === "failed" ? (
+                  <Button
+                    loading={prelabelRunning}
+                    onClick={() => void onRetryPrelabel()}
+                    disabled={!task}
+                  >
+                    Retry job
+                  </Button>
+                ) : null}
+                <Button
+                  loading={accepting}
+                  onClick={() => void onAcceptPrelabel()}
+                  disabled={!task || candidateCount === 0}
+                >
+                  Accept candidates ({candidateCount})
+                </Button>
+                <Button
+                  danger
+                  loading={discarding}
+                  onClick={() => void onDiscardPrelabel()}
+                  disabled={!task || candidateCount === 0}
+                >
+                  Discard candidates ({candidateCount})
+                </Button>
+                {job ? (
+                  <Typography.Text type="secondary">
+                    Job {job.id.slice(0, 8)}… · {job.model} · {job.status} ·{" "}
+                    {job.progress}%
+                    {job.error ? ` · ${job.error}` : ""}
+                  </Typography.Text>
+                ) : null}
+                <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
+                  Orange dashed boxes are model candidates. WS events toast and refresh
+                  this task when applicable.
+                </Typography.Paragraph>
+                <Button danger onClick={() => controllerRef.current?.deleteActive()}>
+                  Delete selected
+                </Button>
+              </>
             ) : null}
-            <Button
-              loading={accepting}
-              onClick={() => void onAcceptPrelabel()}
-              disabled={!task || candidateCount === 0}
-            >
-              Accept candidates ({candidateCount})
-            </Button>
-            <Button
-              danger
-              loading={discarding}
-              onClick={() => void onDiscardPrelabel()}
-              disabled={!task || candidateCount === 0}
-            >
-              Discard candidates ({candidateCount})
-            </Button>
-            {job ? (
-              <Typography.Text type="secondary">
-                Job {job.id.slice(0, 8)}… · {job.model} · {job.status} · {job.progress}%
-                {job.error ? ` · ${job.error}` : ""}
-              </Typography.Text>
-            ) : null}
-            <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
-              Orange dashed boxes are model candidates. WS events toast and refresh this
-              task when applicable.
-            </Typography.Paragraph>
-            <Button danger onClick={() => controllerRef.current?.deleteActive()}>
-              Delete selected
-            </Button>
           </Space>
         </Space>
       )}

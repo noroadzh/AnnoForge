@@ -15,12 +15,15 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ApiError } from "../api/http";
 import { uploadProjectMediaBatch } from "../api/media";
+import { useProjectRole } from "../features/auth/useProjectRole";
 import { useProjectStore } from "../stores/projectStore";
 import { useTaskStore } from "../stores/taskStore";
 import { TASK_STATUSES, type Task } from "../types/task";
 
 export function ProjectDetailPage() {
   const { id = "" } = useParams();
+  const { canAnnotate, loading: roleLoading } = useProjectRole(id);
+  const writeOk = !roleLoading && canAnnotate;
   const current = useProjectStore((s) => s.current);
   const projectLoading = useProjectStore((s) => s.loading);
   const projectError = useProjectStore((s) => s.error);
@@ -169,25 +172,29 @@ export function ProjectDetailPage() {
           />
         </Space>
         <Space>
-          <Upload
-            accept="image/*"
-            multiple
-            showUploadList={false}
-            disabled={!current || uploading}
-            beforeUpload={(file, fileList) => {
-              if (file === fileList[fileList.length - 1]) {
-                void onUploadFiles(fileList as File[]);
-              }
-              return false;
-            }}
-          >
-            <Button loading={uploading} disabled={!current}>
-              Upload images
-            </Button>
-          </Upload>
-          <Button type="primary" onClick={() => setOpen(true)} disabled={!current}>
-            New task
-          </Button>
+          {writeOk ? (
+            <>
+              <Upload
+                accept="image/*"
+                multiple
+                showUploadList={false}
+                disabled={!current || uploading}
+                beforeUpload={(file, fileList) => {
+                  if (file === fileList[fileList.length - 1]) {
+                    void onUploadFiles(fileList as File[]);
+                  }
+                  return false;
+                }}
+              >
+                <Button loading={uploading} disabled={!current}>
+                  Upload images
+                </Button>
+              </Upload>
+              <Button type="primary" onClick={() => setOpen(true)} disabled={!current}>
+                New task
+              </Button>
+            </>
+          ) : null}
         </Space>
       </Space>
       {taskError ? <Typography.Text type="danger">{taskError}</Typography.Text> : null}
@@ -209,14 +216,17 @@ export function ProjectDetailPage() {
           {
             title: "Status",
             dataIndex: "status",
-            render: (status: string, row: Task) => (
-              <Select
-                value={status}
-                style={{ width: 140 }}
-                options={TASK_STATUSES.map((s) => ({ value: s, label: s }))}
-                onChange={(value) => void onStatusChange(row.id, value)}
-              />
-            ),
+            render: (status: string, row: Task) =>
+              writeOk ? (
+                <Select
+                  value={status}
+                  style={{ width: 140 }}
+                  options={TASK_STATUSES.map((s) => ({ value: s, label: s }))}
+                  onChange={(value) => void onStatusChange(row.id, value)}
+                />
+              ) : (
+                status
+              ),
           },
           { title: "Media key", dataIndex: "media_key" },
           { title: "Ann. version", dataIndex: "annotation_version" },

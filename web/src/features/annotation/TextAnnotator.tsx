@@ -14,9 +14,16 @@ type Props = {
   items: AnnotationDto[];
   labelId: string;
   onChange: (items: AnnotationDto[]) => void;
+  readOnly?: boolean;
 };
 
-export function TextAnnotator({ text, items, labelId, onChange }: Props) {
+export function TextAnnotator({
+  text,
+  items,
+  labelId,
+  onChange,
+  readOnly = false,
+}: Props) {
   const [spanStart, setSpanStart] = useState("0");
   const [spanEnd, setSpanEnd] = useState("0");
 
@@ -24,11 +31,13 @@ export function TextAnnotator({ text, items, labelId, onChange }: Props) {
   const spans = items.filter(isSpan);
 
   function addClassification() {
+    if (readOnly) return;
     const cleaned = labelId.trim() || "label";
     onChange([...items, makeClassification(cleaned)]);
   }
 
   function addSpan() {
+    if (readOnly) return;
     const parsed = parseSpanOffsets(spanStart, spanEnd);
     if (!parsed) return;
     if (parsed.end > text.length) return;
@@ -37,6 +46,7 @@ export function TextAnnotator({ text, items, labelId, onChange }: Props) {
   }
 
   function removeAt(indexInAll: number) {
+    if (readOnly) return;
     onChange(items.filter((_, i) => i !== indexInAll));
   }
 
@@ -56,7 +66,9 @@ export function TextAnnotator({ text, items, labelId, onChange }: Props) {
       </Typography.Paragraph>
 
       <Typography.Text strong>Classification</Typography.Text>
-      <Button onClick={addClassification}>Add classification ({labelId || "label"})</Button>
+      <Button onClick={addClassification} disabled={readOnly}>
+        Add classification ({labelId || "label"})
+      </Button>
       <List
         size="small"
         bordered
@@ -66,11 +78,15 @@ export function TextAnnotator({ text, items, labelId, onChange }: Props) {
           const idx = items.indexOf(item);
           return (
             <List.Item
-              actions={[
-                <Button key="rm" type="link" danger onClick={() => removeAt(idx)}>
-                  Remove
-                </Button>,
-              ]}
+              actions={
+                readOnly
+                  ? []
+                  : [
+                      <Button key="rm" type="link" danger onClick={() => removeAt(idx)}>
+                        Remove
+                      </Button>,
+                    ]
+              }
             >
               {item.label_id}
             </List.Item>
@@ -85,14 +101,18 @@ export function TextAnnotator({ text, items, labelId, onChange }: Props) {
           value={spanStart}
           onChange={(e) => setSpanStart(e.target.value)}
           addonBefore="start"
+          disabled={readOnly}
         />
         <Input
           style={{ width: 100 }}
           value={spanEnd}
           onChange={(e) => setSpanEnd(e.target.value)}
           addonBefore="end"
+          disabled={readOnly}
         />
-        <Button onClick={addSpan}>Add span</Button>
+        <Button onClick={addSpan} disabled={readOnly}>
+          Add span
+        </Button>
       </Space>
       <List
         size="small"
@@ -108,11 +128,15 @@ export function TextAnnotator({ text, items, labelId, onChange }: Props) {
               : "";
           return (
             <List.Item
-              actions={[
-                <Button key="rm" type="link" danger onClick={() => removeAt(idx)}>
-                  Remove
-                </Button>,
-              ]}
+              actions={
+                readOnly
+                  ? []
+                  : [
+                      <Button key="rm" type="link" danger onClick={() => removeAt(idx)}>
+                        Remove
+                      </Button>,
+                    ]
+              }
             >
               [{payload.start}, {payload.end}) {item.label_id}
               {slice ? ` — “${slice}”` : ""}

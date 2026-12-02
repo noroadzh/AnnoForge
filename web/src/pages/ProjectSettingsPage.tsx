@@ -37,6 +37,7 @@ import {
 import { getProject } from "../api/projects";
 import type { LabelItem } from "../types/labelSchema";
 import { MEMBER_ROLES, type Member } from "../types/members";
+import { canAdmin as roleIsAdmin } from "../features/auth/roles";
 import { useAuthStore } from "../stores/authStore";
 import { useProjectStore } from "../stores/projectStore";
 
@@ -63,7 +64,8 @@ export function ProjectSettingsPage() {
   const [exportingCoco, setExportingCoco] = useState(false);
   const [archiving, setArchiving] = useState(false);
 
-  const isAdmin = members.some((m) => m.user_id === me?.id && m.role === "admin");
+  const myRole = members.find((m) => m.user_id === me?.id)?.role ?? null;
+  const isAdmin = roleIsAdmin(myRole);
 
   async function refreshMembers() {
     setMembersLoading(true);
@@ -233,9 +235,18 @@ export function ProjectSettingsPage() {
             label: "Members",
             children: (
               <Space direction="vertical" style={{ width: "100%" }} size="middle">
-                <Button type="primary" onClick={() => setAddOpen(true)}>
-                  Add member
-                </Button>
+                {!isAdmin ? (
+                  <Alert
+                    type="info"
+                    showIcon
+                    message="Only admins can add or change members"
+                  />
+                ) : null}
+                {isAdmin ? (
+                  <Button type="primary" onClick={() => setAddOpen(true)}>
+                    Add member
+                  </Button>
+                ) : null}
                 <Table
                   rowKey="user_id"
                   loading={membersLoading}
@@ -246,34 +257,41 @@ export function ProjectSettingsPage() {
                     {
                       title: "Role",
                       dataIndex: "role",
-                      render: (role: string, row: Member) => (
-                        <Select
-                          value={role}
-                          style={{ width: 140 }}
-                          options={MEMBER_ROLES.map((r) => ({ value: r, label: r }))}
-                          onChange={(value) => void onRoleChange(row.user_id, value)}
-                        />
-                      ),
+                      render: (role: string, row: Member) =>
+                        isAdmin ? (
+                          <Select
+                            value={role}
+                            style={{ width: 140 }}
+                            options={MEMBER_ROLES.map((r) => ({ value: r, label: r }))}
+                            onChange={(value) => void onRoleChange(row.user_id, value)}
+                          />
+                        ) : (
+                          role
+                        ),
                     },
-                    {
-                      title: "Actions",
-                      key: "actions",
-                      render: (_: unknown, row: Member) => (
-                        <Popconfirm
-                          title="Remove this member?"
-                          disabled={row.user_id === me?.id}
-                          onConfirm={() => void onRemove(row.user_id)}
-                        >
-                          <Button
-                            danger
-                            size="small"
-                            disabled={row.user_id === me?.id}
-                          >
-                            Remove
-                          </Button>
-                        </Popconfirm>
-                      ),
-                    },
+                    ...(isAdmin
+                      ? [
+                          {
+                            title: "Actions",
+                            key: "actions",
+                            render: (_: unknown, row: Member) => (
+                              <Popconfirm
+                                title="Remove this member?"
+                                disabled={row.user_id === me?.id}
+                                onConfirm={() => void onRemove(row.user_id)}
+                              >
+                                <Button
+                                  danger
+                                  size="small"
+                                  disabled={row.user_id === me?.id}
+                                >
+                                  Remove
+                                </Button>
+                              </Popconfirm>
+                            ),
+                          },
+                        ]
+                      : []),
                   ]}
                 />
               </Space>
@@ -285,8 +303,12 @@ export function ProjectSettingsPage() {
             children: (
               <Space direction="vertical" style={{ width: "100%" }} size="middle">
                 <Typography.Text type="secondary">
-                  Schema version {schemaVersion}. Edit label id/name then save.
+                  Schema version {schemaVersion}.
+                  {isAdmin ? " Edit label id/name then save." : " Read-only for non-admins."}
                 </Typography.Text>
+                {!isAdmin ? (
+                  <Alert type="info" showIcon message="Only admins can edit the label schema" />
+                ) : null}
                 <Table
                   rowKey={(_, index) => String(index)}
                   loading={schemaLoading}
@@ -296,65 +318,77 @@ export function ProjectSettingsPage() {
                     {
                       title: "id",
                       dataIndex: "id",
-                      render: (value: string, _: LabelItem, index: number) => (
-                        <Input
-                          value={value}
-                          onChange={(e) => {
-                            const next = [...labels];
-                            next[index] = { ...next[index], id: e.target.value };
-                            setLabels(next);
-                          }}
-                        />
-                      ),
+                      render: (value: string, _: LabelItem, index: number) =>
+                        isAdmin ? (
+                          <Input
+                            value={value}
+                            onChange={(e) => {
+                              const next = [...labels];
+                              next[index] = { ...next[index], id: e.target.value };
+                              setLabels(next);
+                            }}
+                          />
+                        ) : (
+                          value
+                        ),
                     },
                     {
                       title: "name",
                       dataIndex: "name",
-                      render: (value: string, _: LabelItem, index: number) => (
-                        <Input
-                          value={value}
-                          onChange={(e) => {
-                            const next = [...labels];
-                            next[index] = { ...next[index], name: e.target.value };
-                            setLabels(next);
-                          }}
-                        />
-                      ),
+                      render: (value: string, _: LabelItem, index: number) =>
+                        isAdmin ? (
+                          <Input
+                            value={value}
+                            onChange={(e) => {
+                              const next = [...labels];
+                              next[index] = { ...next[index], name: e.target.value };
+                              setLabels(next);
+                            }}
+                          />
+                        ) : (
+                          value
+                        ),
                     },
-                    {
-                      title: "",
-                      key: "del",
-                      width: 80,
-                      render: (_: unknown, __: LabelItem, index: number) => (
-                        <Button
-                          size="small"
-                          danger
-                          onClick={() =>
-                            setLabels(labels.filter((_, i) => i !== index))
-                          }
-                        >
-                          Remove
-                        </Button>
-                      ),
-                    },
+                    ...(isAdmin
+                      ? [
+                          {
+                            title: "",
+                            key: "del",
+                            width: 80,
+                            render: (_: unknown, __: LabelItem, index: number) => (
+                              <Button
+                                size="small"
+                                danger
+                                onClick={() =>
+                                  setLabels(labels.filter((_, i) => i !== index))
+                                }
+                              >
+                                Remove
+                              </Button>
+                            ),
+                          },
+                        ]
+                      : []),
                   ]}
                 />
-                <Space>
-                  <Button
-                    onClick={() =>
-                      setLabels([...labels, { id: "", name: "" }])
-                    }
-                  >
-                    Add label
-                  </Button>
-                  <Button
-                    type="primary"
-                    loading={savingLabels}
-                    onClick={() => void onSaveLabels()}
-                  >
-                    Save schema
-                  </Button>
-                </Space>
+                {isAdmin ? (
+                  <Space>
+                    <Button
+                      onClick={() =>
+                        setLabels([...labels, { id: "", name: "" }])
+                      }
+                    >
+                      Add label
+                    </Button>
+                    <Button
+                      type="primary"
+                      loading={savingLabels}
+                      onClick={() => void onSaveLabels()}
+                    >
+                      Save schema
+                    </Button>
+                  </Space>
+                ) : null}
               </Space>
             ),
           },
