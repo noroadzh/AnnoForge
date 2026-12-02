@@ -15,6 +15,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ApiError } from "../api/http";
 import { uploadProjectMediaBatch } from "../api/media";
+import { importProjectMediaZip } from "../api/mediaZip";
 import { useProjectRole } from "../features/auth/useProjectRole";
 import { usePrelabelStore } from "../stores/prelabelStore";
 import { useProjectStore } from "../stores/projectStore";
@@ -53,6 +54,7 @@ export function ProjectDetailPage() {
   const [open, setOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [importingZip, setImportingZip] = useState(false);
   const [selectedTaskIds, setSelectedTaskIds] = useState<string[]>([]);
 
   useEffect(() => {
@@ -154,6 +156,26 @@ export function ProjectDetailPage() {
       message.error(e instanceof ApiError ? e.message : "Upload failed");
     } finally {
       setUploading(false);
+    }
+  }
+
+  async function onImportZip(file: File) {
+    setImportingZip(true);
+    try {
+      const result = await importProjectMediaZip(id, file);
+      message.success(
+        result.created.length
+          ? `Imported ${result.created.length} task(s) from zip`
+          : "Zip imported with no media files",
+      );
+      if (result.skipped.length) {
+        message.info(`Skipped ${result.skipped.length} zip member(s)`);
+      }
+      await loadForProject(id);
+    } catch (e) {
+      message.error(e instanceof ApiError ? e.message : "Zip import failed");
+    } finally {
+      setImportingZip(false);
     }
   }
 
@@ -260,6 +282,19 @@ export function ProjectDetailPage() {
               >
                 <Button loading={uploading} disabled={!current}>
                   Upload media
+                </Button>
+              </Upload>
+              <Upload
+                accept=".zip,application/zip"
+                showUploadList={false}
+                disabled={!current || importingZip}
+                beforeUpload={(file) => {
+                  void onImportZip(file as File);
+                  return false;
+                }}
+              >
+                <Button loading={importingZip} disabled={!current}>
+                  Import zip
                 </Button>
               </Upload>
               <Button type="primary" onClick={() => setOpen(true)} disabled={!current}>
