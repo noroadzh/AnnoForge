@@ -40,6 +40,11 @@ import {
   paintVideoFrameToCanvas,
   stampGeometryTime,
 } from "../features/annotation/videoTime";
+import {
+  formatSpanLabel,
+  isVideoSpanItem,
+  normalizeSpan,
+} from "../features/annotation/videoSpan";
 import { useProjectRole } from "../features/auth/useProjectRole";
 import { useProjectSocket } from "../realtime/useProjectSocket";
 import type { ProjectEvent } from "../realtime/projectSocket";
@@ -102,6 +107,7 @@ export function AnnotatorPage() {
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [spanStart, setSpanStart] = useState<number | null>(null);
 
   labelRef.current = labelId;
   videoTimeRef.current = currentTime;
@@ -721,6 +727,82 @@ export function AnnotatorPage() {
                   Frame time {currentTime.toFixed(2)}s / {duration.toFixed(2)}s — draw on
                   the canvas for this timestamp.
                 </Typography.Text>
+                {!readOnly ? (
+                  <Space wrap>
+                    <Button
+                      size="small"
+                      onClick={() => setSpanStart(currentTime)}
+                    >
+                      Mark span start ({currentTime.toFixed(2)}s)
+                    </Button>
+                    <Button
+                      size="small"
+                      type="primary"
+                      disabled={spanStart == null}
+                      onClick={() => {
+                        if (spanStart == null) return;
+                        const span = normalizeSpan(spanStart, currentTime);
+                        if (!span) {
+                          message.error("Span needs a non-zero duration");
+                          return;
+                        }
+                        setLocalItems([
+                          ...items,
+                          {
+                            label_id: labelId,
+                            ann_type: "video_span",
+                            payload: span,
+                            source: "human",
+                            status: "draft",
+                          },
+                        ]);
+                        setSpanStart(null);
+                        message.success("Video span added");
+                      }}
+                    >
+                      Add span to {currentTime.toFixed(2)}s
+                    </Button>
+                    {spanStart != null ? (
+                      <Typography.Text type="secondary">
+                        Start marked at {spanStart.toFixed(2)}s
+                      </Typography.Text>
+                    ) : null}
+                  </Space>
+                ) : null}
+                <Space direction="vertical" size={0} style={{ width: "100%" }}>
+                  {items.filter(isVideoSpanItem).map((item, index) => {
+                    const payload = item.payload as {
+                      t_start?: number;
+                      t_end?: number;
+                    };
+                    const span =
+                      typeof payload.t_start === "number" &&
+                      typeof payload.t_end === "number"
+                        ? { t_start: payload.t_start, t_end: payload.t_end }
+                        : null;
+                    return (
+                      <Typography.Text key={item.id ?? `span-${index}`} type="secondary">
+                        [{item.label_id}]{" "}
+                        {span ? formatSpanLabel(span) : "invalid span"}
+                        {!readOnly ? (
+                          <>
+                            {" "}
+                            <Button
+                              type="link"
+                              size="small"
+                              danger
+                              onClick={() =>
+                                setLocalItems(items.filter((x) => x !== item))
+                              }
+                            >
+                              Remove
+                            </Button>
+                          </>
+                        ) : null}
+                      </Typography.Text>
+                    );
+                  })}
+                </Space>
               </>
             ) : null}
             <div style={{ overflow: "auto", border: "1px solid #d9d9d9", background: "#fff" }}>
@@ -775,6 +857,15 @@ export function AnnotatorPage() {
                   }))}
                   disabled={prelabelRunning}
                 />
+                {prelabelModels.find((m) => m.name === selectedModel)?.mode ===
+                "stub" ? (
+                  <Alert
+                    type="info"
+                    showIcon
+                    message="Selected model is in stub mode"
+                    description="Set YOLO_WEIGHTS / SAM_WEIGHTS on the ML service for real inference (LLM stays stub)."
+                  />
+                ) : null}
                 <Button
                   loading={prelabelRunning}
                   onClick={() => void onRunPrelabel()}

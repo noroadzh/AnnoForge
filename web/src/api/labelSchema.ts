@@ -36,3 +36,20 @@ export function mergeLabelsDefinition(
 ): Record<string, unknown> {
   return { ...existing, labels };
 }
+
+export function extractAnnotationTypes(
+  definition: Record<string, unknown>,
+): string[] {
+  const raw = definition.annotation_types;
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((item) => (typeof item === "string" ? item.trim() : ""))
+    .filter((x) => x.length > 0);
+}
+
+export function mergeAnnotationTypesDefinition(
+  existing: Record<string, unknown>,
+  annotationTypes: string[],
+): Record<string, unknown> {
+  return { ...existing, annotation_types: annotationTypes };
+}

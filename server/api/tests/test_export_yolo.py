@@ -62,3 +62,11 @@ async def test_export_yolo_happy_path(client: AsyncClient) -> None:
     assert body["classes"] == ["car"]
     assert len(body["images"]) == 1
     assert body["images"][0]["lines"] == ["0 0.200000 0.200000 0.200000 0.200000"]
+
+    zip_resp = await client.get(
+        f"/api/v1/projects/{project['id']}/export/yolo.zip",
+        headers=headers,
+    )
+    assert zip_resp.status_code == 200
+    assert zip_resp.headers["content-type"].startswith("application/zip")
+    assert zip_resp.content[:2] == b"PK"

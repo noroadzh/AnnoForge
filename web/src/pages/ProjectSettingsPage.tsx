@@ -16,17 +16,22 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   cocoFilename,
+  downloadBlob,
   downloadJson,
   exportFilename,
   fetchAnnotationExport,
   fetchCocoExport,
   fetchYoloExport,
+  fetchYoloZip,
   yoloFilename,
+  yoloZipFilename,
 } from "../api/export";
 import { ApiError } from "../api/http";
 import {
+  extractAnnotationTypes,
   extractLabels,
   getLabelSchema,
+  mergeAnnotationTypesDefinition,
   mergeLabelsDefinition,
   putLabelSchema,
 } from "../api/labelSchema";
@@ -58,6 +63,7 @@ export function ProjectSettingsPage() {
   const [adding, setAdding] = useState(false);
 
   const [labels, setLabels] = useState<LabelItem[]>([]);
+  const [annotationTypes, setAnnotationTypes] = useState<string[]>([]);
   const [definition, setDefinition] = useState<Record<string, unknown>>({});
   const [schemaVersion, setSchemaVersion] = useState(0);
   const [schemaLoading, setSchemaLoading] = useState(false);
@@ -66,6 +72,7 @@ export function ProjectSettingsPage() {
   const [exporting, setExporting] = useState(false);
   const [exportingCoco, setExportingCoco] = useState(false);
   const [exportingYolo, setExportingYolo] = useState(false);
+  const [exportingYoloZip, setExportingYoloZip] = useState(false);
   const [archiving, setArchiving] = useState(false);
   const [auditEvents, setAuditEvents] = useState<AuditEvent[]>([]);
   const [auditLoading, setAuditLoading] = useState(false);
@@ -90,11 +97,13 @@ export function ProjectSettingsPage() {
       const schema = await getLabelSchema(projectId);
       setDefinition(schema.definition_json ?? {});
       setLabels(extractLabels(schema.definition_json ?? {}));
+      setAnnotationTypes(extractAnnotationTypes(schema.definition_json ?? {}));
       setSchemaVersion(schema.version);
     } catch (e) {
       if (e instanceof ApiError && e.status === 404) {
         setDefinition({});
         setLabels([]);
+        setAnnotationTypes([]);
         setSchemaVersion(0);
       } else {
         message.error(e instanceof ApiError ? e.message : "Failed to load label schema");
@@ -182,10 +191,13 @@ export function ProjectSettingsPage() {
     setSavingLabels(true);
     try {
       const cleaned = labels.filter((l) => l.id.trim().length > 0);
-      const next = mergeLabelsDefinition(definition, cleaned);
+      const types = annotationTypes.map((t) => t.trim()).filter(Boolean);
+      let next = mergeLabelsDefinition(definition, cleaned);
+      next = mergeAnnotationTypesDefinition(next, types);
       const saved = await putLabelSchema(projectId, next);
       setDefinition(saved.definition_json ?? next);
       setLabels(extractLabels(saved.definition_json ?? next));
+      setAnnotationTypes(extractAnnotationTypes(saved.definition_json ?? next));
       setSchemaVersion(saved.version);
       message.success("Label schema saved");
     } catch (e) {
@@ -231,6 +243,19 @@ export function ProjectSettingsPage() {
       message.error(e instanceof ApiError ? e.message : "YOLO export failed");
     } finally {
       setExportingYolo(false);
+    }
+  }
+
+  async function onExportYoloZip() {
+    setExportingYoloZip(true);
+    try {
+      const blob = await fetchYoloZip(projectId);
+      downloadBlob(yoloZipFilename(projectId), blob);
+      message.success("YOLO zip downloaded");
+    } catch (e) {
+      message.error(e instanceof ApiError ? e.message : "YOLO zip failed");
+    } finally {
+      setExportingYoloZip(false);
     }
   }
 
@@ -347,6 +372,20 @@ export function ProjectSettingsPage() {
                 {!isAdmin ? (
                   <Alert type="info" showIcon message="Only admins can edit the label schema" />
                 ) : null}
+                <Typography.Text strong>Allowed modalities / annotation types</Typography.Text>
+                <Input
+                  disabled={!isAdmin}
+                  placeholder="e.g. image,video,text (empty = all allowed)"
+                  value={annotationTypes.join(",")}
+                  onChange={(e) =>
+                    setAnnotationTypes(
+                      e.target.value
+                        .split(",")
+                        .map((s) => s.trim())
+                        .filter(Boolean),
+                    )
+                  }
+                />
                 <Table
                   rowKey={(_, index) => String(index)}
                   loading={schemaLoading}
@@ -447,6 +486,9 @@ export function ProjectSettingsPage() {
                   </Button>
                   <Button loading={exportingYolo} onClick={() => void onExportYolo()}>
                     Download YOLO labels JSON
+                  </Button>
+                  <Button loading={exportingYoloZip} onClick={() => void onExportYoloZip()}>
+                    Download YOLO labels ZIP
                   </Button>
                 </Space>
               </Space>

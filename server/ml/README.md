@@ -8,6 +8,20 @@
 
 **stub vs real：** YOLO/SAM 默认 stub；仅当对应 `*_WEIGHTS` 环境变量存在且可选依赖已安装时 `mode=real`。LLM 适配器目前无 real 路径。
 
+### Compose 开 real（可选）
+
+```bash
+# 仓库根 .env 或导出：
+export YOLO_WEIGHTS=/absolute/path/to/yolov8n.pt
+export SAM_WEIGHTS=/absolute/path/to/sam_b.pt
+# ml 镜像内需 `uv pip install -e ".[yolo]"` / `".[sam]"`（可改 Dockerfile）
+docker compose up -d --build ml
+curl -s http://127.0.0.1:8001/v1/models | jq .
+# 期望 yolo-detect / sam-segment 的 mode 为 real
+```
+
+主 API `GET /api/v1/ml/models` 透传上述列表；Web 预标注选择器展示 `(stub|real)`，Annotator 在 stub 时提示。
+
 ## 安装与启动
 
 ```bash

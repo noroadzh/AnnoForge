@@ -14,6 +14,7 @@ import {
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ApiError } from "../api/http";
+import { extractAnnotationTypes, getLabelSchema } from "../api/labelSchema";
 import { uploadProjectMediaBatch } from "../api/media";
 import { importProjectMediaZip } from "../api/mediaZip";
 import { useProjectRole } from "../features/auth/useProjectRole";
@@ -62,11 +63,28 @@ export function ProjectDetailPage() {
   const [uploading, setUploading] = useState(false);
   const [importingZip, setImportingZip] = useState(false);
   const [selectedTaskIds, setSelectedTaskIds] = useState<string[]>([]);
+  const [allowedModalities, setAllowedModalities] = useState<string[]>([]);
+
+  const allModalities = [
+    "image",
+    "video",
+    "text",
+    "audio",
+    "llm_preference",
+  ] as const;
 
   useEffect(() => {
     void loadOne(id);
     void loadForProject(id);
     void loadModels();
+    void (async () => {
+      try {
+        const schema = await getLabelSchema(id);
+        setAllowedModalities(extractAnnotationTypes(schema.definition_json ?? {}));
+      } catch {
+        setAllowedModalities([]);
+      }
+    })();
     return () => {
       clearCurrent();
       clearTasks();
@@ -469,13 +487,10 @@ export function ProjectDetailPage() {
         >
           <Form.Item name="modality" label="Modality" rules={[{ required: true }]}>
             <Select
-              options={[
-                { value: "image", label: "image" },
-                { value: "video", label: "video" },
-                { value: "text", label: "text" },
-                { value: "audio", label: "audio" },
-                { value: "llm_preference", label: "llm_preference" },
-              ]}
+              options={(allowedModalities.length
+                ? allModalities.filter((m) => allowedModalities.includes(m))
+                : [...allModalities]
+              ).map((m) => ({ value: m, label: m }))}
             />
           </Form.Item>
           <Form.Item shouldUpdate={(prev, next) => prev.modality !== next.modality} noStyle>

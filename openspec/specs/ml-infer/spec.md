@@ -12,6 +12,13 @@ The ML service SHALL expose a health endpoint and a models listing that includes
 - **WHEN** a client calls the models endpoint
 - **THEN** the response includes a mock model entry
 
+### Requirement: Model list reports stub or real mode
+The ML models list SHALL include a `mode` field of `stub` or `real` for adapters that support it so clients can display whether weights are active.
+
+#### Scenario: Listed models include mode
+- **WHEN** a client fetches the models list
+- **THEN** YOLO/SAM/LLM entries include a mode string
+
 ### Requirement: ML infer returns candidate annotation DTOs
 The ML service SHALL accept infer requests and return annotation-shaped objects without writing to the business database.
 

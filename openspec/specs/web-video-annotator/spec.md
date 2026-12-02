@@ -19,3 +19,10 @@ The web application SHALL show geometry annotations whose time is near the curre
 #### Scenario: Seek shows matching shapes
 - **WHEN** the user seeks near a previously annotated time
 - **THEN** shapes tagged for that time are visible on the canvas
+
+### Requirement: Annotator can mark video time intervals
+The web video annotator SHALL allow creating `video_span` annotations with start and end times (seconds) and a label id, persisted with other task annotations.
+
+#### Scenario: Add span on current scrub range
+- **WHEN** an annotator sets start/end and adds a span
+- **THEN** a video_span item appears in local annotations and is included on save

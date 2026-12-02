@@ -42,6 +42,12 @@ services:
       context: ./server/ml
     ports:
       - "8001:8001"
+    environment:
+      # Optional real inference: mount weights and set paths, e.g.
+      # YOLO_WEIGHTS: /weights/yolov8n.pt
+      # SAM_WEIGHTS: /weights/sam_b.pt
+      YOLO_WEIGHTS: ${YOLO_WEIGHTS:-}
+      SAM_WEIGHTS: ${SAM_WEIGHTS:-}
 
   api:
     build:

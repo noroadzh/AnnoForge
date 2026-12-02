@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import io
+import zipfile
+from pathlib import Path
 from typing import Any
 
 
@@ -106,3 +109,27 @@ def build_yolo_document(
         "classes": classes,
         "images": images,
     }
+
+
+def _label_stem(file_name: str, index: int) -> str:
+    stem = Path(file_name).stem or f"image_{index}"
+    safe = "".join(c if c.isalnum() or c in "-_" else "_" for c in stem)
+    return safe or f"image_{index}"
+
+
+def build_yolo_zip_bytes(doc: dict[str, Any]) -> bytes:
+    """Pack classes.txt + labels/<stem>.txt from a YOLO document."""
+    buf = io.BytesIO()
+    classes = [str(c) for c in (doc.get("classes") or [])]
+    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("classes.txt", "\n".join(classes) + ("\n" if classes else ""))
+        for idx, image in enumerate(doc.get("images") or []):
+            if not isinstance(image, dict):
+                continue
+            stem = _label_stem(str(image.get("file_name") or ""), idx + 1)
+            lines = image.get("lines") or []
+            body = "\n".join(str(line) for line in lines)
+            if body:
+                body += "\n"
+            zf.writestr(f"labels/{stem}.txt", body)
+    return buf.getvalue()

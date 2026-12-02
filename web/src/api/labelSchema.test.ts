@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { extractLabels, mergeLabelsDefinition } from "./labelSchema";
+import {
+  extractAnnotationTypes,
+  extractLabels,
+  mergeAnnotationTypesDefinition,
+  mergeLabelsDefinition,
+} from "./labelSchema";
 
 describe("labelSchema helpers", () => {
   it("extracts labels and merges without dropping other keys", () => {
@@ -20,5 +25,15 @@ describe("labelSchema helpers", () => {
         { id: "person", name: "Person" },
       ],
     });
+  });
+
+  it("extracts and merges annotation_types", () => {
+    expect(extractAnnotationTypes({ annotation_types: ["image", "video"] })).toEqual([
+      "image",
+      "video",
+    ]);
+    expect(
+      mergeAnnotationTypesDefinition({ labels: [] }, ["text", "audio"]),
+    ).toEqual({ labels: [], annotation_types: ["text", "audio"] });
   });
 });

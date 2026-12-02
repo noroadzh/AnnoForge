@@ -1,6 +1,7 @@
 from uuid import UUID
 
 from fastapi import APIRouter
+from fastapi.responses import Response
 
 from app.core.deps import CurrentUser, DbSession
 from app.repositories.label_schema_repo import LabelSchemaRepository
@@ -8,7 +9,7 @@ from app.repositories.task_repo import TaskRepository
 from app.services.audit_service import AuditService
 from app.services.coco_export import build_coco_document
 from app.services.project_service import ProjectService
-from app.services.yolo_export import build_yolo_document
+from app.services.yolo_export import build_yolo_document, build_yolo_zip_bytes
 
 router = APIRouter(tags=["export"])
 
@@ -82,9 +83,9 @@ async def export_coco(project_id: UUID, db: DbSession, user: CurrentUser) -> dic
     return doc
 
 
-@router.get("/projects/{project_id}/export/yolo")
-async def export_yolo(project_id: UUID, db: DbSession, user: CurrentUser) -> dict:
-    await ProjectService(db).require_role(user, project_id, "viewer")
+async def _yolo_labels_and_doc(
+    db: DbSession, project_id: UUID
+) -> tuple[list[dict] | None, dict]:
     out_tasks = await _load_export_tasks(db, project_id)
     schema = await LabelSchemaRepository(db).get_by_project(project_id)
     labels = None
@@ -92,7 +93,13 @@ async def export_yolo(project_id: UUID, db: DbSession, user: CurrentUser) -> dic
         raw = schema.definition_json.get("labels")
         if isinstance(raw, list):
             labels = [x for x in raw if isinstance(x, dict)]
-    doc = build_yolo_document(str(project_id), out_tasks, labels)
+    return labels, build_yolo_document(str(project_id), out_tasks, labels)
+
+
+@router.get("/projects/{project_id}/export/yolo")
+async def export_yolo(project_id: UUID, db: DbSession, user: CurrentUser) -> dict:
+    await ProjectService(db).require_role(user, project_id, "viewer")
+    _labels, doc = await _yolo_labels_and_doc(db, project_id)
     await AuditService(db).record(
         actor_id=user.id,
         action="export.yolo",
@@ -104,3 +111,28 @@ async def export_yolo(project_id: UUID, db: DbSession, user: CurrentUser) -> dic
     )
     await db.commit()
     return doc
+
+
+@router.get("/projects/{project_id}/export/yolo.zip")
+async def export_yolo_zip(project_id: UUID, db: DbSession, user: CurrentUser) -> Response:
+    await ProjectService(db).require_role(user, project_id, "viewer")
+    _labels, doc = await _yolo_labels_and_doc(db, project_id)
+    payload = build_yolo_zip_bytes(doc)
+    await AuditService(db).record(
+        actor_id=user.id,
+        action="export.yolo_zip",
+        project_id=project_id,
+        meta={
+            "image_count": len(doc.get("images") or []),
+            "class_count": len(doc.get("classes") or []),
+            "bytes": len(payload),
+        },
+    )
+    await db.commit()
+    return Response(
+        content=payload,
+        media_type="application/zip",
+        headers={
+            "Content-Disposition": f'attachment; filename="project-{project_id}-yolo.zip"'
+        },
+    )

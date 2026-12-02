@@ -1,4 +1,4 @@
-import { apiFetch } from "./http";
+import { ApiError, apiFetch, getToken, setToken } from "./http";
 
 export type AnnotationExport = {
   project_id: string;
@@ -27,6 +27,44 @@ export function fetchYoloExport(projectId: string): Promise<unknown> {
 
 export function yoloFilename(projectId: string): string {
   return `project-${projectId}-yolo.json`;
+}
+
+export function yoloZipFilename(projectId: string): string {
+  return `project-${projectId}-yolo.zip`;
+}
+
+export async function fetchYoloZip(projectId: string): Promise<Blob> {
+  const headers = new Headers();
+  const token = getToken();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  const response = await fetch(`/api/v1/projects/${projectId}/export/yolo.zip`, {
+    headers,
+  });
+  if (response.status === 401) {
+    setToken(null);
+    throw new ApiError("UNAUTHORIZED", "Unauthorized", 401);
+  }
+  if (!response.ok) {
+    const data = (await response.json().catch(() => ({}))) as {
+      code?: string;
+      message?: string;
+    };
+    throw new ApiError(
+      data.code ?? "HTTP_ERROR",
+      data.message ?? `Request failed (${response.status})`,
+      response.status,
+    );
+  }
+  return response.blob();
+}
+
+export function downloadBlob(filename: string, blob: Blob): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
 }
 
 export function downloadJson(filename: string, data: unknown): void {

@@ -59,7 +59,8 @@ brainstorming → OpenSpec propose → writing-plans（.cursor/plan）
 
 口令：`探索` → explore/brainstorm；`提案` → propose；`写计划` → writing-plans / `.cursor/plan/`；`实现` → apply；`归档` → archive。
 
-完整约定见 `.cursor/rules/workflow-openspec-superpowers.mdc`。
+完整约定见 `.cursor/rules/workflow-openspec-superpowers.mdc`。  
+人读说明见 [`docs/03-交付实施/开发工作流-OpenSpec-Superpowers.md`](docs/03-交付实施/开发工作流-OpenSpec-Superpowers.md)。
 
 ## 项目子 Agent（`.cursor/agents/`）
 
