@@ -1,1 +1,1 @@
-"""In-process realtime broadcast hub for WebSocket clients."""
+"""Realtime hub and Redis bus for WebSocket project events."""

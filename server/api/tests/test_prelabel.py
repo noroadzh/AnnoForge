@@ -208,7 +208,7 @@ async def test_prelabel_fails_when_media_missing(client: AsyncClient) -> None:
     assert created.status_code == 200
     job_id = created.json()["id"]
 
-    with patch("app.realtime.hub.hub.broadcast", new_callable=AsyncMock) as broadcast:
+    with patch("app.realtime.bus.emit_project_event", new_callable=AsyncMock) as broadcast:
         with pytest.raises(RuntimeError, match="media not found"):
             await _run_job(UUID(job_id))
 

@@ -1,3 +1,4 @@
+import asyncio
 from contextlib import asynccontextmanager
 from collections.abc import AsyncIterator
 from pathlib import Path
@@ -22,7 +23,20 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         from app.db.session import init_db
 
         await init_db()
-    yield
+
+    from app.realtime.bus import subscribe_realtime
+
+    stop = asyncio.Event()
+    subscriber = asyncio.create_task(subscribe_realtime(stop), name="realtime-subscriber")
+    try:
+        yield
+    finally:
+        stop.set()
+        subscriber.cancel()
+        try:
+            await subscriber
+        except asyncio.CancelledError:
+            pass
 
 
 def create_app() -> FastAPI:

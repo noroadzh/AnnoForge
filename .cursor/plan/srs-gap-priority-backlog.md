@@ -35,5 +35,6 @@
 
 | 11 | P1 | F-PRJ-04 | COCO 导出含 segmentation | 完成 |
 | 12 | P1 | F-PRJ-03 | Annotator Submit 按钮 | 完成 |
+| 13 | P0 | M2 | Redis realtime bridge（worker→API WS） | 完成 |
 
-可关闭 P0/P1 缺口已清。后续可选：audit 查询 UI、COCO width/height、ready 探针对齐、真模型权重、OT、像素掩膜、生产级 K8s。
+M0–M2 主干已关。M3/M4 之外可选：MinIO 集成测、audit 查询 UI、COCO width/height、API doc 漂移。

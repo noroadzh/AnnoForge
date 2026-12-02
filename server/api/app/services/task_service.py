@@ -162,9 +162,9 @@ class TaskService:
         await self.db.commit()
         refreshed = await self.tasks.get_with_annotations(task_id)
         assert refreshed is not None
-        from app.realtime.hub import hub
+        from app.realtime.bus import emit_project_event
 
-        await hub.broadcast(
+        await emit_project_event(
             refreshed.project_id,
             {"type": "annotation.updated", "task_id": str(refreshed.id), "version": refreshed.annotation_version},
         )

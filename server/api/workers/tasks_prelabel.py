@@ -98,9 +98,9 @@ async def _run_job(job_id: UUID) -> None:
                         loaded.status = "prelabeled"
                     job.progress = int(((idx + 1) / total) * 100)
                     await db.commit()
-                    from app.realtime.hub import hub
+                    from app.realtime.bus import emit_project_event
 
-                    await hub.broadcast(
+                    await emit_project_event(
                         job.project_id,
                         {
                             "type": "prelabel.progress",
@@ -116,9 +116,9 @@ async def _run_job(job_id: UUID) -> None:
             job.status = "succeeded"
             job.progress = 100
             await db.commit()
-            from app.realtime.hub import hub
+            from app.realtime.bus import emit_project_event
 
-            await hub.broadcast(
+            await emit_project_event(
                 job.project_id,
                 {"type": "prelabel.done", "job_id": str(job.id), "status": "succeeded"},
             )
@@ -130,9 +130,9 @@ async def _run_job(job_id: UUID) -> None:
                     job.status = "failed"
                     job.error = str(exc)[:2000]
                     await db2.commit()
-                    from app.realtime.hub import hub
+                    from app.realtime.bus import emit_project_event
 
-                    await hub.broadcast(
+                    await emit_project_event(
                         job.project_id,
                         {
                             "type": "prelabel.done",
