@@ -17,6 +17,7 @@ import { ApiError } from "../api/http";
 import { uploadProjectMedia } from "../api/media";
 import { useProjectStore } from "../stores/projectStore";
 import { useTaskStore } from "../stores/taskStore";
+import { TASK_STATUSES, type Task } from "../types/task";
 
 export function ProjectDetailPage() {
   const { id = "" } = useParams();
@@ -29,8 +30,11 @@ export function ProjectDetailPage() {
   const tasks = useTaskStore((s) => s.items);
   const taskLoading = useTaskStore((s) => s.loading);
   const taskError = useTaskStore((s) => s.error);
+  const statusFilter = useTaskStore((s) => s.statusFilter);
   const loadForProject = useTaskStore((s) => s.loadForProject);
+  const setStatusFilter = useTaskStore((s) => s.setStatusFilter);
   const createTask = useTaskStore((s) => s.create);
+  const updateStatus = useTaskStore((s) => s.updateStatus);
   const clearTasks = useTaskStore((s) => s.clear);
 
   const [open, setOpen] = useState(false);
@@ -45,6 +49,20 @@ export function ProjectDetailPage() {
       clearTasks();
     };
   }, [id, loadOne, loadForProject, clearCurrent, clearTasks]);
+
+  async function onFilterChange(value: string) {
+    setStatusFilter(value);
+    await loadForProject(id, value);
+  }
+
+  async function onStatusChange(taskId: string, status: string) {
+    try {
+      await updateStatus(taskId, status);
+      message.success("Status updated");
+    } catch (e) {
+      message.error(e instanceof ApiError ? e.message : "Update status failed");
+    }
+  }
 
   async function onCreate(values: { modality: string; media_key: string }) {
     setSubmitting(true);
@@ -101,9 +119,20 @@ export function ProjectDetailPage() {
       </Space>
 
       <Space style={{ width: "100%", justifyContent: "space-between" }}>
-        <Typography.Title level={4} style={{ margin: 0 }}>
-          Tasks
-        </Typography.Title>
+        <Space>
+          <Typography.Title level={4} style={{ margin: 0 }}>
+            Tasks
+          </Typography.Title>
+          <Select
+            style={{ width: 160 }}
+            value={statusFilter}
+            onChange={(value) => void onFilterChange(value)}
+            options={[
+              { value: "", label: "All statuses" },
+              ...TASK_STATUSES.map((s) => ({ value: s, label: s })),
+            ]}
+          />
+        </Space>
         <Space>
           <Upload
             accept="image/*"
@@ -139,13 +168,24 @@ export function ProjectDetailPage() {
             ),
           },
           { title: "Modality", dataIndex: "modality" },
-          { title: "Status", dataIndex: "status" },
+          {
+            title: "Status",
+            dataIndex: "status",
+            render: (status: string, row: Task) => (
+              <Select
+                value={status}
+                style={{ width: 140 }}
+                options={TASK_STATUSES.map((s) => ({ value: s, label: s }))}
+                onChange={(value) => void onStatusChange(row.id, value)}
+              />
+            ),
+          },
           { title: "Media key", dataIndex: "media_key" },
           { title: "Ann. version", dataIndex: "annotation_version" },
           {
             title: "Annotate",
             key: "annotate",
-            render: (_: unknown, row: { id: string }) => (
+            render: (_: unknown, row: Task) => (
               <Link to={`/projects/${id}/tasks/${row.id}`}>Open</Link>
             ),
           },

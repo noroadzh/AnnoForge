@@ -33,7 +33,7 @@ Open `http://localhost:5173`. Vite proxies `/api`, `/health`, `/ready` → `http
 ## Routes
 
 - `/login`, `/register`
-- `/projects`, `/projects/:id` (task list + create with modality / media_key)
+- `/projects`, `/projects/:id` (task list with status filter / inline status edit + create)
 - `/projects/:projectId/settings` — members, label schema, annotation JSON export
 - `/projects/:projectId/tasks/:taskId` — bbox annotator
 

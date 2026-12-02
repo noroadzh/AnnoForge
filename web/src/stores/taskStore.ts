@@ -6,11 +6,14 @@ type TaskState = {
   items: Task[];
   error: string | null;
   loading: boolean;
-  loadForProject: (projectId: string) => Promise<void>;
+  statusFilter: string;
+  loadForProject: (projectId: string, status?: string) => Promise<void>;
+  setStatusFilter: (status: string) => void;
   create: (
     projectId: string,
     body: { modality: string; media_key: string },
   ) => Promise<Task>;
+  updateStatus: (taskId: string, status: string) => Promise<Task>;
   clear: () => void;
 };
 
@@ -18,11 +21,17 @@ export const useTaskStore = create<TaskState>((set, get) => ({
   items: [],
   error: null,
   loading: false,
+  statusFilter: "",
 
-  async loadForProject(projectId) {
-    set({ loading: true, error: null });
+  setStatusFilter(status) {
+    set({ statusFilter: status });
+  },
+
+  async loadForProject(projectId, status) {
+    const filter = status ?? get().statusFilter;
+    set({ loading: true, error: null, statusFilter: filter });
     try {
-      const items = await tasksApi.listTasks(projectId);
+      const items = await tasksApi.listTasks(projectId, filter || undefined);
       set({ items, loading: false });
     } catch (e) {
       set({
@@ -38,7 +47,15 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     return task;
   },
 
+  async updateStatus(taskId, status) {
+    const task = await tasksApi.updateTaskStatus(taskId, status);
+    set({
+      items: get().items.map((t) => (t.id === taskId ? task : t)),
+    });
+    return task;
+  },
+
   clear() {
-    set({ items: [], error: null });
+    set({ items: [], error: null, statusFilter: "" });
   },
 }));
