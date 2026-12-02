@@ -13,7 +13,7 @@ import {
   message,
 } from "antd";
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   cocoFilename,
   downloadJson,
@@ -38,10 +38,13 @@ import { getProject } from "../api/projects";
 import type { LabelItem } from "../types/labelSchema";
 import { MEMBER_ROLES, type Member } from "../types/members";
 import { useAuthStore } from "../stores/authStore";
+import { useProjectStore } from "../stores/projectStore";
 
 export function ProjectSettingsPage() {
   const { projectId = "" } = useParams();
+  const navigate = useNavigate();
   const me = useAuthStore((s) => s.user);
+  const archiveProject = useProjectStore((s) => s.archive);
   const [projectName, setProjectName] = useState("");
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -58,6 +61,9 @@ export function ProjectSettingsPage() {
 
   const [exporting, setExporting] = useState(false);
   const [exportingCoco, setExportingCoco] = useState(false);
+  const [archiving, setArchiving] = useState(false);
+
+  const isAdmin = members.some((m) => m.user_id === me?.id && m.role === "admin");
 
   async function refreshMembers() {
     setMembersLoading(true);
@@ -186,6 +192,19 @@ export function ProjectSettingsPage() {
       message.error(e instanceof ApiError ? e.message : "COCO export failed");
     } finally {
       setExportingCoco(false);
+    }
+  }
+
+  async function onArchive() {
+    setArchiving(true);
+    try {
+      await archiveProject(projectId);
+      message.success("Project archived");
+      navigate("/projects");
+    } catch (e) {
+      message.error(e instanceof ApiError ? e.message : "Archive failed");
+    } finally {
+      setArchiving(false);
     }
   }
 
@@ -355,6 +374,27 @@ export function ProjectSettingsPage() {
                     Download COCO JSON
                   </Button>
                 </Space>
+              </Space>
+            ),
+          },
+          {
+            key: "danger",
+            label: "Danger",
+            children: (
+              <Space direction="vertical">
+                <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
+                  Archiving hides the project from the default project list. Admins only.
+                </Typography.Paragraph>
+                <Popconfirm
+                  title="Archive this project?"
+                  description="It will no longer appear in the default project list."
+                  disabled={!isAdmin}
+                  onConfirm={() => void onArchive()}
+                >
+                  <Button danger loading={archiving} disabled={!isAdmin}>
+                    Archive project
+                  </Button>
+                </Popconfirm>
               </Space>
             ),
           },

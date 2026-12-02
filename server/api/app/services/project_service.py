@@ -23,8 +23,23 @@ class ProjectService:
         await self.db.refresh(project)
         return project
 
-    async def list_mine(self, user: User) -> list[Project]:
-        return await self.projects.list_for_user(user.id)
+    ALLOWED_STATUSES = frozenset({"active", "archived"})
+
+    async def list_mine(self, user: User, *, status: str | None = None) -> list[Project]:
+        if status is not None and status not in self.ALLOWED_STATUSES:
+            raise AppError("VALIDATION_ERROR", f"Invalid status: {status}", status_code=422)
+        return await self.projects.list_for_user(user.id, status=status)
+
+    async def update_status(self, user: User, project_id: UUID, *, status: str) -> Project:
+        if status not in self.ALLOWED_STATUSES:
+            raise AppError("VALIDATION_ERROR", f"Invalid status: {status}", status_code=422)
+        await self.require_role(user, project_id, "admin")
+        project = await self.projects.get(project_id)
+        assert project is not None
+        project.status = status
+        await self.db.commit()
+        await self.db.refresh(project)
+        return project
 
     async def get_accessible(self, user: User, project_id: UUID) -> Project:
         project = await self.projects.get(project_id)

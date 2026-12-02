@@ -16,13 +16,19 @@ class ProjectRepository:
         await self.db.flush()
         return project
 
-    async def list_for_user(self, user_id: UUID) -> list[Project]:
+    async def list_for_user(
+        self, user_id: UUID, *, status: str | None = None
+    ) -> list[Project]:
         stmt = (
             select(Project)
             .join(Membership, Membership.project_id == Project.id)
             .where(Membership.user_id == user_id)
-            .order_by(Project.created_at.desc())
         )
+        if status is None:
+            stmt = stmt.where(Project.status != "archived")
+        else:
+            stmt = stmt.where(Project.status == status)
+        stmt = stmt.order_by(Project.created_at.desc())
         result = await self.db.execute(stmt)
         return list(result.scalars().all())
 

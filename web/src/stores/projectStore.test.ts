@@ -4,6 +4,7 @@ vi.mock("../api/projects", () => ({
   listProjects: vi.fn(),
   getProject: vi.fn(),
   createProject: vi.fn(),
+  archiveProject: vi.fn(),
 }));
 
 import * as projectsApi from "../api/projects";
@@ -30,5 +31,24 @@ describe("projectStore", () => {
     vi.mocked(projectsApi.createProject).mockResolvedValue(project);
     await useProjectStore.getState().create("Demo");
     expect(useProjectStore.getState().items[0]).toEqual(project);
+  });
+
+  it("archive removes from list", async () => {
+    useProjectStore.setState({
+      items: [
+        { id: "p1", name: "A", description: "", status: "active" },
+        { id: "p2", name: "B", description: "", status: "active" },
+      ],
+      current: { id: "p1", name: "A", description: "", status: "active" },
+    });
+    vi.mocked(projectsApi.archiveProject).mockResolvedValue({
+      id: "p1",
+      name: "A",
+      description: "",
+      status: "archived",
+    });
+    await useProjectStore.getState().archive("p1");
+    expect(useProjectStore.getState().items.map((p) => p.id)).toEqual(["p2"]);
+    expect(useProjectStore.getState().current).toBeNull();
   });
 });

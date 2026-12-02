@@ -10,6 +10,7 @@ type ProjectState = {
   loadList: () => Promise<void>;
   loadOne: (id: string) => Promise<void>;
   create: (name: string, description?: string) => Promise<Project>;
+  archive: (id: string) => Promise<void>;
   clearCurrent: () => void;
 };
 
@@ -49,6 +50,14 @@ export const useProjectStore = create<ProjectState>((set, get) => ({
     const project = await projectsApi.createProject({ name, description });
     set({ items: [project, ...get().items] });
     return project;
+  },
+
+  async archive(id) {
+    await projectsApi.archiveProject(id);
+    set({
+      items: get().items.filter((p) => p.id !== id),
+      current: get().current?.id === id ? null : get().current,
+    });
   },
 
   clearCurrent() {

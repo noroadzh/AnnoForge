@@ -18,3 +18,17 @@ export function createProject(body: {
     body: JSON.stringify({ name: body.name, description: body.description ?? "" }),
   });
 }
+
+export function updateProjectStatus(
+  projectId: string,
+  status: "active" | "archived",
+): Promise<Project> {
+  return apiFetch<Project>(`/projects/${projectId}`, {
+    method: "PATCH",
+    body: JSON.stringify({ status }),
+  });
+}
+
+export function archiveProject(projectId: string): Promise<Project> {
+  return updateProjectStatus(projectId, "archived");
+}
