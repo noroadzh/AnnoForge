@@ -14,7 +14,7 @@ import {
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ApiError } from "../api/http";
-import { uploadProjectMedia } from "../api/media";
+import { uploadProjectMediaBatch } from "../api/media";
 import { useProjectStore } from "../stores/projectStore";
 import { useTaskStore } from "../stores/taskStore";
 import { TASK_STATUSES, type Task } from "../types/task";
@@ -77,11 +77,26 @@ export function ProjectDetailPage() {
     }
   }
 
-  async function onUploadFile(file: File) {
+  async function onUploadFiles(files: File[]) {
+    if (!files.length) return;
     setUploading(true);
     try {
-      await uploadProjectMedia(id, file, "image");
-      message.success("Image uploaded");
+      const result = await uploadProjectMediaBatch(id, files);
+      if (result.ok.length) {
+        message.success(
+          result.ok.length === 1
+            ? "Image uploaded"
+            : `Uploaded ${result.ok.length} images`,
+        );
+      }
+      if (result.failed.length) {
+        const names = result.failed.map((f) => f.name).join(", ");
+        message.error(
+          result.failed.length === 1
+            ? `Upload failed: ${names} (${result.failed[0].message})`
+            : `${result.failed.length} uploads failed: ${names}`,
+        );
+      }
       await loadForProject(id);
     } catch (e) {
       message.error(e instanceof ApiError ? e.message : "Upload failed");
@@ -136,15 +151,18 @@ export function ProjectDetailPage() {
         <Space>
           <Upload
             accept="image/*"
+            multiple
             showUploadList={false}
             disabled={!current || uploading}
-            beforeUpload={(file) => {
-              void onUploadFile(file);
+            beforeUpload={(file, fileList) => {
+              if (file === fileList[fileList.length - 1]) {
+                void onUploadFiles(fileList as File[]);
+              }
               return false;
             }}
           >
             <Button loading={uploading} disabled={!current}>
-              Upload image
+              Upload images
             </Button>
           </Upload>
           <Button type="primary" onClick={() => setOpen(true)} disabled={!current}>

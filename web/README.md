@@ -41,7 +41,7 @@ Open `http://localhost:5173`. Vite proxies `/api`, `/health`, `/ready` → `http
 
 Resolution order: **Image URL override** → `http(s)` `media_key` → authenticated `GET /api/v1/tasks/{id}/media` (blob URL) → `/placeholder.svg`.
 
-Project page **Upload image** posts to `POST /api/v1/projects/{id}/media/upload` and refreshes the task list.
+Project page **Upload images** supports multi-select; each file posts to `POST /api/v1/projects/{id}/media/upload` sequentially, then refreshes the task list (partial failures are reported).
 
 ### Prelabel + WebSocket
 

@@ -36,6 +36,31 @@ export async function uploadProjectMedia(
   return (await response.json()) as Task;
 }
 
+export type MediaBatchResult = {
+  ok: Task[];
+  failed: { name: string; message: string }[];
+};
+
+export async function uploadProjectMediaBatch(
+  projectId: string,
+  files: File[],
+  upload: typeof uploadProjectMedia = uploadProjectMedia,
+): Promise<MediaBatchResult> {
+  const ok: Task[] = [];
+  const failed: { name: string; message: string }[] = [];
+  for (const file of files) {
+    try {
+      ok.push(await upload(projectId, file, "image"));
+    } catch (e) {
+      failed.push({
+        name: file.name || "unnamed",
+        message: e instanceof Error ? e.message : "Upload failed",
+      });
+    }
+  }
+  return { ok, failed };
+}
+
 export async function fetchTaskMediaBlob(taskId: string): Promise<Blob> {
   const headers = new Headers();
   const token = getToken();
