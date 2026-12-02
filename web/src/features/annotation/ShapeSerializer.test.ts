@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   fromApiItem,
+  isGeometryAnnType,
   isPolygonPayload,
   payloadFromPolygonPoints,
   payloadFromRect,
@@ -72,6 +73,28 @@ describe("ShapeSerializer", () => {
       ],
     });
     expect(toPutItem(dto!).ann_type).toBe("polygon");
+  });
+
+  it("round-trips segmentation API items as geometry", () => {
+    const dto = fromApiItem({
+      id: "s1",
+      label_id: "region",
+      ann_type: "segmentation",
+      payload_json: {
+        points: [
+          [1, 1],
+          [4, 1],
+          [4, 4],
+          [1, 4],
+        ],
+      },
+      source: "human",
+      model_name: null,
+      status: "draft",
+    });
+    expect(dto?.ann_type).toBe("segmentation");
+    expect(isGeometryAnnType("segmentation")).toBe(true);
+    expect(toPutItem(dto!).ann_type).toBe("segmentation");
   });
 
   it("rejects short polygon payloads", () => {

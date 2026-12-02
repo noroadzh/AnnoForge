@@ -455,6 +455,7 @@ export function AnnotatorPage() {
                   : [
                       { label: "BBox", value: "bbox" },
                       { label: "Polygon", value: "polygon" },
+                      { label: "Segment", value: "segmentation" },
                       { label: "Select", value: "select" },
                       { label: "Pan", value: "pan" },
                     ]
@@ -462,8 +463,9 @@ export function AnnotatorPage() {
             />
             <Button onClick={() => controllerRef.current?.fitToView()}>Fit</Button>
             <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
-              Polygon: click vertices, double-click or Enter to close, Esc to cancel.
-              Wheel zooms; Pan tool drags the view.
+              Polygon/Segment: click vertices, double-click or Enter to close, Esc to
+              cancel. Segment saves as polygon-approx regions (not pixel masks). Wheel
+              zooms; Pan tool drags the view.
             </Typography.Paragraph>
             {!readOnly ? (
               <>

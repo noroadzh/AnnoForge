@@ -95,12 +95,12 @@ export function fromApiItem(item: AnnotationOut): AnnotationDto | null {
       status: item.status,
     };
   }
-  if (item.ann_type === "polygon") {
+  if (item.ann_type === "polygon" || item.ann_type === "segmentation") {
     if (!isPolygonPayload(item.payload_json)) return null;
     return {
       id: item.id,
       label_id: item.label_id,
-      ann_type: "polygon",
+      ann_type: item.ann_type,
       payload: {
         points: item.payload_json.points.map(
           (p) => [p[0], p[1]] as [number, number],
@@ -124,7 +124,7 @@ export function fromApiItem(item: AnnotationOut): AnnotationDto | null {
 }
 
 export function isGeometryAnnType(annType: string): boolean {
-  return annType === "bbox" || annType === "polygon";
+  return annType === "bbox" || annType === "polygon" || annType === "segmentation";
 }
 
 export function toPutItem(dto: AnnotationDto): AnnotationPutItem {

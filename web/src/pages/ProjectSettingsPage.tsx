@@ -304,7 +304,8 @@ export function ProjectSettingsPage() {
               <Space direction="vertical" style={{ width: "100%" }} size="middle">
                 <Typography.Text type="secondary">
                   Schema version {schemaVersion}.
-                  {isAdmin ? " Edit label id/name then save." : " Read-only for non-admins."}
+                  {isAdmin ? " Edit label id/name then save." : " Read-only for non-admins."}{" "}
+                  Image segmentation uses polygon approximation (`ann_type` segmentation).
                 </Typography.Text>
                 {!isAdmin ? (
                   <Alert type="info" showIcon message="Only admins can edit the label schema" />

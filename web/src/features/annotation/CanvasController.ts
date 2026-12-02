@@ -18,9 +18,11 @@ const STATUS_KEY = "annStatus";
 const MODEL_KEY = "annModel";
 const TYPE_KEY = "annType";
 
-export type AnnotatorTool = "bbox" | "polygon" | "select" | "pan";
+export type AnnotatorTool = "bbox" | "polygon" | "segmentation" | "select" | "pan";
 
-function styleFor(dto: Pick<AnnotationDto, "source" | "status">): {
+function styleFor(
+  dto: Pick<AnnotationDto, "source" | "status"> & { ann_type?: string },
+): {
   fill: string;
   stroke: string;
   strokeDashArray?: number[];
@@ -30,6 +32,12 @@ function styleFor(dto: Pick<AnnotationDto, "source" | "status">): {
       fill: "rgba(250, 140, 22, 0.2)",
       stroke: "#fa8c16",
       strokeDashArray: [6, 4],
+    };
+  }
+  if (dto.ann_type === "segmentation") {
+    return {
+      fill: "rgba(82, 196, 26, 0.25)",
+      stroke: "#52c41a",
     };
   }
   return {
@@ -43,7 +51,13 @@ function isAnnoRect(obj: unknown): obj is Rect {
 }
 
 function isAnnoPolygon(obj: unknown): obj is Polygon {
-  return obj instanceof Polygon && (obj as Polygon).get(TYPE_KEY) === "polygon";
+  if (!(obj instanceof Polygon)) return false;
+  const t = (obj as Polygon).get(TYPE_KEY);
+  return t === "polygon" || t === "segmentation";
+}
+
+function isPolyDrawTool(tool: AnnotatorTool): boolean {
+  return tool === "polygon" || tool === "segmentation";
 }
 
 export class CanvasController {
@@ -85,7 +99,7 @@ export class CanvasController {
   setTool(tool: AnnotatorTool): void {
     this.cancelPolygonDraft();
     this.tool = tool;
-    const drawing = tool === "bbox" || tool === "polygon";
+    const drawing = tool === "bbox" || isPolyDrawTool(tool);
     const panning = tool === "pan";
     this.canvas.selection = tool === "select";
     this.canvas.defaultCursor = panning
@@ -173,7 +187,10 @@ export class CanvasController {
         });
         this.tagObject(rect, item);
         this.canvas.add(rect);
-      } else if (item.ann_type === "polygon" && isPolygonPayload(item.payload)) {
+      } else if (
+        (item.ann_type === "polygon" || item.ann_type === "segmentation") &&
+        isPolygonPayload(item.payload)
+      ) {
         const points = polygonPointsFromPayload(item.payload);
         const poly = new Polygon(points, {
           ...style,
@@ -212,7 +229,7 @@ export class CanvasController {
   }
 
   deleteActive(): void {
-    if (this.tool === "polygon" && this.draftPoints.length) {
+    if (isPolyDrawTool(this.tool) && this.draftPoints.length) {
       this.cancelPolygonDraft();
       return;
     }
@@ -265,10 +282,11 @@ export class CanvasController {
     }));
     const payload = payloadFromPolygonPoints(raw);
     if (!payload) return null;
+    const annType = String(poly.get(TYPE_KEY) ?? "polygon");
     return {
       id: poly.get(ID_KEY) as string | undefined,
       label_id: String(poly.get(LABEL_KEY) ?? ""),
-      ann_type: "polygon",
+      ann_type: annType === "segmentation" ? "segmentation" : "polygon",
       payload,
       status: String(poly.get(STATUS_KEY) ?? "draft"),
       source: String(poly.get(SOURCE_KEY) ?? "human"),
@@ -279,7 +297,7 @@ export class CanvasController {
   private handleKey(e: KeyboardEvent): void {
     const tag = (e.target as HTMLElement)?.tagName;
     if (tag === "INPUT" || tag === "TEXTAREA") return;
-    if (this.tool !== "polygon") return;
+    if (!isPolyDrawTool(this.tool)) return;
     if (e.key === "Escape") {
       this.cancelPolygonDraft();
       e.preventDefault();
@@ -322,9 +340,10 @@ export class CanvasController {
 
   private finishPolygon(): void {
     const payload: PolygonPayload | null = payloadFromPolygonPoints(this.draftPoints);
+    const annType = this.tool === "segmentation" ? "segmentation" : "polygon";
     this.cancelPolygonDraft();
     if (!payload) return;
-    const style = styleFor({ source: "human", status: "draft" });
+    const style = styleFor({ source: "human", status: "draft", ann_type: annType });
     const poly = new Polygon(polygonPointsFromPayload(payload), {
       ...style,
       strokeWidth: 2,
@@ -340,7 +359,7 @@ export class CanvasController {
     });
     this.tagObject(poly, {
       label_id: this.getLabelId() || "unlabeled",
-      ann_type: "polygon",
+      ann_type: annType,
       source: "human",
       status: "draft",
     });
@@ -374,7 +393,7 @@ export class CanvasController {
         this.drawingBbox = true;
         this.originX = p.x;
         this.originY = p.y;
-        const style = styleFor({ source: "human", status: "draft" });
+        const style = styleFor({ source: "human", status: "draft", ann_type: "bbox" });
         this.draftRect = new Rect({
           left: p.x,
           top: p.y,
@@ -395,7 +414,7 @@ export class CanvasController {
         this.canvas.add(this.draftRect);
         return;
       }
-      if (this.tool === "polygon") {
+      if (isPolyDrawTool(this.tool)) {
         const p = this.canvas.getScenePoint(opt.e);
         if (opt.e instanceof MouseEvent && opt.e.detail >= 2) {
           this.finishPolygon();
