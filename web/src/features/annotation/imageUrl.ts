@@ -28,6 +28,8 @@ export function resolveImageUrl(mediaKey: string, override = ""): string {
 
 export type BackdropHandle = {
   url: string;
+  /** Present when backdrop came from authenticated task media bytes. */
+  blob?: Blob;
   revoke: () => void;
 };
 
@@ -46,6 +48,7 @@ export async function resolveBackdropUrl(opts: {
       const url = URL.createObjectURL(blob);
       return {
         url,
+        blob,
         revoke: () => URL.revokeObjectURL(url),
       };
     } catch {

@@ -107,8 +107,23 @@ export class CanvasController {
     this.setTool(enabled ? "bbox" : "select");
   }
 
-  async setBackgroundImage(url: string): Promise<void> {
-    const img = await FabricImage.fromURL(url, { crossOrigin: "anonymous" });
+  async setBackgroundImage(source: string | ImageBitmap): Promise<void> {
+    let img: FabricImage;
+    if (typeof source === "string") {
+      img = await FabricImage.fromURL(source, { crossOrigin: "anonymous" });
+    } else {
+      const el = document.createElement("canvas");
+      el.width = source.width;
+      el.height = source.height;
+      const ctx = el.getContext("2d");
+      if (!ctx) {
+        source.close();
+        throw new Error("2d context unavailable");
+      }
+      ctx.drawImage(source, 0, 0);
+      source.close();
+      img = new FabricImage(el);
+    }
     const w = img.width || 800;
     const h = img.height || 600;
     this.imageSize = { w, h };

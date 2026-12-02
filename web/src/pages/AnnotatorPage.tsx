@@ -10,6 +10,7 @@ import {
   type AnnotatorTool,
 } from "../features/annotation/CanvasController";
 import { isCandidateAnnotation } from "../features/annotation/candidates";
+import { decodeImageBitmap } from "../features/annotation/imageDecode";
 import { resolveBackdropUrl } from "../features/annotation/imageUrl";
 import { useProjectSocket } from "../realtime/useProjectSocket";
 import type { ProjectEvent } from "../realtime/projectSocket";
@@ -144,8 +145,23 @@ export function AnnotatorPage() {
         return;
       }
       revoke = backdrop.revoke;
-      await controller.setBackgroundImage(backdrop.url);
+      try {
+        if (backdrop.blob) {
+          const bitmap = await decodeImageBitmap(backdrop.blob);
+          if (cancelled) {
+            bitmap.close();
+            return;
+          }
+          await controller.setBackgroundImage(bitmap);
+        } else {
+          await controller.setBackgroundImage(backdrop.url);
+        }
+      } catch {
+        if (cancelled) return;
+        await controller.setBackgroundImage(backdrop.url);
+      }
       if (cancelled) return;
+      controller.fitToView();
       controller.loadFromItems(useAnnotationStore.getState().items);
       controller.setTool(tool);
     })();

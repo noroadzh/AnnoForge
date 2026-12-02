@@ -54,6 +54,7 @@ describe("resolveBackdropUrl", () => {
       taskId: "t1",
     });
     expect(handle.url).toBe("blob:mock");
+    expect(handle.blob).toBe(blob);
     handle.revoke();
     expect(revoke).toHaveBeenCalledWith("blob:mock");
     create.mockRestore();
