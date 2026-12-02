@@ -1,45 +1,60 @@
 # SRS 缺口优先级 backlog
 
 > 对照：`docs/02-需求与设计/需求规格说明.md`  
-> 更新：2026-12-02
+> 更新：2026-12-02（诚实复审：切片交付 ≠ SRS 全文验收）
 
-## 跳过 / 延后
+## 跳过 / 延后（明确不做）
 
-- F-COL-02 OT（仅 soft lock + 乐观版本，不做 OT）
-- 像素掩膜（已默认多边形近似，见 ADR 0005）
-- 真 LLM 权重
+| ID | 说明 |
+|----|------|
+| F-COL-02 OT | 仅 soft lock + 乐观版本；**不做 OT** |
+| F-IMG-02 像素掩膜 | 已用多边形近似（ADR 0005） |
+| F-ML-04 真 LLM 权重 | stub 契约保留；真权重延后 |
 
-## 已确认默认并推进
+## 仍未完成（相对 SRS 原文）
 
-- F-IMG-02 → 多边形近似（完成）
-- F-VID-01 → 最小视频片（完成）
-- F-PRJ-02 → zip 导入（完成）
-- F-ML-04 → stub/real 契约 + 非图预标注（完成）
-- M4 → 最小 K8s 清单（完成）
-- F-COL-02 → DB soft lock claim/heartbeat/release（完成）
+### P0
 
-## 执行顺序（可关闭）
+| ID | 状态 | 缺口 |
+|----|------|------|
+| F-PRJ-01 | PARTIAL | 有创建/归档/标签；**无项目级「标注类型」配置**（modality 只在建任务时选） |
+| F-PRJ-03 | DONE | 筛选 + Submit + **admin Accept/Reject（含批量）**；API 审核态需 admin |
+| F-ML-04 | PARTIAL | 适配器+默认 stub 有；**生产路径依赖 YOLO/SAM 权重；LLM 仅 stub** |
 
-| 序 | Pri | ID | 切片 | 状态 |
-|----|-----|-----|------|------|
-| 1 | P0 | F-AUTH-02 | Web 角色门禁 | 完成 |
-| 2 | P0 | F-PRJ-03 | 任务状态 `prelabeled` + 列表筛选 | 完成 |
-| 3 | P0 | F-ML-01 | 项目页批量预标注 | 完成 |
-| 4 | P0 | F-IMG-05 | 标注 debounce 自动保存 | 完成 |
-| 5 | P1 | F-COL-01 / F-ML-02 | 预标注失败 WS；retry API 测试 | 完成 |
-| 6 | P1 | F-LLM-01 | 最小成对偏好 UI | 完成 |
-| 7 | P0 | F-PRJ-02 | zip/多文件导入 | 完成 |
-| 8 | P0 | F-ML-04 | 非图预标注路径 | 完成 |
-| 9 | P1 | M4 | 最小 K8s | 完成 |
-| 10 | P1 | F-COL-02 | 任务 soft lock | 完成 |
+### P1
 
-| 11 | P1 | F-PRJ-04 | COCO 导出含 segmentation | 完成 |
-| 12 | P1 | F-PRJ-03 | Annotator Submit 按钮 | 完成 |
-| 13 | P0 | M2 | Redis realtime bridge（worker→API WS） | 完成 |
-| 14 | P1 | F-AUTH-03 | Audit 查询 API + Settings 页 | 完成 |
-| 15 | P1 | F-PRJ-04 | COCO width/height from meta | 完成 |
-| 16 | P1 | M1 | MinIO media_service unit mock | 完成 |
-| 17 | P1 | F-AUTH-01 | logout API + ready Redis 检查 | 完成 |
-| 18 | P1 | F-PRJ-04 | YOLO darknet txt 导出 | 完成 |
+| ID | 状态 | 缺口 |
+|----|------|------|
+| F-AUTH-03 | PARTIAL | 导出/归档审计+查询有；**无删除项目及对应审计**（SRS 写「删除项目」） |
+| F-PRJ-04 | PARTIAL | JSON/COCO/YOLO-JSON 有；**YOLO 非按图 `.txt` 包；无 VOC 等** |
+| F-VID-01 | PARTIAL | 时间轴+当前帧几何有；**无视频区间/片段标注** |
+| F-LLM-01 | PARTIAL | 成对 A/B/Tie 有；**无排序/ranking** |
+| F-COL-01 | DONE | prelabel/annotation WS + **`task.updated` status 广播** |
 
-M0–M2 主干与常见尾巴已关。再往后主要是 M3 深化 / 真权重 / OT 等延后项。
+### P2
+
+| ID | 状态 | 缺口 |
+|----|------|------|
+| F-COL-02 | PARTIAL→延后 OT | Soft lock **已交付**；相对 SRS「锁或 OT」只覆盖锁一侧 |
+
+### NFR（SRS 未标 Pri，仍有缺口）
+
+| ID | 缺口 |
+|----|------|
+| NFR-01 | 无 <3s 打开可标注的基准/CI |
+| NFR-03 | 有 health/ready/k8s 清单；无扩缩容运行验证 |
+| NFR-06 | 任务可追踪；无集中日志/指标栈 |
+
+## 已基本达标（相对当前默认方案）
+
+F-AUTH-01/02，F-PRJ-02，F-IMG-01/02(近似)/03/04/05，F-TXT-01，F-AUD-01(最小)，F-ML-01/02/03/05，F-UX-01，及上表「切片完成」历史行（Web 门禁、zip、debounce、soft lock、audit 读、COCO dims、YOLO-JSON、logout/ready Redis 等）。
+
+## 建议下一切片顺序
+
+1. ~~F-PRJ-03 / F-COL-01~~（本轮完成）  
+2. **F-ML-04** — 文档化 real YOLO/SAM 开关 + UI 展示 `mode`  
+3. **F-PRJ-04** — YOLO zip（每图 `.txt` + `classes.txt`）  
+4. **F-VID-01** — `video_span` 区间标注  
+5. **F-PRJ-01** — 项目级标注类型配置  
+
+口令：`继续` 默认从 **F-ML-04** 开做。

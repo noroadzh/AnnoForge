@@ -26,8 +26,12 @@ import { TASK_STATUSES, type Task } from "../types/task";
 
 export function ProjectDetailPage() {
   const { id = "" } = useParams();
-  const { canAnnotate, loading: roleLoading } = useProjectRole(id);
+  const { canAnnotate, canAdmin, loading: roleLoading } = useProjectRole(id);
   const writeOk = !roleLoading && canAnnotate;
+  const adminOk = !roleLoading && canAdmin;
+  const annotatorStatuses = TASK_STATUSES.filter(
+    (s) => s !== "accepted" && s !== "rejected",
+  );
   const current = useProjectStore((s) => s.current);
   const projectLoading = useProjectStore((s) => s.loading);
   const projectError = useProjectStore((s) => s.error);
@@ -77,7 +81,11 @@ export function ProjectDetailPage() {
         void loadForProject(id);
         return;
       }
-      if (event.type === "annotation.updated" || event.type === "prelabel.progress") {
+      if (
+        event.type === "annotation.updated" ||
+        event.type === "prelabel.progress" ||
+        event.type === "task.updated"
+      ) {
         void loadForProject(id);
       }
     },
@@ -97,6 +105,32 @@ export function ProjectDetailPage() {
     } catch (e) {
       message.error(e instanceof ApiError ? e.message : "Update status failed");
     }
+  }
+
+  async function onReview(taskId: string, status: "accepted" | "rejected") {
+    await onStatusChange(taskId, status);
+  }
+
+  async function onBatchReview(status: "accepted" | "rejected") {
+    const targets = tasks.filter(
+      (t) => selectedTaskIds.includes(t.id) && t.status === "submitted",
+    );
+    if (!targets.length) {
+      message.info("Select submitted tasks to review");
+      return;
+    }
+    for (const t of targets) {
+      try {
+        await updateStatus(t.id, status);
+      } catch (e) {
+        message.error(
+          e instanceof ApiError ? e.message : `Failed to ${status} ${t.id.slice(0, 8)}`,
+        );
+        return;
+      }
+    }
+    message.success(`Marked ${targets.length} task(s) ${status}`);
+    setSelectedTaskIds([]);
   }
 
   async function onCreate(values: {
@@ -285,6 +319,23 @@ export function ProjectDetailPage() {
               >
                 Run prelabel ({selectedTaskIds.length})
               </Button>
+              {adminOk ? (
+                <>
+                  <Button
+                    disabled={!current || selectedTaskIds.length === 0}
+                    onClick={() => void onBatchReview("accepted")}
+                  >
+                    Accept selected
+                  </Button>
+                  <Button
+                    danger
+                    disabled={!current || selectedTaskIds.length === 0}
+                    onClick={() => void onBatchReview("rejected")}
+                  >
+                    Reject selected
+                  </Button>
+                </>
+              ) : null}
               <Upload
                 accept="image/*,video/*,audio/*"
                 multiple
@@ -353,7 +404,15 @@ export function ProjectDetailPage() {
                 <Select
                   value={status}
                   style={{ width: 140 }}
-                  options={TASK_STATUSES.map((s) => ({ value: s, label: s }))}
+                  options={(adminOk
+                    ? [...TASK_STATUSES]
+                    : [
+                        ...annotatorStatuses,
+                        ...(status === "accepted" || status === "rejected"
+                          ? [status]
+                          : []),
+                      ]
+                  ).map((s) => ({ value: s, label: s }))}
                   onChange={(value) => void onStatusChange(row.id, value)}
                 />
               ) : (
@@ -362,6 +421,23 @@ export function ProjectDetailPage() {
           },
           { title: "Media key", dataIndex: "media_key" },
           { title: "Ann. version", dataIndex: "annotation_version" },
+          {
+            title: "Review",
+            key: "review",
+            render: (_: unknown, row: Task) =>
+              adminOk && row.status === "submitted" ? (
+                <Space size="small">
+                  <Button size="small" type="primary" onClick={() => void onReview(row.id, "accepted")}>
+                    Accept
+                  </Button>
+                  <Button size="small" danger onClick={() => void onReview(row.id, "rejected")}>
+                    Reject
+                  </Button>
+                </Space>
+              ) : (
+                "—"
+              ),
+          },
           {
             title: "Annotate",
             key: "annotate",

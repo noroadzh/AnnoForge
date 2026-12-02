@@ -58,14 +58,29 @@ class TaskService:
         await self.projects.get_accessible(user, task.project_id)
         return task
 
+    REVIEW_STATUSES = frozenset({"accepted", "rejected"})
+
     async def update_status(self, user: User, task_id: UUID, *, status: str) -> Task:
         if status not in self.ALLOWED_STATUSES:
             raise AppError("VALIDATION_ERROR", f"Invalid status: {status}", status_code=422)
         task = await self.get(user, task_id)
-        await self.projects.require_role(user, task.project_id, "annotator")
+        if status in self.REVIEW_STATUSES:
+            await self.projects.require_role(user, task.project_id, "admin")
+        else:
+            await self.projects.require_role(user, task.project_id, "annotator")
         task.status = status
         await self.db.commit()
         await self.db.refresh(task)
+        from app.realtime.bus import emit_project_event
+
+        await emit_project_event(
+            task.project_id,
+            {
+                "type": "task.updated",
+                "task_id": str(task.id),
+                "status": task.status,
+            },
+        )
         return task
 
     async def accept_prelabel(
