@@ -32,8 +32,7 @@ export function AppLayout() {
           <Button
             size="small"
             onClick={() => {
-              logout();
-              navigate("/login");
+              void logout().then(() => navigate("/login"));
             }}
           >
             Logout

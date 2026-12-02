@@ -1,4 +1,4 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Response
 
 from app.api.schemas.auth import LoginRequest, RegisterRequest, TokenResponse, UserOut
 from app.core.deps import AppSettings, CurrentUser, DbSession
@@ -26,3 +26,9 @@ async def login(body: LoginRequest, db: DbSession, settings: AppSettings) -> Tok
 @router.get("/me", response_model=UserOut)
 async def me(user: CurrentUser) -> UserOut:
     return UserOut.model_validate(user)
+
+
+@router.post("/logout", status_code=204)
+async def logout(_user: CurrentUser) -> Response:
+    """Stateless JWT logout: client discards the token after this call."""
+    return Response(status_code=204)

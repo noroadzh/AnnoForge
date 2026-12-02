@@ -27,15 +27,16 @@
 | 方法 | 路径 | 说明 |
 |------|------|------|
 | GET | `/health` | 存活（已实现）；不探测依赖 |
-| GET | `/api/v1/ready` | 就绪（探测 DB/Redis，后续） |
+| GET | `/ready` | 就绪（探测 DB；附带 Redis 检查，Redis 失败时可为 degraded） |
 
 ### 2.2 认证与用户
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
+| POST | `/api/v1/auth/register` | 注册 |
 | POST | `/api/v1/auth/login` | 登录 |
-| POST | `/api/v1/auth/logout` | 登出 |
-| GET | `/api/v1/me` | 当前用户 |
+| POST | `/api/v1/auth/logout` | 登出（JWT 无状态；客户端丢弃 token） |
+| GET | `/api/v1/auth/me` | 当前用户 |
 
 ### 2.3 项目与成员
 

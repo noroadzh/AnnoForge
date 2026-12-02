@@ -39,5 +39,7 @@
 | 14 | P1 | F-AUTH-03 | Audit 查询 API + Settings 页 | 完成 |
 | 15 | P1 | F-PRJ-04 | COCO width/height from meta | 完成 |
 | 16 | P1 | M1 | MinIO media_service unit mock | 完成 |
+| 17 | P1 | F-AUTH-01 | logout API + ready Redis 检查 | 完成 |
+| 18 | P1 | F-PRJ-04 | YOLO darknet txt 导出 | 完成 |
 
-M0–M2 主干已关。仍可选：API doc 漂移（logout）、更多格式导出。
+M0–M2 主干与常见尾巴已关。再往后主要是 M3 深化 / 真权重 / OT 等延后项。

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cocoFilename, exportFilename } from "./export";
+import { cocoFilename, exportFilename, yoloFilename } from "./export";
 
 describe("exportFilename", () => {
   it("includes project id", () => {
@@ -10,5 +10,11 @@ describe("exportFilename", () => {
 describe("cocoFilename", () => {
   it("includes project id and coco suffix", () => {
     expect(cocoFilename("abc")).toBe("project-abc-coco.json");
+  });
+});
+
+describe("yoloFilename", () => {
+  it("includes project id and yolo suffix", () => {
+    expect(yoloFilename("abc")).toBe("project-abc-yolo.json");
   });
 });

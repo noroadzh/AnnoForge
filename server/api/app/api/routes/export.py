@@ -8,6 +8,7 @@ from app.repositories.task_repo import TaskRepository
 from app.services.audit_service import AuditService
 from app.services.coco_export import build_coco_document
 from app.services.project_service import ProjectService
+from app.services.yolo_export import build_yolo_document
 
 router = APIRouter(tags=["export"])
 
@@ -75,6 +76,30 @@ async def export_coco(project_id: UUID, db: DbSession, user: CurrentUser) -> dic
         meta={
             "image_count": len(doc.get("images") or []),
             "annotation_count": len(doc.get("annotations") or []),
+        },
+    )
+    await db.commit()
+    return doc
+
+
+@router.get("/projects/{project_id}/export/yolo")
+async def export_yolo(project_id: UUID, db: DbSession, user: CurrentUser) -> dict:
+    await ProjectService(db).require_role(user, project_id, "viewer")
+    out_tasks = await _load_export_tasks(db, project_id)
+    schema = await LabelSchemaRepository(db).get_by_project(project_id)
+    labels = None
+    if schema and isinstance(schema.definition_json, dict):
+        raw = schema.definition_json.get("labels")
+        if isinstance(raw, list):
+            labels = [x for x in raw if isinstance(x, dict)]
+    doc = build_yolo_document(str(project_id), out_tasks, labels)
+    await AuditService(db).record(
+        actor_id=user.id,
+        action="export.yolo",
+        project_id=project_id,
+        meta={
+            "image_count": len(doc.get("images") or []),
+            "class_count": len(doc.get("classes") or []),
         },
     )
     await db.commit()

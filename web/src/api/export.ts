@@ -21,6 +21,14 @@ export function cocoFilename(projectId: string): string {
   return `project-${projectId}-coco.json`;
 }
 
+export function fetchYoloExport(projectId: string): Promise<unknown> {
+  return apiFetch<unknown>(`/projects/${projectId}/export/yolo`);
+}
+
+export function yoloFilename(projectId: string): string {
+  return `project-${projectId}-yolo.json`;
+}
+
 export function downloadJson(filename: string, data: unknown): void {
   const blob = new Blob([JSON.stringify(data, null, 2)], {
     type: "application/json",

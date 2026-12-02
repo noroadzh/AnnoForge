@@ -39,3 +39,12 @@ async def test_register_login_me(client: AsyncClient) -> None:
 
     unauth = await client.get("/api/v1/auth/me")
     assert unauth.status_code == 401
+
+    logged_out = await client.post(
+        "/api/v1/auth/logout",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert logged_out.status_code == 204
+
+    no_token = await client.post("/api/v1/auth/logout")
+    assert no_token.status_code == 401

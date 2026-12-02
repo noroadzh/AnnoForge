@@ -38,3 +38,10 @@ The system SHALL expose a current-user endpoint that returns the authenticated u
 #### Scenario: Me without token rejected
 - **WHEN** a client calls the me endpoint without a valid token
 - **THEN** the system responds with unauthorized
+
+### Requirement: Authenticated client can log out
+The system SHALL expose POST `/api/v1/auth/logout` that accepts a valid JWT and returns success without requiring server-side token revocation (stateless JWT). Clients SHALL discard the local token after logout.
+
+#### Scenario: Logout with valid token
+- **WHEN** an authenticated client posts to logout
+- **THEN** the response indicates success

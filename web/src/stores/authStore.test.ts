@@ -5,6 +5,7 @@ vi.mock("../api/auth", () => ({
   login: vi.fn(),
   register: vi.fn(),
   me: vi.fn(),
+  logout: vi.fn(),
 }));
 
 import * as authApi from "../api/auth";
@@ -17,14 +18,16 @@ describe("authStore", () => {
     vi.clearAllMocks();
   });
 
-  it("logout clears token and user", () => {
+  it("logout clears token and user", async () => {
     setToken("x");
     useAuthStore.setState({
       token: "x",
       user: { id: "1", email: "a@b.c", display_name: "A" },
       ready: true,
     });
-    useAuthStore.getState().logout();
+    vi.mocked(authApi.logout).mockResolvedValue(undefined);
+    await useAuthStore.getState().logout();
+    expect(authApi.logout).toHaveBeenCalled();
     expect(useAuthStore.getState().token).toBeNull();
     expect(useAuthStore.getState().user).toBeNull();
     expect(localStorage.getItem("annoforge_token")).toBeNull();

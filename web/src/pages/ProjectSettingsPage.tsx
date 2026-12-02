@@ -20,6 +20,8 @@ import {
   exportFilename,
   fetchAnnotationExport,
   fetchCocoExport,
+  fetchYoloExport,
+  yoloFilename,
 } from "../api/export";
 import { ApiError } from "../api/http";
 import {
@@ -63,6 +65,7 @@ export function ProjectSettingsPage() {
 
   const [exporting, setExporting] = useState(false);
   const [exportingCoco, setExportingCoco] = useState(false);
+  const [exportingYolo, setExportingYolo] = useState(false);
   const [archiving, setArchiving] = useState(false);
   const [auditEvents, setAuditEvents] = useState<AuditEvent[]>([]);
   const [auditLoading, setAuditLoading] = useState(false);
@@ -215,6 +218,19 @@ export function ProjectSettingsPage() {
       message.error(e instanceof ApiError ? e.message : "COCO export failed");
     } finally {
       setExportingCoco(false);
+    }
+  }
+
+  async function onExportYolo() {
+    setExportingYolo(true);
+    try {
+      const data = await fetchYoloExport(projectId);
+      downloadJson(yoloFilename(projectId), data);
+      message.success("YOLO export downloaded");
+    } catch (e) {
+      message.error(e instanceof ApiError ? e.message : "YOLO export failed");
+    } finally {
+      setExportingYolo(false);
     }
   }
 
@@ -428,6 +444,9 @@ export function ProjectSettingsPage() {
                   </Button>
                   <Button loading={exportingCoco} onClick={() => void onExportCoco()}>
                     Download COCO JSON
+                  </Button>
+                  <Button loading={exportingYolo} onClick={() => void onExportYolo()}>
+                    Download YOLO labels JSON
                   </Button>
                 </Space>
               </Space>

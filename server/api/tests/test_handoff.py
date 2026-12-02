@@ -33,7 +33,10 @@ async def _token(client: AsyncClient, email: str) -> str:
 async def test_ready(client: AsyncClient) -> None:
     resp = await client.get("/ready")
     assert resp.status_code == 200
-    assert resp.json()["status"] == "ready"
+    body = resp.json()
+    assert body["status"] in {"ready", "degraded"}
+    assert body["checks"]["database"] is True
+    assert "redis" in body["checks"]
 
 
 @pytest.mark.asyncio

@@ -9,7 +9,7 @@ type AuthState = {
   ready: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, displayName: string) => Promise<void>;
-  logout: () => void;
+  logout: () => Promise<void>;
   restore: () => Promise<void>;
 };
 
@@ -38,7 +38,14 @@ export const useAuthStore = create<AuthState>((set) => ({
     set({ token: access_token, user, ready: true });
   },
 
-  logout() {
+  async logout() {
+    try {
+      if (getToken()) {
+        await authApi.logout();
+      }
+    } catch {
+      // Still clear local session for stateless JWT.
+    }
     setToken(null);
     set({ token: null, user: null, ready: true });
   },
