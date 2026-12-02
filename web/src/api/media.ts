@@ -43,6 +43,7 @@ export type MediaBatchResult = {
 
 export function modalityForUploadFile(file: File): string {
   if (file.type.startsWith("video/")) return "video";
+  if (file.type.startsWith("audio/")) return "audio";
   return "image";
 }
 

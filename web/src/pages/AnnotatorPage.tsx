@@ -23,6 +23,7 @@ import { isCandidateAnnotation } from "../features/annotation/candidates";
 import { decodeImageBitmap } from "../features/annotation/imageDecode";
 import { resolveBackdropUrl } from "../features/annotation/imageUrl";
 import { isGeometryAnnType } from "../features/annotation/ShapeSerializer";
+import { AudioAnnotator } from "../features/annotation/AudioAnnotator";
 import { createDebouncer } from "../features/annotation/debounce";
 import { PreferenceAnnotator } from "../features/annotation/PreferenceAnnotator";
 import { readPreferenceMeta } from "../features/annotation/preferencePayload";
@@ -159,13 +160,36 @@ export function AnnotatorPage() {
 
   useEffect(() => {
     if (
-      !canvasRef.current ||
       !task ||
       task.modality === "text" ||
-      task.modality === "llm_preference"
+      task.modality === "llm_preference" ||
+      task.modality === "audio"
     ) {
+      if (task?.modality === "audio") {
+        let cancelled = false;
+        let revoke: () => void = () => {};
+        void (async () => {
+          const backdrop = await resolveBackdropUrl({
+            mediaKey: task.media_key,
+            taskId: task.id,
+            override: imageOverride,
+          });
+          if (cancelled) {
+            backdrop.revoke();
+            return;
+          }
+          revoke = backdrop.revoke;
+          setVideoUrl(backdrop.url);
+        })();
+        return () => {
+          cancelled = true;
+          revoke();
+          setVideoUrl(null);
+        };
+      }
       return;
     }
+    if (!canvasRef.current) return;
     const isVideo = task.modality === "video";
     let cancelled = false;
     let revoke: () => void = () => {};
@@ -311,7 +335,11 @@ export function AnnotatorPage() {
         return Math.abs(pt - t) > TIME_EPS_SEC;
       });
       toSave = [...kept, ...fromCanvas];
-    } else if (task?.modality !== "text" && task?.modality !== "llm_preference") {
+    } else if (
+      task?.modality !== "text" &&
+      task?.modality !== "llm_preference" &&
+      task?.modality !== "audio"
+    ) {
       toSave = [
         ...(controllerRef.current?.exportItems() ??
           toSave.filter((i) => isGeometryAnnType(i.ann_type))),
@@ -352,6 +380,7 @@ export function AnnotatorPage() {
   const isTextTask = task?.modality === "text";
   const isPrefTask = task?.modality === "llm_preference";
   const isVideoTask = task?.modality === "video";
+  const isAudioTask = task?.modality === "audio";
   const prefMeta = readPreferenceMeta(task?.meta_json);
 
   async function onReload() {
@@ -515,6 +544,22 @@ export function AnnotatorPage() {
           onChange={setLocalItems}
           readOnly={readOnly}
         />
+      ) : isAudioTask ? (
+        <Space align="start" size="large" wrap>
+          <AudioAnnotator
+            mediaUrl={videoUrl}
+            items={items}
+            labelId={labelId}
+            onChange={setLocalItems}
+            readOnly={readOnly}
+          />
+          {!readOnly ? (
+            <Space direction="vertical" style={{ width: 240 }}>
+              <Typography.Text strong>Current label_id</Typography.Text>
+              <Input value={labelId} onChange={(e) => setLabelId(e.target.value)} />
+            </Space>
+          ) : null}
+        </Space>
       ) : (
         <Space align="start" size="large" wrap>
           <Space direction="vertical" size="small">

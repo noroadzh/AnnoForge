@@ -14,6 +14,7 @@ def _zip(members: dict[str, bytes]) -> bytes:
 def test_modality_for_name() -> None:
     assert modality_for_name("a.JPG") == "image"
     assert modality_for_name("x.mp4") == "video"
+    assert modality_for_name("clip.wav") == "audio"
     assert modality_for_name("x.txt") is None
 
 

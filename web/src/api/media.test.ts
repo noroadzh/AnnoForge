@@ -41,4 +41,10 @@ describe("uploadProjectMediaBatch", () => {
     await uploadProjectMediaBatch("p1", [file], upload);
     expect(upload).toHaveBeenCalledWith("p1", file, "video");
   });
+
+  it("detects audio modality", () => {
+    expect(
+      modalityForUploadFile(new File([""], "a.wav", { type: "audio/wav" })),
+    ).toBe("audio");
+  });
 });

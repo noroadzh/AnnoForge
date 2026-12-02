@@ -7,7 +7,8 @@ from pathlib import Path
 
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp"}
 VIDEO_EXTS = {".mp4", ".webm", ".mov", ".mkv"}
-ALLOWED_EXTS = IMAGE_EXTS | VIDEO_EXTS
+AUDIO_EXTS = {".wav", ".mp3", ".ogg", ".flac", ".m4a"}
+ALLOWED_EXTS = IMAGE_EXTS | VIDEO_EXTS | AUDIO_EXTS
 MAX_ZIP_BYTES = 100 * 1024 * 1024
 MAX_MEMBERS = 200
 
@@ -25,6 +26,8 @@ def modality_for_name(name: str) -> str | None:
         return "image"
     if ext in VIDEO_EXTS:
         return "video"
+    if ext in AUDIO_EXTS:
+        return "audio"
     return None
 
 

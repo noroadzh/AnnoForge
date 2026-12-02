@@ -269,7 +269,7 @@ export function ProjectDetailPage() {
                 Run prelabel ({selectedTaskIds.length})
               </Button>
               <Upload
-                accept="image/*,video/*"
+                accept="image/*,video/*,audio/*"
                 multiple
                 showUploadList={false}
                 disabled={!current || uploading}
