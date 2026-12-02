@@ -62,3 +62,37 @@ async def test_export_and_archive_write_audit(client: AsyncClient) -> None:
     assert "export.annotations" in actions
     assert "export.coco" in actions
     assert "project.archive" in actions
+
+    listed = await client.get(
+        f"/api/v1/projects/{project_id}/audit-events",
+        headers=headers,
+    )
+    assert listed.status_code == 200
+    body = listed.json()
+    assert len(body) >= 3
+    assert body[0]["created_at"] >= body[-1]["created_at"]
+    assert {row["action"] for row in body} >= {
+        "export.annotations",
+        "export.coco",
+        "project.archive",
+    }
+    assert body[0]["actor_email"] == "audit@example.com"
+
+
+@pytest.mark.asyncio
+async def test_audit_list_forbidden_for_non_admin(client: AsyncClient) -> None:
+    admin = await _auth(client, "audit-admin@example.com")
+    project = (
+        await client.post("/api/v1/projects", headers=admin, json={"name": "A2"})
+    ).json()
+    other = await _auth(client, "audit-viewer@example.com")
+    await client.post(
+        f"/api/v1/projects/{project['id']}/members",
+        headers=admin,
+        json={"email": "audit-viewer@example.com", "role": "viewer"},
+    )
+    denied = await client.get(
+        f"/api/v1/projects/{project['id']}/audit-events",
+        headers=other,
+    )
+    assert denied.status_code == 403

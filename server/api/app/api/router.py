@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.api.routes import (
+    audit,
     auth,
     export,
     label_schema,
@@ -23,4 +24,5 @@ api_router.include_router(tasks.router)
 api_router.include_router(prelabel.router)
 api_router.include_router(ml_models.router)
 api_router.include_router(export.router)
+api_router.include_router(audit.router)
 api_router.include_router(ws.router)

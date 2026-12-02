@@ -28,6 +28,7 @@ import {
   mergeLabelsDefinition,
   putLabelSchema,
 } from "../api/labelSchema";
+import { listAuditEvents, type AuditEvent } from "../api/audit";
 import {
   addMember,
   listMembers,
@@ -63,6 +64,8 @@ export function ProjectSettingsPage() {
   const [exporting, setExporting] = useState(false);
   const [exportingCoco, setExportingCoco] = useState(false);
   const [archiving, setArchiving] = useState(false);
+  const [auditEvents, setAuditEvents] = useState<AuditEvent[]>([]);
+  const [auditLoading, setAuditLoading] = useState(false);
 
   const myRole = members.find((m) => m.user_id === me?.id)?.role ?? null;
   const isAdmin = roleIsAdmin(myRole);
@@ -98,6 +101,17 @@ export function ProjectSettingsPage() {
     }
   }
 
+  async function refreshAudit() {
+    setAuditLoading(true);
+    try {
+      setAuditEvents(await listAuditEvents(projectId));
+    } catch (e) {
+      message.error(e instanceof ApiError ? e.message : "Failed to load audit log");
+    } finally {
+      setAuditLoading(false);
+    }
+  }
+
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -117,8 +131,15 @@ export function ProjectSettingsPage() {
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId]);
+
+  useEffect(() => {
+    if (!isAdmin) {
+      setAuditEvents([]);
+      return;
+    }
+    void refreshAudit();
+  }, [projectId, isAdmin]);
 
   async function onAddMember(values: { email: string; role: string }) {
     setAdding(true);
@@ -409,6 +430,48 @@ export function ProjectSettingsPage() {
                     Download COCO JSON
                   </Button>
                 </Space>
+              </Space>
+            ),
+          },
+          {
+            key: "audit",
+            label: "Audit",
+            children: (
+              <Space direction="vertical" style={{ width: "100%" }} size="middle">
+                {!isAdmin ? (
+                  <Alert type="info" showIcon message="Only admins can view the audit log" />
+                ) : (
+                  <>
+                    <Space>
+                      <Typography.Text type="secondary">
+                        Sensitive actions for this project (newest first).
+                      </Typography.Text>
+                      <Button size="small" onClick={() => void refreshAudit()} loading={auditLoading}>
+                        Refresh
+                      </Button>
+                    </Space>
+                    <Table
+                      rowKey="id"
+                      loading={auditLoading}
+                      dataSource={auditEvents}
+                      pagination={{ pageSize: 20 }}
+                      columns={[
+                        {
+                          title: "When",
+                          dataIndex: "created_at",
+                          render: (v: string) => new Date(v).toLocaleString(),
+                        },
+                        { title: "Action", dataIndex: "action" },
+                        {
+                          title: "Actor",
+                          dataIndex: "actor_email",
+                          render: (email: string | null, row: AuditEvent) =>
+                            email || row.actor_id.slice(0, 8),
+                        },
+                      ]}
+                    />
+                  </>
+                )}
               </Space>
             ),
           },
