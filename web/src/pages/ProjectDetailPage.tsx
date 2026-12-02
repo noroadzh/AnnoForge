@@ -11,12 +11,14 @@ import {
   Upload,
   message,
 } from "antd";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ApiError } from "../api/http";
 import { uploadProjectMediaBatch } from "../api/media";
 import { importProjectMediaZip } from "../api/mediaZip";
 import { useProjectRole } from "../features/auth/useProjectRole";
+import { useProjectSocket } from "../realtime/useProjectSocket";
+import type { ProjectEvent } from "../realtime/projectSocket";
 import { usePrelabelStore } from "../stores/prelabelStore";
 import { useProjectStore } from "../stores/projectStore";
 import { useTaskStore } from "../stores/taskStore";
@@ -67,6 +69,21 @@ export function ProjectDetailPage() {
       clearPrelabel();
     };
   }, [id, loadOne, loadForProject, clearCurrent, clearTasks, loadModels, clearPrelabel]);
+
+  const onSocketEvent = useCallback(
+    (event: ProjectEvent) => {
+      if (event.type === "prelabel.done") {
+        message.info(`Prelabel ${String(event.status)}`);
+        void loadForProject(id);
+        return;
+      }
+      if (event.type === "annotation.updated" || event.type === "prelabel.progress") {
+        void loadForProject(id);
+      }
+    },
+    [id, loadForProject],
+  );
+  useProjectSocket(id, onSocketEvent, Boolean(id));
 
   async function onFilterChange(value: string) {
     setStatusFilter(value);

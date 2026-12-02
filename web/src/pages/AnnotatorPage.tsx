@@ -99,6 +99,15 @@ export function AnnotatorPage() {
 
   const onSocketEvent = useCallback(
     (event: ProjectEvent) => {
+      if (event.type === "prelabel.progress") {
+        markFromEvent({
+          id: String(event.job_id),
+          status: String(event.status ?? "running"),
+          progress:
+            typeof event.progress === "number" ? event.progress : undefined,
+        });
+        return;
+      }
       if (event.type === "prelabel.done") {
         markFromEvent({
           id: String(event.job_id),

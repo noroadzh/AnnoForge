@@ -98,6 +98,18 @@ async def _run_job(job_id: UUID) -> None:
                         loaded.status = "prelabeled"
                     job.progress = int(((idx + 1) / total) * 100)
                     await db.commit()
+                    from app.realtime.hub import hub
+
+                    await hub.broadcast(
+                        job.project_id,
+                        {
+                            "type": "prelabel.progress",
+                            "job_id": str(job.id),
+                            "status": "running",
+                            "progress": job.progress,
+                            "task_id": str(task_id),
+                        },
+                    )
 
             job = await db.get(PreLabelJob, job_id)
             assert job is not None
