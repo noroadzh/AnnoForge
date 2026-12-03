@@ -64,3 +64,21 @@ prelabel job 针对 text 或 llm_preference 任务时，系统应使用 task met
 #### 场景：audio 模态不发送为 image_b64
 - **当** modality 为 audio
 - **则** build_infer_input 抛出明确的 ValueError
+
+### 需求：视频预标可按 params.times 抽帧
+当为 video 任务运行 prelabel job 时，系统应接受可选 `params.times`（秒列表）。对每个时刻应提取接近该时刻的帧用于视觉推理。当 `times` 缺省或为空时，应保持 poster/首帧行为。
+
+#### 场景：按给定时刻 seek 抽帧
+- **当** video 任务 prelabel 的 `params.times` 含正数时刻 T
+- **则** infer input 由接近 T 的帧构建（而非仅 t=0）
+
+#### 场景：无 times 时默认 poster
+- **当** video 任务 prelabel 未提供 `params.times`
+- **则** 仍按 poster/首帧提取
+
+### 需求：视频预标候选携带 payload.t
+对 video 任务，由定时帧产生的几何候选应包含 `payload.t`（秒），以便客户端按播放时间过滤。
+
+#### 场景：几何候选 stamp t
+- **当** video 任务在时刻 T 完成视觉预标
+- **则** 持久化几何候选 payload 含与 T 一致的 `t`

@@ -38,6 +38,7 @@ describe("prelabelStore", () => {
       projectId: "p1",
       taskIds: ["t1"],
       model: "yolo-detect",
+      params: {},
     });
     expect(usePrelabelStore.getState().running).toBe(true);
   });
@@ -59,6 +60,27 @@ describe("prelabelStore", () => {
       projectId: "p1",
       taskIds: ["t1", "t2"],
       model: "mock-detect",
+      params: {},
+    });
+  });
+
+  it("start forwards video times params", async () => {
+    usePrelabelStore.getState().setSelectedModel("yolo-detect");
+    vi.mocked(prelabelApi.createPrelabelJob).mockResolvedValue({
+      id: "j3",
+      project_id: "p1",
+      model: "yolo-detect",
+      task_ids: ["t1"],
+      status: "queued",
+      progress: 0,
+      error: null,
+    });
+    await usePrelabelStore.getState().start("p1", "t1", { times: [12.5] });
+    expect(prelabelApi.createPrelabelJob).toHaveBeenCalledWith({
+      projectId: "p1",
+      taskIds: ["t1"],
+      model: "yolo-detect",
+      params: { times: [12.5] },
     });
   });
 

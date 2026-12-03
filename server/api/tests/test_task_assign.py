@@ -57,6 +57,25 @@ async def test_admin_assigns_and_me_lists(client: AsyncClient) -> None:
     assert mine.status_code == 200
     assert any(t["id"] == task["id"] for t in mine.json())
 
+    audit = await client.get(
+        f"/api/v1/projects/{project['id']}/audit-events",
+        headers=admin,
+    )
+    assert audit.status_code == 200
+    assert any(e["action"] == "task.assign" for e in audit.json())
+
+    accepted = await client.patch(
+        f"/api/v1/tasks/{task['id']}",
+        headers=admin,
+        json={"status": "accepted"},
+    )
+    assert accepted.status_code == 200
+    audit2 = await client.get(
+        f"/api/v1/projects/{project['id']}/audit-events",
+        headers=admin,
+    )
+    assert any(e["action"] == "task.status" for e in audit2.json())
+
 
 @pytest.mark.asyncio
 async def test_annotator_cannot_assign(client: AsyncClient) -> None:

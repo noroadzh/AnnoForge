@@ -9,6 +9,7 @@ from sqlalchemy import select
 from app.db.models import Annotation, AnnotationRevision, Task, User
 from app.repositories.task_repo import TaskRepository
 from app.repositories.user_repo import UserRepository
+from app.services.audit_service import AuditService
 from app.services.project_service import ProjectService
 
 
@@ -186,6 +187,27 @@ class TaskService:
 
         if not changed:
             raise AppError("VALIDATION_ERROR", "No updates provided", status_code=422)
+
+        if set_assignee:
+            await AuditService(self.db).record(
+                actor_id=user.id,
+                action="task.assign",
+                project_id=task.project_id,
+                resource_type="task",
+                resource_id=task.id,
+                meta={
+                    "assignee_id": str(task.assignee_id) if task.assignee_id else None,
+                },
+            )
+        if status is not None and status in self.REVIEW_STATUSES:
+            await AuditService(self.db).record(
+                actor_id=user.id,
+                action="task.status",
+                project_id=task.project_id,
+                resource_type="task",
+                resource_id=task.id,
+                meta={"status": status},
+            )
 
         await self.db.commit()
         await self.db.refresh(task)
@@ -381,6 +403,17 @@ class TaskService:
                     "status": raw.get("status") or "draft",
                 }
             )
-        return await self.replace_annotations(
+        result = await self.replace_annotations(
             user, task_id, version=version, items=items
         )
+        restored_task = result[0]
+        await AuditService(self.db).record(
+            actor_id=user.id,
+            action="annotation.restore",
+            project_id=restored_task.project_id,
+            resource_type="task",
+            resource_id=restored_task.id,
+            meta={"revision_id": str(revision_id)},
+        )
+        await self.db.commit()
+        return result

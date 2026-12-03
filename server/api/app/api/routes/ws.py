@@ -55,9 +55,21 @@ async def websocket_endpoint(websocket: WebSocket, token: str | None = None) -> 
                 continue
             if subscribed is not None:
                 await hub.disconnect(subscribed, websocket)
+                await hub.broadcast_presence(subscribed)
             subscribed = project_id
-            await hub.connect(project_id, websocket)
-            await websocket.send_text(json.dumps({"ok": True, "subscribed": str(project_id)}))
+            await hub.connect(
+                project_id,
+                websocket,
+                {
+                    "user_id": str(user.id),
+                    "email": user.email,
+                },
+            )
+            await websocket.send_text(
+                json.dumps({"ok": True, "subscribed": str(project_id)})
+            )
+            await hub.broadcast_presence(project_id)
     except WebSocketDisconnect:
         if subscribed is not None:
             await hub.disconnect(subscribed, websocket)
+            await hub.broadcast_presence(subscribed)

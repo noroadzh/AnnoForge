@@ -51,3 +51,14 @@
 #### 场景：获取锁发出 task.lock
 - **当** annotator 获取任务锁
 - **则** 订阅者收到该 task_id 的 type 为 task.lock 的事件
+
+### 需求：项目通道广播 presence.update
+客户端订阅或离开项目 WebSocket 房间时，系统应广播 `presence.update`，列出该项目当前已连接用户（按 user id 去重），并在可用时包含 user id 与 email。
+
+#### 场景：订阅更新 presence
+- **当** 已认证用户成功订阅项目通道
+- **则** 订阅者收到含该用户的 `presence.update`
+
+#### 场景：断开更新 presence
+- **当** 已订阅客户端断开
+- **则** 若该用户无其它连接，订阅者收到不含该用户的 `presence.update`

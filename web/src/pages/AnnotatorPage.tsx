@@ -61,6 +61,11 @@ import {
   normalizeSpan,
 } from "../features/annotation/videoSpan";
 import { useProjectRole } from "../features/auth/useProjectRole";
+import {
+  formatPresenceLabel,
+  presenceUsersFromEvent,
+  type PresenceUser,
+} from "../realtime/presence";
 import { useProjectSocket } from "../realtime/useProjectSocket";
 import type { ProjectEvent } from "../realtime/projectSocket";
 import { useAnnotationStore } from "../stores/annotationStore";
@@ -90,6 +95,7 @@ export function AnnotatorPage() {
   const [compareMode, setCompareMode] = useState(false);
   const [compareVersion, setCompareVersion] = useState<number | null>(null);
   const [compareBucket, setCompareBucket] = useState<DiffBucket | null>(null);
+  const [onlineUsers, setOnlineUsers] = useState<PresenceUser[]>([]);
   const readOnly =
     (!roleLoading && !canAnnotate) || Boolean(lockBlocked) || compareMode;
 
@@ -163,6 +169,11 @@ export function AnnotatorPage() {
         if (String(event.task_id) === taskId) {
           void load(taskId);
         }
+        return;
+      }
+      const presence = presenceUsersFromEvent(event);
+      if (presence) {
+        setOnlineUsers(presence);
         return;
       }
       if (event.type === "task.lock" && String(event.task_id) === taskId) {
@@ -513,7 +524,11 @@ export function AnnotatorPage() {
 
   async function onRunPrelabel() {
     pollAbortRef.current?.abort();
-    const started = await startPrelabel(projectId, taskId);
+    const params =
+      task?.modality === "video"
+        ? { times: [Number(currentTime) || 0] }
+        : undefined;
+    const started = await startPrelabel(projectId, taskId, params);
     if (!started) {
       message.error(usePrelabelStore.getState().error ?? "Prelabel failed to start");
       return;
@@ -740,6 +755,9 @@ export function AnnotatorPage() {
         </Space>
       </Space>
 
+      <Typography.Text type="secondary">
+        {formatPresenceLabel(onlineUsers)}
+      </Typography.Text>
       {lockBlocked ? (
         <Alert
           type="warning"

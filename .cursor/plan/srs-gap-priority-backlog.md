@@ -1,7 +1,7 @@
 # SRS 缺口优先级 backlog
 
 > 对照：`docs/02-需求与设计/需求规格说明.md`  
-> 更新：2026-12-03（基线文档收尾：README / SRS / ADR / 概要设计 §13）
+> 更新：2026-12-03（PARTIAL 收口序 1–3 已落地）
 
 ## 跳过 / 延后
 
@@ -16,17 +16,14 @@
 
 | Wave | 状态 | 内容 |
 |------|------|------|
-| 1 派工+质检 | **DONE** | assignee、`/my-tasks`、`/review` |
-| 2 账号 | **DONE** | `/account` 改资料/改密 |
-| 3 看板 | **DONE** | `/dashboard` + `/stats` |
-| 文档基线收尾 | **DONE** | README 对齐；SRS §9 / 概要 §13 关闭 |
+| 1–3 + 文档基线 | **DONE** | 派工/账号/看板 + SRS 开放项关闭 |
 
-## 仍可选
+## 推荐收口序（用户：一律按推荐、勿再选）
 
-SSO、邮件通知、全页 E2E 耗时、真 LLM / 多帧预标、全局管理后台、运维手册与字段级 OpenAPI 归档。
+1. ~~视频当前帧预标~~ **DONE** → `archive/2026-12-03-video-prelabel-current-frame`
+2. ~~WS 在线/占用提示~~ **DONE** → `archive/2026-12-03-ws-project-presence`
+3. ~~审计面加宽~~ **DONE** → `archive/2026-12-03-audit-sensitive-ops-widen`
 
-## 本轮完成
+## 仍可选（未动）
 
-| 项 | 状态 |
-|----|------|
-| 修订可视化 diff（叠画） | **DONE**（已归档 `openspec/changes/archive/2026-12-03-annotation-revision-visual-diff/`） |
+均匀采样多帧预标、SSO、邮件、真 LLM、全局管理后台、M4 运维手册/告警、全页 E2E、OpenAPI 归档。

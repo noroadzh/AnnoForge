@@ -3,7 +3,12 @@ from unittest.mock import patch
 
 import pytest
 
-from app.services.prelabel_infer_input import build_infer_input, extract_poster_frame
+from app.services.prelabel_infer_input import (
+    build_infer_input,
+    extract_frame_at,
+    extract_poster_frame,
+    stamp_payload_t,
+)
 
 
 def test_text_modality_uses_meta_without_media() -> None:
@@ -91,3 +96,40 @@ def test_extract_poster_errors_without_ffmpeg() -> None:
     with patch("app.services.prelabel_infer_input.shutil.which", return_value=None):
         with pytest.raises(ValueError, match="ffmpeg"):
             extract_poster_frame(b"not-an-image")
+
+
+def test_extract_frame_at_passes_seek_to_ffmpeg() -> None:
+    fake = b"not-an-image-container"
+    with patch("app.services.prelabel_infer_input.shutil.which", return_value="/bin/ffmpeg"):
+        with patch("app.services.prelabel_infer_input.subprocess.run") as run:
+            run.return_value.returncode = 0
+            run.return_value.stdout = b"\xff\xd8\xff\x00seek"
+            run.return_value.stderr = b""
+            out = extract_frame_at(fake, 1.5)
+    assert out.startswith(b"\xff\xd8\xff")
+    cmd = run.call_args.args[0]
+    assert "-ss" in cmd
+    assert "1.5" in cmd
+
+
+def test_build_infer_input_video_uses_frame_time() -> None:
+    fake = b"not-an-image-container"
+    with patch(
+        "app.services.prelabel_infer_input.extract_frame_at",
+        return_value=b"\xff\xd8\xff\x00",
+    ) as extract:
+        inp = build_infer_input(
+            task_id="t1",
+            modality="video",
+            media_key="clip.mp4",
+            meta={},
+            media_bytes=fake,
+            frame_time=2.25,
+        )
+    extract.assert_called_once_with(fake, 2.25)
+    assert inp["extra"]["source_modality"] == "video"
+    assert inp["extra"]["frame_time"] == 2.25
+
+
+def test_stamp_payload_t_sets_seconds() -> None:
+    assert stamp_payload_t({"x": 1}, 3.5) == {"x": 1, "t": 3.5}

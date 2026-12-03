@@ -33,3 +33,10 @@ Web 应用应对 `prelabel.done` 与 `annotation.updated` 事件显示非阻塞�
 #### 场景: 锁释放后清除阻塞并重试
 - **当** 打开的任务收到 locked_by 为 null 的 task.lock
 - **则** 客户端再次尝试 acquire 锁
+
+### 需求: UI 展示项目在线 presence
+已订阅项目 WebSocket 的项目相关页面应展示来自 `presence.update` 的当前在线用户 email。
+
+#### 场景: 标注器展示在线列表
+- **当** 标注器收到当前项目的 `presence.update`
+- **则** UI 展示所列用户 email（或空在线提示）

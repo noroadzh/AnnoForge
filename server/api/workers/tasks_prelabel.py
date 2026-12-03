@@ -8,7 +8,11 @@ from app.db.models import Annotation, PreLabelJob, Task
 from app.db.session import get_session_factory, reset_engine
 from app.repositories.task_repo import TaskRepository
 from app.services.media_service import MediaService
-from app.services.prelabel_infer_input import build_infer_input
+from app.services.prelabel_infer_input import (
+    build_infer_input,
+    parse_prelabel_times,
+    stamp_payload_t,
+)
 from workers.celery_app import celery_app
 
 
@@ -53,46 +57,73 @@ async def _run_job(job_id: UUID) -> None:
                                 f"{len(data)} > {settings.prelabel_max_image_bytes}"
                             )
                         media_bytes = data
-                    try:
-                        infer_input = build_infer_input(
-                            task_id=str(task.id),
-                            modality=task.modality,
-                            media_key=task.media_key or "",
-                            meta=task.meta_json if isinstance(task.meta_json, dict) else {},
-                            media_bytes=media_bytes,
-                        )
-                    except ValueError as exc:
-                        raise RuntimeError(str(exc)) from exc
-
-                    resp = await client.post(
-                        "/v1/infer",
-                        json={
-                            "model": job.model,
-                            "inputs": [infer_input],
-                            "params": job.params_json or {},
-                        },
+                    job_params = job.params_json if isinstance(job.params_json, dict) else {}
+                    times = (
+                        parse_prelabel_times(job_params)
+                        if task.modality == "video"
+                        else None
                     )
-                    resp.raise_for_status()
-                    payload = resp.json()
-                    anns = payload.get("annotations") or []
+                    frame_times: list[float | None]
+                    if times:
+                        frame_times = list(times)
+                    else:
+                        frame_times = [None]
 
                     loaded = await TaskRepository(db).get_with_annotations(task_id)
                     assert loaded is not None
                     # Keep existing human annotations; append model candidates
                     keep = [a for a in loaded.annotations if a.source != "model"]
                     new_rows = list(keep)
-                    for item in anns:
-                        new_rows.append(
-                            Annotation(
-                                task_id=loaded.id,
-                                label_id=item.get("label_id") or "",
-                                ann_type=item["ann_type"],
-                                payload_json=item.get("payload") or {},
-                                source=item.get("source") or "model",
-                                model_name=item.get("model_name") or job.model,
-                                status=item.get("status") or "candidate",
+
+                    for frame_time in frame_times:
+                        try:
+                            infer_input = build_infer_input(
+                                task_id=str(task.id),
+                                modality=task.modality,
+                                media_key=task.media_key or "",
+                                meta=task.meta_json
+                                if isinstance(task.meta_json, dict)
+                                else {},
+                                media_bytes=media_bytes,
+                                frame_time=frame_time,
                             )
+                        except ValueError as exc:
+                            raise RuntimeError(str(exc)) from exc
+
+                        resp = await client.post(
+                            "/v1/infer",
+                            json={
+                                "model": job.model,
+                                "inputs": [infer_input],
+                                "params": job_params,
+                            },
                         )
+                        resp.raise_for_status()
+                        payload = resp.json()
+                        anns = payload.get("annotations") or []
+                        for item in anns:
+                            raw_payload = item.get("payload") or {}
+                            if not isinstance(raw_payload, dict):
+                                raw_payload = {}
+                            if task.modality == "video" and frame_time is not None:
+                                geom = item.get("ann_type") in {
+                                    "bbox",
+                                    "polygon",
+                                    "segmentation",
+                                }
+                                if geom:
+                                    raw_payload = stamp_payload_t(raw_payload, frame_time)
+                            new_rows.append(
+                                Annotation(
+                                    task_id=loaded.id,
+                                    label_id=item.get("label_id") or "",
+                                    ann_type=item["ann_type"],
+                                    payload_json=raw_payload,
+                                    source=item.get("source") or "model",
+                                    model_name=item.get("model_name") or job.model,
+                                    status=item.get("status") or "candidate",
+                                )
+                            )
                     await TaskRepository(db).replace_annotations(loaded, new_rows)
                     if loaded.status in {"ready", "in_progress", "prelabeled"}:
                         loaded.status = "prelabeled"

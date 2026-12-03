@@ -26,6 +26,15 @@ def extract_poster_frame(media_bytes: bytes) -> bytes:
     Passes through JPEG/PNG/WebP/GIF. Otherwise requires ``ffmpeg`` on PATH
     to grab the first video frame as MJPEG.
     """
+    return extract_frame_at(media_bytes, 0.0)
+
+
+def extract_frame_at(media_bytes: bytes, t: float) -> bytes:
+    """Extract a still frame near time ``t`` (seconds).
+
+    Still-image containers pass through. ``t <= 0`` seeks from the start
+    (first frame). Requires ``ffmpeg`` for non-image containers.
+    """
     if _looks_like_still_image(media_bytes):
         return media_bytes
     ffmpeg = shutil.which("ffmpeg")
@@ -33,23 +42,27 @@ def extract_poster_frame(media_bytes: bytes) -> bytes:
         raise ValueError(
             "video prelabel needs a still image or ffmpeg on PATH to extract a frame"
         )
+    seek = max(float(t), 0.0)
+    cmd = [
+        ffmpeg,
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-ss",
+        f"{seek}",
+        "-i",
+        "pipe:0",
+        "-frames:v",
+        "1",
+        "-f",
+        "image2pipe",
+        "-vcodec",
+        "mjpeg",
+        "pipe:1",
+    ]
     try:
         proc = subprocess.run(
-            [
-                ffmpeg,
-                "-hide_banner",
-                "-loglevel",
-                "error",
-                "-i",
-                "pipe:0",
-                "-frames:v",
-                "1",
-                "-f",
-                "image2pipe",
-                "-vcodec",
-                "mjpeg",
-                "pipe:1",
-            ],
+            cmd,
             input=media_bytes,
             capture_output=True,
             check=False,
@@ -63,6 +76,13 @@ def extract_poster_frame(media_bytes: bytes) -> bytes:
     return proc.stdout
 
 
+def stamp_payload_t(payload: dict[str, Any] | None, t: float) -> dict[str, Any]:
+    """Copy payload and set video time ``t`` (seconds)."""
+    out = dict(payload or {})
+    out["t"] = float(t)
+    return out
+
+
 def build_infer_input(
     *,
     task_id: str,
@@ -70,6 +90,7 @@ def build_infer_input(
     media_key: str,
     meta: dict[str, Any] | None,
     media_bytes: bytes | None,
+    frame_time: float | None = None,
 ) -> dict[str, Any]:
     """Build one ML /v1/infer input object for a task."""
     media_uri = media_key or task_id
@@ -96,14 +117,18 @@ def build_infer_input(
         raise ValueError(f"media required for modality {modality}")
 
     if modality == "video":
-        frame = extract_poster_frame(media_bytes)
+        t = 0.0 if frame_time is None else float(frame_time)
+        frame = extract_frame_at(media_bytes, t)
+        extra_v: dict[str, Any] = {
+            "image_b64": base64.b64encode(frame).decode("ascii"),
+            "source_modality": "video",
+        }
+        if frame_time is not None:
+            extra_v["frame_time"] = float(frame_time)
         return {
             "media_uri": media_uri,
             "modality": "image",
-            "extra": {
-                "image_b64": base64.b64encode(frame).decode("ascii"),
-                "source_modality": "video",
-            },
+            "extra": extra_v,
         }
 
     return {
@@ -111,3 +136,19 @@ def build_infer_input(
         "modality": modality,
         "extra": {"image_b64": base64.b64encode(media_bytes).decode("ascii")},
     }
+
+
+def parse_prelabel_times(params: dict[str, Any] | None) -> list[float] | None:
+    """Return ``params.times`` as floats, or None if absent/empty."""
+    if not params:
+        return None
+    raw = params.get("times")
+    if not isinstance(raw, list) or not raw:
+        return None
+    out: list[float] = []
+    for item in raw:
+        try:
+            out.append(float(item))
+        except (TypeError, ValueError):
+            continue
+    return out or None

@@ -68,3 +68,14 @@ Web 应用应允许 annotator 或 admin 在项目详情页选择一个或多个�
 #### 场景: 从项目详情批量 prelabel
 - **当** 用户选择多个任务并使用所选模型运行 prelabel
 - **则** 使用那些 task_ids 调用 API 并创建 job
+
+### 需求: 视频标注器将当前播放时刻传入 prelabel
+在视频标注页，用户为当前任务启动 prelabel 时，客户端应在请求中包含 `params.times`，值为当前播放器时间（秒）。
+
+#### 场景: 在 scrub 位置运行 prelabel
+- **当** 用户在播放器位于时刻 T 时对视频任务运行 prelabel
+- **则** 创建 prelabel 请求的 `params.times` 包含 T
+
+#### 场景: 图像 prelabel 不变
+- **当** 用户对图像任务运行 prelabel
+- **则** 客户端无需发送视频 `times`

@@ -38,3 +38,21 @@
 #### 场景：删除创建审计事件
 - **当** 管理员删除某项目
 - **则** 为该 actor 存储 action 为 project.delete 的审计事件
+
+### 需求：系统记录任务派工与质检状态审计
+管理员成功派工，或将任务状态设为 accepted/rejected 时，系统应追加审计事件（`task.assign` 或 `task.status`），含 actor、project 与 task 身份 metadata。
+
+#### 场景：派工创建审计
+- **当** 管理员为任务指定项目成员
+- **则** 存储 action 为 `task.assign` 的审计事件
+
+#### 场景：通过质检创建审计
+- **当** 管理员将任务状态设为 `accepted`
+- **则** 存储 action 为 `task.status` 的审计事件且含新状态
+
+### 需求：系统记录标注恢复审计
+标注员成功恢复某一 annotation revision 时，系统应追加 action 为 `annotation.restore` 的审计事件。
+
+#### 场景：恢复创建审计
+- **当** 成员将 revision 恢复到任务上
+- **则** 为该 project 存储 action 为 `annotation.restore` 的审计事件

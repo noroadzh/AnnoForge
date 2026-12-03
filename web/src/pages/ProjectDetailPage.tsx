@@ -19,6 +19,11 @@ import { listMembers } from "../api/members";
 import { uploadProjectMediaBatch } from "../api/media";
 import { importProjectMediaZip } from "../api/mediaZip";
 import { useProjectRole } from "../features/auth/useProjectRole";
+import {
+  formatPresenceLabel,
+  presenceUsersFromEvent,
+  type PresenceUser,
+} from "../realtime/presence";
 import { useProjectSocket } from "../realtime/useProjectSocket";
 import type { ProjectEvent } from "../realtime/projectSocket";
 import { usePrelabelStore } from "../stores/prelabelStore";
@@ -48,6 +53,7 @@ export function ProjectDetailPage() {
   const loadForProject = useTaskStore((s) => s.loadForProject);
   const setStatusFilter = useTaskStore((s) => s.setStatusFilter);
   const createTask = useTaskStore((s) => s.create);
+  const [onlineUsers, setOnlineUsers] = useState<PresenceUser[]>([]);
   const updateStatus = useTaskStore((s) => s.updateStatus);
   const updateAssignee = useTaskStore((s) => s.updateAssignee);
   const clearTasks = useTaskStore((s) => s.clear);
@@ -114,6 +120,11 @@ export function ProjectDetailPage() {
 
   const onSocketEvent = useCallback(
     (event: ProjectEvent) => {
+      const presence = presenceUsersFromEvent(event);
+      if (presence) {
+        setOnlineUsers(presence);
+        return;
+      }
       if (event.type === "prelabel.done") {
         message.info(`Prelabel ${String(event.status)}`);
         void loadForProject(id);
@@ -316,6 +327,9 @@ export function ProjectDetailPage() {
               {current.description || "No description"}
             </Typography.Paragraph>
           ) : null}
+          <Typography.Text type="secondary">
+            {formatPresenceLabel(onlineUsers)}
+          </Typography.Text>
         </div>
         <Space wrap>
           <Link to={`/projects/${id}/dashboard`}>

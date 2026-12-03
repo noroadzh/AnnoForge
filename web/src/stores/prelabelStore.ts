@@ -20,6 +20,7 @@ type PrelabelState = {
   start: (
     projectId: string,
     taskIdOrIds: string | string[],
+    params?: Record<string, unknown>,
   ) => Promise<PreLabelJob | null>;
   retry: () => Promise<PreLabelJob | null>;
   pollUntilDone: (
@@ -53,7 +54,7 @@ export const usePrelabelStore = create<PrelabelState>((set, get) => ({
     set({ selectedModel: name });
   },
 
-  async start(projectId, taskIdOrIds) {
+  async start(projectId, taskIdOrIds, params) {
     const taskIds = Array.isArray(taskIdOrIds) ? taskIdOrIds : [taskIdOrIds];
     if (!taskIds.length) {
       set({ running: false, error: "No tasks selected" });
@@ -65,6 +66,7 @@ export const usePrelabelStore = create<PrelabelState>((set, get) => ({
         projectId,
         taskIds,
         model: get().selectedModel,
+        params: params ?? {},
       });
       set({ job, running: !isTerminalJobStatus(job.status) });
       if (job.status === "failed") {
