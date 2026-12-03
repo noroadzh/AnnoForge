@@ -28,7 +28,13 @@ Python 后端全部在 `server/`，前端全部在 `web/`。文档索引见 [`do
 
 ## 开发状态
 
-已落地：文档；`server/api` 后端 handoff；`web/` 登录/项目导航、bbox 标注、预标注触发/接受与 WS 提示。真实 YOLO/SAM / 读媒体 API 尚未实现。
+**基线可用（产品化 Wave 1–3 已闭环）：**
+
+- `server/api`：JWT 认证、项目/任务/标注、媒体上传与 `GET …/tasks/{id}/media`、预标注作业、导出（COCO / YOLO / VOC / preferences）、assignee / 质检、账号自助、项目 `/stats`、`/metrics`、任务 soft lock、标注修订与恢复  
+- `server/ml`：`mock-detect` / `yolo-detect` / `sam-segment` / `llm-preference`；YOLO/SAM 默认 **stub**，配置 `*_WEIGHTS` 后可 **real**；LLM 适配器当前始终 stub  
+- `web/`：登录注册、项目导航、图像 bbox/多边形、视频/文本/音频/LLM 偏好标注、预标注与 WS、我的任务 / 质检 / 账号 / 进度看板  
+
+**延后（见 ADR / backlog）：** 企业 SSO、OT 共编、像素掩膜、真 LLM 推理、运维手册与字段级 OpenAPI 归档等。
 
 ### Docker Compose（推荐联调）
 
