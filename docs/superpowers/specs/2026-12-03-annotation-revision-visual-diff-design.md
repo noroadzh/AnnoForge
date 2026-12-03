@@ -54,7 +54,7 @@
 
 1. 主键：标注 `id`（UUID 字符串）
 2. 几何类型：`bbox`、`polygon`、`segmentation`（segmentation 按 polygon `points`）
-3. 几何相等：数值容差（如 `1e-3` 相对坐标或绝对像素，实现时定一处常量）
+3. 几何相等：绝对像素容差常量 `GEOM_EPS = 1e-3`（bbox 各字段与 polygon 各点坐标）
 4. 非几何：`id` 存在性 + `ann_type` / `label_id` / payload 规范化 JSON 比较 → 清单行
 
 ## 错误与边界
