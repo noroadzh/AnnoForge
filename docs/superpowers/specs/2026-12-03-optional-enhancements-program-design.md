@@ -1,7 +1,8 @@
 # 设计：可选增强程序（O1–O8）+ O1 Alertmanager
 
 - 日期：2026-12-03
-- 状态：用户确认 §1–§3（SRS 同步后「可选都做」）
+- 状态：O1–O8 **已验证、归档、提交**
+- 完成说明：[2026-12-03-optional-enhancements-completion-notes.md](./2026-12-03-optional-enhancements-completion-notes.md)
 - 对照：[`srs-gap-priority-backlog.md`](../../../.cursor/plan/srs-gap-priority-backlog.md)
 
 ## 1. 总程序

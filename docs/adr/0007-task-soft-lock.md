@@ -1,6 +1,6 @@
 # 任务协作采用 soft lock
 
-- 状态：Accepted
+- 状态：Accepted（终结决议见 [0012](./0012-soft-lock-no-ot.md)）
 - 日期：2026-12-03
 
 ## 背景

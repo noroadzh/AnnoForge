@@ -1,7 +1,7 @@
 import { Alert, Button, Card, Form, Input, Typography } from "antd";
 import { useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
-import { ApiError } from "../api/http";
+import { ApiError, setToken } from "../api/http";
 import { useAuthStore } from "../stores/authStore";
 
 type LoginForm = { email: string; password: string };
@@ -17,6 +17,13 @@ export function LoginPage() {
 
   if (ready && token) {
     return <Navigate to="/projects" replace />;
+  }
+
+  // OIDC callback may land with ?oidc_token=
+  const oidcToken = params.get("oidc_token");
+  if (oidcToken && ready && !token) {
+    setToken(oidcToken);
+    void useAuthStore.getState().restore().then(() => navigate("/projects"));
   }
 
   async function onFinish(values: LoginForm) {
@@ -48,6 +55,13 @@ export function LoginPage() {
             Sign in
           </Button>
         </Form>
+        <Button
+          block
+          style={{ marginTop: 8 }}
+          href="/api/v1/auth/oidc/login"
+        >
+          Login with SSO (OIDC)
+        </Button>
         <Typography.Paragraph style={{ marginTop: 16, marginBottom: 0 }}>
           No account? <Link to="/register">Register</Link>
         </Typography.Paragraph>

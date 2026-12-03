@@ -55,6 +55,7 @@ import {
   paintVideoFrameToCanvas,
   stampGeometryTime,
 } from "../features/annotation/videoTime";
+import { canvasToPngB64, makeMaskAnnotation } from "../features/annotation/maskBrush";
 import { VideoTimeline } from "../features/annotation/VideoTimeline";
 import {
   formatSpanLabel,
@@ -1035,9 +1036,47 @@ export function AnnotatorPage() {
             <Button onClick={() => controllerRef.current?.fitToView()}>Fit</Button>
             <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
               Polygon/Segment: click vertices, double-click or Enter to close, Esc to
-              cancel. Segment saves as polygon-approx regions (not pixel masks). Wheel
+              cancel. Segment remains polygon-approx; upload PNG for pixel `mask`. Wheel
               zooms; Pan tool drags the view.
             </Typography.Paragraph>
+            {!readOnly && !isVideoTask && !isTextTask && !isAudioTask && !isPrefTask ? (
+              <Space direction="vertical" size="small">
+                <Typography.Text strong>Pixel mask (PNG)</Typography.Text>
+                <input
+                  type="file"
+                  accept="image/png"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                      const dataUrl = String(reader.result || "");
+                      const img = new Image();
+                      img.onload = () => {
+                        const c = document.createElement("canvas");
+                        c.width = img.naturalWidth || img.width;
+                        c.height = img.naturalHeight || img.height;
+                        const ctx = c.getContext("2d");
+                        if (!ctx) return;
+                        ctx.drawImage(img, 0, 0);
+                        setLocalItems([
+                          ...items,
+                          makeMaskAnnotation(labelId, {
+                            width: c.width,
+                            height: c.height,
+                            png_b64: canvasToPngB64(c),
+                          }),
+                        ]);
+                        message.success("Mask annotation added");
+                      };
+                      img.src = dataUrl;
+                    };
+                    reader.readAsDataURL(file);
+                  }}
+                />
+              </Space>
+            ) : null}
             {!readOnly ? (
               <>
                 <Typography.Text strong>Current label_id</Typography.Text>

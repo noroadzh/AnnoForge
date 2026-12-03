@@ -35,6 +35,9 @@ export function AppLayout() {
           <Button type="link" style={{ color: "#fff" }} onClick={() => navigate("/account")}>
             Account
           </Button>
+          <Button type="link" style={{ color: "#fff" }} onClick={() => navigate("/admin")}>
+            Admin
+          </Button>
         </Space>
         <Space>
           <Typography.Text

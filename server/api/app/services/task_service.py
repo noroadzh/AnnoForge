@@ -143,6 +143,33 @@ class TaskService:
 
     REVIEW_STATUSES = frozenset({"accepted", "rejected"})
 
+    async def _notify_task_change(
+        self,
+        task: Task,
+        *,
+        assigned: bool,
+        review_status: str | None,
+    ) -> None:
+        from app.services.email_service import EmailService
+
+        mail = EmailService()
+        if assigned and task.assignee_id is not None:
+            assignee = await self.users.get_by_id(task.assignee_id)
+            if assignee and assignee.email:
+                mail.send(
+                    to=assignee.email,
+                    subject=f"[AnnoForge] Task assigned ({task.id})",
+                    body=f"You were assigned task {task.id} in project {task.project_id}.",
+                )
+        if review_status and task.assignee_id is not None:
+            assignee = await self.users.get_by_id(task.assignee_id)
+            if assignee and assignee.email:
+                mail.send(
+                    to=assignee.email,
+                    subject=f"[AnnoForge] Task {review_status} ({task.id})",
+                    body=f"Task {task.id} was marked {review_status}.",
+                )
+
     async def update_status(self, user: User, task_id: UUID, *, status: str) -> Task:
         return await self.update(
             user, task_id, status=status, assignee_id=None, set_assignee=False
@@ -211,6 +238,11 @@ class TaskService:
 
         await self.db.commit()
         await self.db.refresh(task)
+        await self._notify_task_change(
+            task,
+            assigned=set_assignee,
+            review_status=status if status in self.REVIEW_STATUSES else None,
+        )
         from app.realtime.bus import emit_project_event
 
         await emit_project_event(

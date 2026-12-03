@@ -1,6 +1,6 @@
 # LLM 偏好：stub 适配器 + JSON 导出
 
-- 状态：Accepted
+- 状态：Accepted（real 模式见 [0010](./0010-llm-preference-real.md)）
 - 日期：2026-12-03
 
 ## 背景

@@ -1,6 +1,6 @@
 # 本地账号 + JWT 认证
 
-- 状态：Accepted
+- 状态：Accepted（可选 OIDC 见 [0011](./0011-oidc-sso-optional.md)）
 - 日期：2026-12-03
 
 ## 背景

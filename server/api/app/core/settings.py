@@ -33,7 +33,27 @@ class Settings(BaseSettings):
     ml_base_url: str = "http://127.0.0.1:8001"
     prelabel_max_image_bytes: int = 16 * 1024 * 1024
 
+    # Email (O3): sink=console|smtp
+    email_sink: str = "console"
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_from: str = "noreply@annoforge.local"
+    smtp_use_tls: bool = True
 
+    # Platform admins (O4): comma-separated emails
+    platform_admin_emails: str = ""
+
+    # OIDC SSO (O7); empty disables
+    oidc_issuer: str = ""
+    oidc_client_id: str = ""
+    oidc_client_secret: str = ""
+    oidc_redirect_uri: str = "http://127.0.0.1:8000/api/v1/auth/oidc/callback"
+    web_public_origin: str = "http://127.0.0.1:5173"
+
+    def platform_admin_email_set(self) -> set[str]:
+        return {e.strip().lower() for e in self.platform_admin_emails.split(",") if e.strip()}
 
 
 @lru_cache
