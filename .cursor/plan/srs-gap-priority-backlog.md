@@ -1,44 +1,30 @@
 # SRS 缺口优先级 backlog
 
 > 对照：`docs/02-需求与设计/需求规格说明.md`  
-> 更新：2026-12-03（M4：OpenAPI 归档 + 告警起步 + 运维手册）
+> 更新：2026-12-03（SRS 同步；可选增强程序立项）
 
-## 跳过 / 延后（ADR，非本基线必做）
-
-| ID | 说明 | ADR |
-|----|------|-----|
-| F-COL-02 OT | soft lock only | [0007](../../docs/adr/0007-task-soft-lock.md) |
-| F-IMG-02 像素掩膜 | 多边形近似 | [0005](../../docs/adr/0005-segmentation-polygon-approx.md) |
-| F-ML-04 真 LLM | stub | [0008](../../docs/adr/0008-llm-preference-stub-export.md) |
-| SSO | 本地 JWT | [0006](../../docs/adr/0006-jwt-local-auth.md) |
-
-## SRS §4 功能需求状态
+## 基线 / 工作室（已交付）
 
 | 区块 | 状态 |
 |------|------|
-| F-AUTH / F-PRJ / F-IMG / F-ML / F-COL-01 / F-UX | **基线 DONE** |
-| F-VID / F-TXT / F-AUD / F-LLM UI | **MVP DONE** |
-| F-COL-02 | soft lock DONE；OT 延后 |
+| F-AUTH / F-PRJ / F-IMG / F-ML / F-COL-01 / F-UX | 基线 DONE |
+| F-VID / F-TXT / F-AUD / F-LLM UI | MVP + 工作室加深 DONE |
+| F-COL-02 | soft lock + 列表徽标 + admin 强解 DONE；**OT 仍属可选程序** |
+| M0–M4 | DONE（含 OpenAPI、起步告警、运维手册） |
 
-## M4 / 文档观测
+## 可选增强程序（用户：都做）
 
-| 项 | 状态 |
-|----|------|
-| Compose / K8s / metrics / obs | DONE |
-| OpenAPI 字段级归档 | DONE（`docs/02-需求与设计/openapi/`） |
-| Prometheus 起步告警 | DONE（`deploy/observability/alerts.yml`） |
-| 运维手册起步 | DONE（`docs/04-运维与运营/运维手册.md`） |
+按推荐序分独立 OpenSpec×plan；**涉及 ADR 的切片先 supersede ADR 再实现**。
 
-## 工作室加深（2026-12-03）
+| # | 切片 | 说明 | ADR |
+|---|------|------|-----|
+| O1 | Alertmanager | Prometheus 告警路由到本地 AM | **DONE**（`2026-12-03-obs-alertmanager`） |
+| O2 | 全页 E2E smoke | Playwright：登录→项目→打开标注 | 下一刀 |
+| O3 | 邮件通知 | 任务指派 / 质检结果（SMTP 可配置；dev 可控制台 sink） | — |
+| O4 | 全局管理后台 | 用户/项目只读列表 + 禁用用户（admin） | — |
+| O5 | 真 LLM | `llm-preference` real 路径（API key / 模型配置） | 修订 [0008](../../docs/adr/0008-llm-preference-stub-export.md) |
+| O6 | 像素掩膜 | 画布 brush/mask 导出（或明确仍多边形） | 修订 [0005](../../docs/adr/0005-segmentation-polygon-approx.md) |
+| O7 | SSO | OIDC 登录旁路（保留本地 JWT） | 修订 [0006](../../docs/adr/0006-jwt-local-auth.md) |
+| O8 | OT/CRDT | 同任务共编（或再确认不做） | 修订 [0007](../../docs/adr/0007-task-soft-lock.md) |
 
-| 切片 | 状态 |
-|------|------|
-| 1 文本划词 | DONE |
-| 2 音频波形拖选 | DONE |
-| 3 视频时间轴 | DONE |
-| 4 列表锁 + admin 强解 | DONE（本变更） |
-
-## 仍可选（非硬缺口）
-
-邮件通知、全局管理后台、真 LLM、SSO、OT、像素掩膜、Alertmanager、全页 E2E。
-
+设计总览：[`docs/superpowers/specs/2026-12-03-optional-enhancements-program-design.md`](../../docs/superpowers/specs/2026-12-03-optional-enhancements-program-design.md)。

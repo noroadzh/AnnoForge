@@ -15,6 +15,18 @@ services:
       - "9090:9090"
     depends_on:
       - api
+      - alertmanager
+
+  alertmanager:
+    profiles: ["obs"]
+    image: prom/alertmanager:v0.27.0
+    volumes:
+      - ./deploy/observability/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+    ports:
+      - "9093:9093"
 
   grafana:
     profiles: ["obs"]

@@ -1,0 +1,14 @@
+# Local starter Alertmanager. Notifications are a no-op receiver;
+# inspect firing alerts in the AM UI (http://localhost:9093). Real SMTP = O3.
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: default
+  group_by: [alertname]
+  group_wait: 10s
+  group_interval: 30s
+  repeat_interval: 4h
+
+receivers:
+  - name: default

@@ -23,3 +23,21 @@ def test_obs_compose_mounts_alerts() -> None:
     root = Path(__file__).resolve().parents[4]
     compose = (root / "docker-compose.obs.yml").read_text()
     assert "alerts.yml" in compose
+
+
+def test_prometheus_sends_alerts_to_alertmanager() -> None:
+    cfg = (OBS / "prometheus.yml").read_text()
+    assert "alerting:" in cfg
+    assert "alertmanagers:" in cfg
+    assert "alertmanager:9093" in cfg
+
+
+def test_obs_compose_defines_alertmanager() -> None:
+    root = Path(__file__).resolve().parents[4]
+    compose = (root / "docker-compose.obs.yml").read_text()
+    assert "alertmanager:" in compose
+    assert "9093:9093" in compose
+    assert "alertmanager.yml" in compose
+    am = (OBS / "alertmanager.yml").read_text()
+    assert "receivers:" in am
+    assert "route:" in am

@@ -40,9 +40,9 @@ NFR 对照（诚实收口）：
 | NFR-06 | 满足（阶段） | Job GET；`/metrics`；可选 Prometheus+Grafana（见下方） |
 | NFR-07 | 满足 | MinIO S3 API |
 
-## 可观测起步（Prometheus + Grafana）
+## 可观测起步（Prometheus + Alertmanager + Grafana）
 
-配置目录：[`deploy/observability/`](../../deploy/observability/)。
+配置目录：[`deploy/observability/`](../../deploy/observability/)。告警释义见 [运维手册.md](./运维手册.md)。
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.obs.yml --profile obs up -d
@@ -50,7 +50,8 @@ docker compose -f docker-compose.yml -f docker-compose.obs.yml --profile obs up 
 
 | 入口 | 说明 |
 |------|------|
-| http://localhost:9090 | Prometheus（已 scrape `api:8000/metrics`） |
+| http://localhost:9090 | Prometheus（已 scrape `api:8000/metrics`；规则 + 转发 AM） |
+| http://localhost:9093 | Alertmanager（起步无外发通知；UI 查 firing） |
 | http://localhost:3000 | Grafana（默认 `admin`/`admin`；匿名 Viewer 开） |
 
 Explore 查询示例：`annoforge_up`、`annoforge_prelabel_jobs`。生产请关闭匿名登录并改密码。
