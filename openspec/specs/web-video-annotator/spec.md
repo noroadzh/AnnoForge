@@ -1,28 +1,42 @@
-# web-video-annotator 规格
+# web-video-annotator Specification
 
-## 目的
+## Purpose
 
-允许标注员对 video 任务进行 scrub、冻结帧，并绘制带有该时间戳标签的几何标注。
+Allow annotators to scrub video tasks, freeze frames, and draw geometry stamped with the current timestamp, plus interval `video_span` labels.
 
-## 需求
+## Requirements
 
-### 需求: 用户可 scrub 视频并标注当前帧
-Web 应用应为 video modality 任务提供视频标注器，支持播放/scrubbing 及在当前帧上的几何工具。
+### Requirement: User can scrub video and annotate the current frame
+The web app SHALL provide a video annotator for video modality tasks with playback/scrubbing and geometry tools on the current frame.
 
-#### 场景: 在时间 t 标注
-- **当** 用户 seek 到某一时间、绘制 bbox 并保存
-- **则** 标注 payload 包含该 time，并在该 scrub 位置重新加载时带有该形状
+#### Scenario: Annotate at time t
+- **WHEN** the user seeks to a time, draws a bbox, and saves
+- **THEN** the annotation payload includes that time and reloads with the shape at that scrub position
 
-### 需求: 按 scrub 时间筛选带帧标签的形状
-Web 应用应显示 time 接近当前 scrub 位置的几何标注（并可隐藏其他标注）。
+### Requirement: Filter frame-tagged shapes by scrub time
+The web app SHALL show geometry annotations whose time is near the current scrub position (and may hide others).
 
-#### 场景: seek 后显示匹配形状
-- **当** 用户 seek 到此前已标注时间附近
-- **则** 画布上可见为该 time 标记的形状
+#### Scenario: Shapes appear after seek
+- **WHEN** the user seeks near a previously annotated time
+- **THEN** shapes tagged for that time are visible on the canvas
 
-### 需求: 标注器可标记视频时间区间
-Web 视频标注器应允许创建带 start 与 end times（秒）及 label id 的 `video_span` 标注，与其他任务标注一并持久化。
+### Requirement: Annotator can mark video time intervals
+The video annotator SHALL allow creating `video_span` annotations with start/end times (seconds) and a label id, persisted with other task annotations.
 
-#### 场景: 在当前 scrub 范围添加 span
-- **当** annotator 设置 start/end 并添加 span
-- **则** 本地标注中出现 video_span 项，并在保存时包含
+#### Scenario: Add span for current scrub range
+- **WHEN** the annotator sets start/end and adds a span
+- **THEN** a `video_span` item appears in local annotations and is included on save
+
+### Requirement: User can edit video spans on a timeline
+The video annotator SHALL show a timeline of `video_span` annotations and allow dragging a span or its endpoints to update `t_start`/`t_end` when not read-only.
+
+#### Scenario: Drag moves or resizes span
+- **WHEN** the user drags a span body or endpoint on the timeline while not read-only
+- **THEN** that span's times update accordingly and remain ordered within `[0, duration]`
+
+### Requirement: User can step video time with arrow keys
+The video annotator SHALL advance or rewind the current playback time by a fixed frame step (1/30s) when ArrowRight or ArrowLeft is pressed in the video annotator context (and not while typing in a text field).
+
+#### Scenario: Arrow keys nudge current time
+- **WHEN** the user presses ArrowRight or ArrowLeft while annotating a video task and focus is not in a text input
+- **THEN** the current time moves by one frame step and the video element seeks to that time

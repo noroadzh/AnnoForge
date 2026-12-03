@@ -55,10 +55,13 @@ import {
   paintVideoFrameToCanvas,
   stampGeometryTime,
 } from "../features/annotation/videoTime";
+import { VideoTimeline } from "../features/annotation/VideoTimeline";
 import {
   formatSpanLabel,
   isVideoSpanItem,
   normalizeSpan,
+  nudgeTime,
+  type VideoSpanPayload,
 } from "../features/annotation/videoSpan";
 import { useProjectRole } from "../features/auth/useProjectRole";
 import {
@@ -517,6 +520,25 @@ export function AnnotatorPage() {
   const isAudioTask = task?.modality === "audio";
   const prefMeta = readPreferenceMeta(task?.meta_json);
 
+  useEffect(() => {
+    if (!isVideoTask) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName?.toLowerCase();
+      if (tag === "input" || tag === "textarea" || target?.isContentEditable) return;
+      e.preventDefault();
+      const dir = e.key === "ArrowRight" ? 1 : -1;
+      setCurrentTime((prev) => {
+        const next = nudgeTime(prev, dir, duration);
+        if (videoRef.current) videoRef.current.currentTime = next;
+        return next;
+      });
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isVideoTask, duration]);
+
   async function onReload() {
     await load(taskId);
     message.info("Reloaded annotations");
@@ -879,9 +901,26 @@ export function AnnotatorPage() {
                   }}
                   tooltip={{ formatter: (v) => `${(v ?? 0).toFixed(2)}s` }}
                 />
+                <VideoTimeline
+                  duration={duration}
+                  currentTime={currentTime}
+                  items={items}
+                  readOnly={readOnly}
+                  onSeek={(t) => {
+                    setCurrentTime(t);
+                    if (videoRef.current) videoRef.current.currentTime = t;
+                  }}
+                  onChangeSpan={(item, next: VideoSpanPayload) => {
+                    setLocalItems(
+                      items.map((x) =>
+                        x === item ? { ...x, payload: { ...x.payload, ...next } } : x,
+                      ),
+                    );
+                  }}
+                />
                 <Typography.Text type="secondary">
-                  Frame time {currentTime.toFixed(2)}s / {duration.toFixed(2)}s — draw on
-                  the canvas for this timestamp.
+                  Frame time {currentTime.toFixed(2)}s / {duration.toFixed(2)}s — ←/→ step
+                  1/30s; drag spans on the timeline. Draw on the canvas for this timestamp.
                 </Typography.Text>
                 {!readOnly ? (
                   <Space wrap>
