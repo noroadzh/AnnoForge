@@ -8,7 +8,7 @@
 
 | 切片 | 关键落点 |
 |------|----------|
-| O2 | `web/e2e/smoke.spec.ts`、`playwright.config.ts`、`npm run test:e2e`（无 `E2E_BASE_URL` 则 skip）；Vitest `exclude: e2e/**` |
+| O2 | `web/e2e/smoke.spec.ts`、`playwright.config.ts`、`npm run test:e2e`（无 `E2E_BASE_URL` 则 skip）；Vitest `exclude: e2e/**`；smoke 建 text 任务并打开 `/tasks/:id`（对照 OpenSpec annotator 路径） |
 | O3 | `server/api/app/services/email_service.py`；任务指派/质检后发送；默认 console |
 | O4 | `GET/PATCH /api/v1/admin/*`；`web` `/admin`；`ANNOFORGE_PLATFORM_ADMIN_EMAILS` |
 | O5 | `server/ml/app/adapters/llm.py` real 路径；`LLM_*` env；ADR 0010 |

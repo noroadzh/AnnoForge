@@ -5,7 +5,7 @@ const live = Boolean(process.env.E2E_BASE_URL);
 test.describe("AnnoForge smoke", () => {
   test.skip(!live, "Set E2E_BASE_URL to a running web origin (API proxied) to run smoke");
 
-  test("register → projects → create project → open project", async ({ page }) => {
+  test("register → projects → create project → open annotator", async ({ page }) => {
     const email = `e2e_${Date.now()}@example.com`;
     const password = "password123";
 
@@ -27,5 +27,18 @@ test.describe("AnnoForge smoke", () => {
 
     await page.getByText(/E2E Proj/i).first().click();
     await expect(page).toHaveURL(/\/projects\/[^/]+/);
+
+    // Text task needs no media upload — enough to reach the annotator route.
+    await page.getByRole("button", { name: /new task/i }).click();
+    await page.getByLabel(/^modality$/i).click();
+    await page.getByRole("option", { name: /^text$/i }).click();
+    await page.getByLabel(/text body/i).fill("E2E smoke text for annotation.");
+    await page.getByRole("button", { name: /^create$/i }).click();
+    await expect(page.getByRole("link", { name: /^open$/i }).first()).toBeVisible({
+      timeout: 15_000,
+    });
+
+    await page.getByRole("link", { name: /^open$/i }).first().click();
+    await expect(page).toHaveURL(/\/projects\/[^/]+\/tasks\/[^/]+/);
   });
 });
