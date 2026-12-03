@@ -1,7 +1,7 @@
 # SRS 缺口优先级 backlog
 
 > 对照：`docs/02-需求与设计/需求规格说明.md`  
-> 更新：2026-12-03（功能需求收口：均匀采样 + 成员审计）
+> 更新：2026-12-03（M4：OpenAPI 归档 + 告警起步 + 运维手册）
 
 ## 跳过 / 延后（ADR，非本基线必做）
 
@@ -16,17 +16,19 @@
 
 | 区块 | 状态 |
 |------|------|
-| F-AUTH / F-PRJ / F-IMG / F-ML / F-COL-01 / F-UX | **基线 DONE**（含审计加宽、成员审计、视频当前帧+均匀采样、presence） |
-| F-VID / F-TXT / F-AUD / F-LLM UI | **MVP DONE**（真 LLM / 工作室级音视频体验仍可选） |
-| F-COL-02 | **PARTIAL→决议**：soft lock DONE；OT 延后 |
+| F-AUTH / F-PRJ / F-IMG / F-ML / F-COL-01 / F-UX | **基线 DONE** |
+| F-VID / F-TXT / F-AUD / F-LLM UI | **MVP DONE** |
+| F-COL-02 | soft lock DONE；OT 延后 |
 
-## 本轮新增归档
+## M4 / 文档观测
 
-| 项 | 归档 |
+| 项 | 状态 |
 |----|------|
-| 视频均匀采样预标 | `2026-12-03-video-prelabel-uniform-sample` |
-| 成员变更审计 | `2026-12-03-audit-member-ops` |
+| Compose / K8s / metrics / obs | DONE |
+| OpenAPI 字段级归档 | DONE（`docs/02-需求与设计/openapi/`） |
+| Prometheus 起步告警 | DONE（`deploy/observability/alerts.yml`） |
+| 运维手册起步 | DONE（`docs/04-运维与运营/运维手册.md`） |
 
-## 仍非功能 / 企业增强（非 §4 硬缺口）
+## 仍可选（非硬缺口）
 
-邮件通知、全局管理后台、真 LLM、SSO、OT、像素掩膜、M4 运维手册/告警、全页 E2E、OpenAPI 归档。
+邮件通知、全局管理后台、真 LLM、SSO、OT、像素掩膜、Alertmanager、全页 E2E。

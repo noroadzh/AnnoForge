@@ -1,28 +1,36 @@
-# project-docs 规格
+# project-docs Specification
 
-## 目的
-在 `docs/` 下建立生命周期文档树，使售前、设计、交付、运维、测试与 ADR 有统一归宿与索引。
+## Purpose
 
-## 需求
+Provide a lifecycle docs tree under `docs/` so pre-sales, design, delivery, ops, test, and ADR have a consistent home and index.
 
-### 需求：文档树存在且带索引
-仓库应包含带生命周期阶段文件夹的 `docs/` 目录，以及列出各文件夹用途的顶层文档清单。
+## Requirements
 
-#### 场景：预期文件夹与清单齐全
-- **当** 贡献者打开仓库 `docs/` 目录
-- **则** 存在文件夹 `01-售前与商务`、`02-需求与设计`、`03-交付实施`、`04-运维与运营`、`05-测试` 与 `adr`
-- **并且** 存在文件 `00-文档清单.md` 且描述各文件夹职责
+### Requirement: Docs tree exists with an index
+The repository SHALL contain a `docs/` directory with lifecycle stage folders and a top-level document index describing each folder's role.
 
-### 需求：ADR 文件夹说明命名约定
-`docs/adr/` 区域应包含按一致命名约定记录架构决策的指引。
+#### Scenario: Expected folders and index present
+- **WHEN** a contributor opens the repository `docs/` directory
+- **THEN** folders `01-售前与商务`, `02-需求与设计`, `03-交付实施`, `04-运维与运营`, `05-测试`, and `adr` exist
+- **AND** file `00-文档清单.md` exists and describes each folder's responsibility
 
-#### 场景：可读 ADR 指引
-- **当** 贡献者打开 `docs/adr/`
-- **则** 可找到新增 ADR 条目的命名/约定指引
+### Requirement: ADR folder documents naming conventions
+The `docs/adr/` area SHALL include guidance for recording architecture decisions under a consistent naming convention.
 
-### 需求：仓库文档说明本地与入门 K8s 的密钥卫生
-项目应提供列出所需密钥的 `.env.example`，并在运维文档中说明 Compose/K8s 演示凭证在共享使用前必须轮换。
+#### Scenario: Readable ADR guidance
+- **WHEN** a contributor opens `docs/adr/`
+- **THEN** they can find naming/convention guidance for adding ADR entries
 
-#### 场景：Env 示例列出 JWT 与 MinIO 密钥
-- **当** 开发者打开 `.env.example`
-- **则** 其包含 JWT secret 与 MinIO credentials 的占位符
+### Requirement: Repo docs cover secret hygiene for local and starter K8s
+The project SHALL provide a `.env.example` listing required secrets and document in ops docs that Compose/K8s demo credentials must be rotated before shared use.
+
+#### Scenario: Env example lists JWT and MinIO secrets
+- **WHEN** a developer opens `.env.example`
+- **THEN** it includes placeholders for the JWT secret and MinIO credentials
+
+### Requirement: Ops runbook documents probes metrics and alerts
+The repository SHALL provide an ops runbook under `docs/04-运维与运营/` covering health/ready/metrics, starter alerts, and pointers to secrets/backup practices.
+
+#### Scenario: Runbook is discoverable from docs index
+- **WHEN** a contributor opens `docs/00-文档清单.md` and the ops section
+- **THEN** the ops runbook is listed or linked and the OpenAPI archive checklist item is marked done

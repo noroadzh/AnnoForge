@@ -6,6 +6,7 @@ services:
     image: prom/prometheus:v2.55.1
     volumes:
       - ./deploy/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./deploy/observability/alerts.yml:/etc/prometheus/alerts.yml:ro
       - prometheusdata:/prometheus
     command:
       - --config.file=/etc/prometheus/prometheus.yml

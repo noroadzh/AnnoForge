@@ -31,6 +31,14 @@ uv pip install -e ".[dev]"
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8001
 ```
 
+## OpenAPI 归档
+
+快照由仓库根脚本一并写出：`docs/02-需求与设计/openapi/annoforge-ml.v1.json`。
+
+```bash
+server/api/.venv/bin/python server/api/scripts/export_openapi.py
+```
+
 ## 接口
 
 | 方法 | 路径 | 说明 |

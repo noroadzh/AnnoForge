@@ -1,0 +1,20 @@
+groups:
+  - name: annoforge
+    rules:
+      - alert: AnnoForgeApiDown
+        expr: annoforge_up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: AnnoForge API process appears down
+          description: annoforge_up has been 0 for more than 1 minute.
+
+      - alert: AnnoForgePrelabelFailed
+        expr: annoforge_prelabel_jobs{status="failed"} > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Prelabel jobs stuck in failed
+          description: One or more prelabel jobs report status=failed for 5m.

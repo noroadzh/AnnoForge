@@ -1,24 +1,36 @@
-# api-metrics 规格
+# api-metrics Specification
 
-## 目的
-待定 — 由归档变更 ops-metrics-nfr 创建。归档后更新目的。
+## Purpose
 
-## 需求
+Expose scrapable Prometheus metrics from the main API and document the observability scrape/alert starter path.
 
-### 需求：指标端点暴露可抓取的过程与任务 gauge
-主 API 应暴露 `GET /metrics`，返回 Prometheus 文本格式；当数据库可达时，包含 up gauge 及按 status 统计的预标注任务数量。
+## Requirements
 
-#### 场景：指标包含 up gauge
-- **当** 客户端在运行中的 API 上调用 GET /metrics
-- **则** 响应为 200，content-type 为文本，且包含 `annoforge_up`
+### Requirement: Metrics endpoint exposes process and job gauges
+The main API SHALL expose `GET /metrics` returning Prometheus text format; when the database is reachable, include an up gauge and prelabel job counts by status.
 
-#### 场景：指标包含预标注任务 status gauge
-- **当** 存在预标注任务且客户端调用 GET /metrics
-- **则** 响应体包含按 status 标注的 `annoforge_prelabel_jobs` 行
+#### Scenario: Metrics include up gauge
+- **WHEN** a client calls GET /metrics on a running API
+- **THEN** the response is 200, text content-type, and includes `annoforge_up`
 
-### 需求：运维文档提供 API 指标的 Prometheus 抓取路径
-项目应文档化并提供起始 Prometheus 配置，用于抓取主 API 的 `/metrics` 端点，可选附带 Grafana。
+#### Scenario: Metrics include prelabel job status gauges
+- **WHEN** prelabel jobs exist and a client calls GET /metrics
+- **THEN** the body includes `annoforge_prelabel_jobs` lines labeled by status
 
-#### 场景：Prometheus 配置指向 API 指标
-- **当** 运维人员检查可观测性 Prometheus 配置
-- **则** 其中包含抓取 API 指标路径的 scrape job
+### Requirement: Ops docs provide Prometheus scrape path for API metrics
+The project SHALL document and provide a starter Prometheus configuration that scrapes the main API `/metrics` endpoint, optionally with Grafana.
+
+#### Scenario: Prometheus config targets API metrics
+- **WHEN** an operator inspects the observability Prometheus config
+- **THEN** it includes a scrape job for the API metrics path
+
+### Requirement: Prometheus config loads starter alert rules
+The project SHALL load a Prometheus alert rules file from the observability config that covers API process down and prelabel failed accumulation.
+
+#### Scenario: Config references rule_files
+- **WHEN** an operator inspects `deploy/observability/prometheus.yml`
+- **THEN** it includes `rule_files` pointing at the co-located alerts file
+
+#### Scenario: Rules cover down and failed
+- **WHEN** an operator opens the alert rules file
+- **THEN** it defines alerts named `AnnoForgeApiDown` and `AnnoForgePrelabelFailed`

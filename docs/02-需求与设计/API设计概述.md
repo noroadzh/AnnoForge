@@ -6,7 +6,13 @@
 | 状态 | Draft |
 | 日期 | 2026-11-30 |
 
-本文描述 **主 API（`server/api`）** 与 **ML 服务（`server/ml`）** 的接口边界与资源规划。字段级 OpenAPI 在实现时由 FastAPI 生成并随版本归档。
+本文描述 **主 API（`server/api`）** 与 **ML 服务（`server/ml`）** 的接口边界与资源规划。字段级 OpenAPI 由 FastAPI 生成，归档见 [`openapi/`](./openapi/)。
+
+重新导出：
+
+```bash
+server/api/.venv/bin/python server/api/scripts/export_openapi.py
+```
 
 ## 1. 通用约定
 

@@ -96,6 +96,15 @@ alembic upgrade head
 
 开发默认可用 `DB_AUTO_CREATE=true` 跳过手工迁移。
 
+## OpenAPI 归档
+
+字段级快照：`docs/02-需求与设计/openapi/annoforge-api.v1.json`（与 ML 一并导出）：
+
+```bash
+# 仓库根
+server/api/.venv/bin/python server/api/scripts/export_openapi.py
+```
+
 ## 测试
 
 ```bash
