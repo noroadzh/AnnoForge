@@ -1,10 +1,12 @@
 import { Button, Input, List, Slider, Space, Typography } from "antd";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { AnnotationDto } from "../../types/annotation";
 import {
   isAudioSpan,
   makeAudioSpan,
+  normalizeDragTimes,
   parseAudioSpanTimes,
+  timeFromWaveX,
   type AudioSpanPayload,
 } from "./audioPayload";
 
@@ -15,6 +17,8 @@ type Props = {
   onChange: (items: AnnotationDto[]) => void;
   readOnly?: boolean;
 };
+
+const DRAG_MIN_DELTA_SEC = 0.02;
 
 function peaksFromBuffer(buffer: AudioBuffer, buckets: number): number[] {
   const data = buffer.getChannelData(0);
@@ -47,6 +51,8 @@ export function AudioAnnotator({
   const [peaks, setPeaks] = useState<number[]>([]);
   const [spanStart, setSpanStart] = useState("0");
   const [spanEnd, setSpanEnd] = useState("1");
+  const [dragRange, setDragRange] = useState<{ a: number; b: number } | null>(null);
+  const dragOriginX = useRef<number | null>(null);
 
   const spans = items.filter(isAudioSpan);
 
@@ -112,8 +118,22 @@ export function AudioAnnotator({
         ctx.fillStyle = "rgba(82, 196, 26, 0.25)";
         ctx.fillRect(x1, 0, Math.max(1, x2 - x1), h);
       }
+      if (dragRange) {
+        const x1 = (Math.min(dragRange.a, dragRange.b) / duration) * w;
+        const x2 = (Math.max(dragRange.a, dragRange.b) / duration) * w;
+        ctx.fillStyle = "rgba(250, 173, 20, 0.35)";
+        ctx.fillRect(x1, 0, Math.max(1, x2 - x1), h);
+      }
     }
-  }, [peaks, currentTime, duration, spans]);
+  }, [peaks, currentTime, duration, spans, dragRange]);
+
+  function clientXToCanvasX(clientX: number): number {
+    const canvas = waveRef.current;
+    if (!canvas) return 0;
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / Math.max(rect.width, 1);
+    return (clientX - rect.left) * scaleX;
+  }
 
   function addSpan() {
     if (readOnly) return;
@@ -126,6 +146,36 @@ export function AudioAnnotator({
   function removeAt(index: number) {
     if (readOnly) return;
     onChange(items.filter((_, i) => i !== index));
+  }
+
+  function onWavePointerDown(e: ReactPointerEvent<HTMLCanvasElement>) {
+    if (readOnly || duration <= 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const x = clientXToCanvasX(e.clientX);
+    dragOriginX.current = x;
+    const t = timeFromWaveX(x, e.currentTarget.width, duration);
+    setDragRange({ a: t, b: t });
+  }
+
+  function onWavePointerMove(e: ReactPointerEvent<HTMLCanvasElement>) {
+    if (dragOriginX.current == null || duration <= 0) return;
+    const x = clientXToCanvasX(e.clientX);
+    const t0 = timeFromWaveX(dragOriginX.current, e.currentTarget.width, duration);
+    const t1 = timeFromWaveX(x, e.currentTarget.width, duration);
+    setDragRange({ a: t0, b: t1 });
+  }
+
+  function onWavePointerUp(e: ReactPointerEvent<HTMLCanvasElement>) {
+    if (dragOriginX.current == null) return;
+    const x = clientXToCanvasX(e.clientX);
+    const t0 = timeFromWaveX(dragOriginX.current, e.currentTarget.width, duration);
+    const t1 = timeFromWaveX(x, e.currentTarget.width, duration);
+    dragOriginX.current = null;
+    setDragRange(null);
+    if (readOnly || duration <= 0) return;
+    const parsed = normalizeDragTimes(t0, t1, DRAG_MIN_DELTA_SEC);
+    if (!parsed) return;
+    onChange([...items, makeAudioSpan(labelId, parsed.start, parsed.end)]);
   }
 
   return (
@@ -145,8 +195,24 @@ export function AudioAnnotator({
         ref={waveRef}
         width={640}
         height={120}
-        style={{ width: "100%", border: "1px solid #d9d9d9", background: "#fff" }}
+        style={{
+          width: "100%",
+          border: "1px solid #d9d9d9",
+          background: "#fff",
+          cursor: readOnly || duration <= 0 ? "default" : "crosshair",
+          touchAction: "none",
+        }}
+        onPointerDown={onWavePointerDown}
+        onPointerMove={onWavePointerMove}
+        onPointerUp={onWavePointerUp}
+        onPointerCancel={() => {
+          dragOriginX.current = null;
+          setDragRange(null);
+        }}
       />
+      <Typography.Text type="secondary">
+        Drag on the waveform to add a span (when editable).
+      </Typography.Text>
       <Slider
         min={0}
         max={Math.max(duration, 0.01)}
