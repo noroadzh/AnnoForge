@@ -52,6 +52,11 @@ class Settings(BaseSettings):
     oidc_redirect_uri: str = "http://127.0.0.1:8000/api/v1/auth/oidc/callback"
     web_public_origin: str = "http://127.0.0.1:5173"
 
+    # System logs (full-logging): persisted application logs for platform admins
+    system_log_min_level: str = "INFO"
+    system_log_retention_days: int = 14
+    system_log_enabled: bool = True
+
     def platform_admin_email_set(self) -> set[str]:
         return {e.strip().lower() for e in self.platform_admin_emails.split(",") if e.strip()}
 

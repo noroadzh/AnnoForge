@@ -5,6 +5,7 @@ from app.core.security import create_access_token, hash_password, verify_passwor
 from app.core.settings import Settings
 from app.db.models import User
 from app.repositories.user_repo import UserRepository
+from app.services.audit_service import AuditService
 
 
 class AuthService:
@@ -28,11 +29,36 @@ class AuthService:
         return user
 
     async def login(self, *, email: str, password: str) -> str:
-        user = await self.users.get_by_email(email.lower())
+        normalized = email.lower()
+        user = await self.users.get_by_email(normalized)
         if user is None or not verify_password(password, user.password_hash):
+            await AuditService(self.db).record(
+                actor_id=user.id if user else None,
+                action="auth.login_fail",
+                resource_type="user",
+                resource_id=user.id if user else None,
+                meta={"email": normalized},
+            )
+            await self.db.commit()
             raise AppError("UNAUTHORIZED", "Invalid email or password", status_code=401)
         if not user.is_active:
+            await AuditService(self.db).record(
+                actor_id=user.id,
+                action="auth.login_fail",
+                resource_type="user",
+                resource_id=user.id,
+                meta={"email": normalized, "reason": "disabled"},
+            )
+            await self.db.commit()
             raise AppError("UNAUTHORIZED", "User is disabled", status_code=401)
+        await AuditService(self.db).record(
+            actor_id=user.id,
+            action="auth.login_ok",
+            resource_type="user",
+            resource_id=user.id,
+            meta={"email": normalized},
+        )
+        await self.db.commit()
         return create_access_token(user_id=user.id, settings=self.settings)
 
     async def update_profile(self, user: User, *, display_name: str) -> User:

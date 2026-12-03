@@ -19,7 +19,7 @@ class AuditService:
     async def record(
         self,
         *,
-        actor_id: UUID,
+        actor_id: UUID | None,
         action: str,
         project_id: UUID | None = None,
         resource_type: str = "project",
@@ -54,6 +54,22 @@ class AuditService:
         rows = list((await self.db.execute(stmt)).scalars().all())
         out: list[tuple[AuditEvent, str | None]] = []
         for event in rows:
-            actor = await self.users.get_by_id(event.actor_id)
-            out.append((event, actor.email if actor else None))
+            email = None
+            if event.actor_id is not None:
+                actor = await self.users.get_by_id(event.actor_id)
+                email = actor.email if actor else None
+            out.append((event, email))
+        return out
+
+    async def list_global(self, *, limit: int = 100) -> list[tuple[AuditEvent, str | None]]:
+        capped = max(1, min(limit, 500))
+        stmt = select(AuditEvent).order_by(AuditEvent.created_at.desc()).limit(capped)
+        rows = list((await self.db.execute(stmt)).scalars().all())
+        out: list[tuple[AuditEvent, str | None]] = []
+        for event in rows:
+            email = None
+            if event.actor_id is not None:
+                actor = await self.users.get_by_id(event.actor_id)
+                email = actor.email if actor else None
+            out.append((event, email))
         return out

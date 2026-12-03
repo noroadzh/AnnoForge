@@ -24,6 +24,15 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 
         await init_db()
 
+    from app.logging_setup import install_logging
+    from app.services.system_log_service import prune_system_logs
+
+    install_logging()
+    try:
+        await prune_system_logs(settings)
+    except Exception:  # noqa: BLE001 — pruning must not block startup
+        pass
+
     from app.realtime.bus import subscribe_realtime
 
     stop = asyncio.Event()

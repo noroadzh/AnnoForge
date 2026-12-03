@@ -22,3 +22,10 @@ The web shell SHALL show the Admin navigation entry only when `/admin/me` report
 #### Scenario: Non-admin hides Admin link
 - **WHEN** a signed-in user with `is_platform_admin: false` views the app shell
 - **THEN** the Admin navigation control is not shown
+
+### Requirement: Admin console shows system logs
+The platform admin web console SHALL provide a System logs view that loads `/admin/system-logs` with optional level filter and refresh.
+
+#### Scenario: Admin opens system logs
+- **WHEN** a platform admin opens `/admin`
+- **THEN** they can view a System logs table populated from the admin API

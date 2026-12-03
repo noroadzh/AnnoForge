@@ -160,6 +160,23 @@ async def _run_job(job_id: UUID) -> None:
                 if job:
                     job.status = "failed"
                     job.error = str(exc)[:2000]
+                    try:
+                        from app.services.audit_service import AuditService
+
+                        await AuditService(db2).record(
+                            actor_id=None,
+                            action="prelabel.fail",
+                            project_id=job.project_id,
+                            resource_type="prelabel_job",
+                            resource_id=job.id,
+                            meta={
+                                "job_id": str(job.id),
+                                "task_ids": job.task_ids,
+                                "error": job.error[:500],
+                            },
+                        )
+                    except Exception:  # noqa: BLE001
+                        pass
                     await db2.commit()
                     from app.realtime.bus import emit_project_event
 
