@@ -1,25 +1,43 @@
-# web-text-annotator 规格
+# web-text-annotator Specification
 
-## 目的
+## Purpose
 
-允许标注员在不使用图像画布的情况下，为文本任务添加 classification 与字符 span 标注。
+Allow annotators to add classification and character span annotations for text tasks without using the image canvas.
 
-## 需求
+## Requirements
 
-### 需求: 用户可创建带 body 文本的 text 任务
-Web 应用应允许创建 modality 为 text 的任务，并存储用于标注的 text body。
+### Requirement: User can create a text task with body text
+The web app SHALL allow creating a task with modality `text` and store a text body for annotation.
 
-#### 场景: 创建 text 任务
-- **当** 用户创建带 body 内容的 text 任务
-- **则** 任务以 modality text 创建，打开标注器时 body 可用
+#### Scenario: Create text task
+- **WHEN** a user creates a text task with body content
+- **THEN** the task is created with modality text and the body is available when opening the annotator
 
-### 需求: 用户可进行 classification 与 span 文本标注
-Web 应用应为 text modality 任务提供文本标注器，可添加 classification 与 span 标注，并通过任务 annotations API 保存。
+### Requirement: User can perform classification and span text annotation
+The web app SHALL provide a text annotator for text modality tasks that can add classification and span annotations and save them via the task annotations API.
 
-#### 场景: 保存 classification
-- **当** 用户在 text 任务上添加 classification label 并保存
-- **则** 标注集包含由 API 持久化的 classification 项
+#### Scenario: Save classification
+- **WHEN** a user adds a classification label on a text task and saves
+- **THEN** the annotation set includes a persisted classification item
 
-#### 场景: 保存 span
-- **当** 用户添加带 start 与 end offsets 的 span 并保存
-- **则** 标注集包含带那些 offsets 的 span 项
+#### Scenario: Save span
+- **WHEN** a user adds a span with start and end offsets and saves
+- **THEN** the annotation set includes a span item with those offsets
+
+### Requirement: User can create a span from a text selection
+The text annotator SHALL allow creating a `span` annotation from the current character selection within the task body text, using the active label id and UTF-16 code unit offsets consistent with existing manual span inputs.
+
+#### Scenario: Add span from selection
+- **WHEN** the user selects a non-empty range inside the body text and chooses to add a span from selection while not read-only
+- **THEN** the annotation list gains a `span` item whose `payload.start`/`payload.end` match that selection
+
+#### Scenario: Read-only blocks selection span
+- **WHEN** the annotator is read-only
+- **THEN** the user SHALL NOT be able to add a span from selection
+
+### Requirement: Existing spans are highlighted in the body
+The text annotator SHALL visually highlight regions of the body that correspond to existing `span` annotations.
+
+#### Scenario: Span region is distinguishable
+- **WHEN** one or more valid spans exist for the body text
+- **THEN** those character ranges are visually distinguished in the body display

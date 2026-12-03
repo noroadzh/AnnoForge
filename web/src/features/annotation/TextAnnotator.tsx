@@ -1,12 +1,14 @@
 import { Button, Input, List, Space, Typography } from "antd";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { AnnotationDto } from "../../types/annotation";
 import {
   isClassification,
   isSpan,
   makeClassification,
   makeSpan,
+  offsetsFromSelection,
   parseSpanOffsets,
+  splitTextBySpans,
 } from "./textPayload";
 
 type Props = {
@@ -26,9 +28,19 @@ export function TextAnnotator({
 }: Props) {
   const [spanStart, setSpanStart] = useState("0");
   const [spanEnd, setSpanEnd] = useState("0");
+  const bodyRef = useRef<HTMLDivElement | null>(null);
 
   const classifications = items.filter(isClassification);
   const spans = items.filter(isSpan);
+  const spanRanges = spans
+    .map((item) => {
+      const payload = item.payload as { start?: number; end?: number };
+      if (typeof payload.start !== "number" || typeof payload.end !== "number") return null;
+      return { start: payload.start, end: payload.end };
+    })
+    .filter((x): x is { start: number; end: number } => x != null);
+  const displayText = text || "(empty text)";
+  const segments = text ? splitTextBySpans(text, spanRanges) : [{ text: displayText, span: false }];
 
   function addClassification() {
     if (readOnly) return;
@@ -45,6 +57,17 @@ export function TextAnnotator({
     onChange([...items, makeSpan(cleaned, parsed.start, parsed.end)]);
   }
 
+  function addSpanFromSelection() {
+    if (readOnly) return;
+    const root = bodyRef.current;
+    if (!root) return;
+    const parsed = offsetsFromSelection(root, window.getSelection());
+    if (!parsed) return;
+    if (parsed.end > text.length) return;
+    const cleaned = labelId.trim() || "span";
+    onChange([...items, makeSpan(cleaned, parsed.start, parsed.end)]);
+  }
+
   function removeAt(indexInAll: number) {
     if (readOnly) return;
     onChange(items.filter((_, i) => i !== indexInAll));
@@ -53,7 +76,8 @@ export function TextAnnotator({
   return (
     <Space direction="vertical" style={{ width: "100%", maxWidth: 720 }} size="middle">
       <Typography.Text strong>Text</Typography.Text>
-      <Typography.Paragraph
+      <div
+        ref={bodyRef}
         style={{
           whiteSpace: "pre-wrap",
           border: "1px solid #d9d9d9",
@@ -62,8 +86,16 @@ export function TextAnnotator({
           minHeight: 120,
         }}
       >
-        {text || "(empty text)"}
-      </Typography.Paragraph>
+        {segments.map((seg, i) =>
+          seg.span ? (
+            <mark key={i} style={{ background: "#fff1b8", padding: 0 }}>
+              {seg.text}
+            </mark>
+          ) : (
+            <span key={i}>{seg.text}</span>
+          ),
+        )}
+      </div>
 
       <Typography.Text strong>Classification</Typography.Text>
       <Button onClick={addClassification} disabled={readOnly}>
@@ -112,6 +144,9 @@ export function TextAnnotator({
         />
         <Button onClick={addSpan} disabled={readOnly}>
           Add span
+        </Button>
+        <Button onClick={addSpanFromSelection} disabled={readOnly || !text}>
+          Add span from selection
         </Button>
       </Space>
       <List
