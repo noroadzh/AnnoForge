@@ -20,6 +20,14 @@ export function heartbeatTaskLock(taskId: string): Promise<TaskLock> {
   return apiFetch<TaskLock>(`/tasks/${taskId}/lock/heartbeat`, { method: "POST" });
 }
 
-export function releaseTaskLock(taskId: string): Promise<TaskLock> {
-  return apiFetch<TaskLock>(`/tasks/${taskId}/lock`, { method: "DELETE" });
+export function releaseTaskLock(
+  taskId: string,
+  opts?: { force?: boolean },
+): Promise<TaskLock> {
+  const q = opts?.force ? "?force=true" : "";
+  return apiFetch<TaskLock>(`/tasks/${taskId}/lock${q}`, { method: "DELETE" });
+}
+
+export function forceReleaseLockPath(taskId: string): string {
+  return `/tasks/${taskId}/lock?force=true`;
 }

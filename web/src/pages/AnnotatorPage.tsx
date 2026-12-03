@@ -184,6 +184,13 @@ export function AnnotatorPage() {
         const lockedBy = event.locked_by ? String(event.locked_by) : null;
         const holderEmail =
           typeof event.holder_email === "string" ? event.holder_email : null;
+        if (!held && holdLockRef.current) {
+          holdLockRef.current = false;
+          setLockInfo(null);
+          setLockBlocked("Lock was released by an admin (or expired remotely)");
+          message.warning("Your task lock was released remotely");
+          return;
+        }
         if (held && !holdLockRef.current) {
           setLockBlocked(
             holderEmail

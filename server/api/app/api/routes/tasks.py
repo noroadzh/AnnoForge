@@ -205,5 +205,12 @@ async def heartbeat_task_lock(task_id: UUID, db: DbSession, user: CurrentUser) -
 
 
 @router.delete("/tasks/{task_id}/lock", response_model=TaskLockOut)
-async def release_task_lock(task_id: UUID, db: DbSession, user: CurrentUser) -> TaskLockOut:
-    return TaskLockOut.model_validate(await TaskLockService(db).release(user, task_id))
+async def release_task_lock(
+    task_id: UUID,
+    db: DbSession,
+    user: CurrentUser,
+    force: bool = False,
+) -> TaskLockOut:
+    return TaskLockOut.model_validate(
+        await TaskLockService(db).release(user, task_id, force=force)
+    )

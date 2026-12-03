@@ -103,3 +103,36 @@ async def test_acquire_and_release_emit_task_lock(client: AsyncClient) -> None:
         assert payload2["type"] == "task.lock"
         assert payload2["held"] is False
         assert payload2["locked_by"] is None
+
+
+async def test_admin_force_release_other_users_lock(client: AsyncClient) -> None:
+    owner = await _auth_headers(client, email="force-owner@example.com")
+    project_id, task_id = await _project_and_task(client, owner)
+
+    other = await _auth_headers(client, email="force-other@example.com")
+    await client.post(
+        f"/api/v1/projects/{project_id}/members",
+        headers=owner,
+        json={"email": "force-other@example.com", "role": "annotator"},
+    )
+
+    held = await client.post(f"/api/v1/tasks/{task_id}/lock", headers=other)
+    assert held.status_code == 200
+
+    denied = await client.delete(
+        f"/api/v1/tasks/{task_id}/lock?force=true", headers=other
+    )
+    assert denied.status_code in (403, 409)
+    still = await client.get(f"/api/v1/tasks/{task_id}/lock", headers=owner)
+    assert still.json()["locked_by"] is not None
+
+    with patch("app.realtime.bus.emit_project_event", new_callable=AsyncMock) as emit:
+        forced = await client.delete(
+            f"/api/v1/tasks/{task_id}/lock?force=true", headers=owner
+        )
+        assert forced.status_code == 200
+        assert forced.json()["locked_by"] is None
+        emit.assert_awaited()
+        _pid, payload = emit.await_args.args
+        assert payload["type"] == "task.lock"
+        assert payload["held"] is False

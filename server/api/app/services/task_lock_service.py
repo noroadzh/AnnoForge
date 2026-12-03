@@ -100,20 +100,23 @@ class TaskLockService:
         await self.db.refresh(task)
         return await self._out(task, user)
 
-    async def release(self, user: User, task_id: UUID) -> dict:
+    async def release(self, user: User, task_id: UUID, *, force: bool = False) -> dict:
         task = await self.tasks.get(task_id)
         if task is None:
             raise AppError("NOT_FOUND", "Task not found", status_code=404)
-        await self.projects.require_role(user, task.project_id, "annotator")
 
-        now = self._now()
-        if self._is_held(task, now) and task.locked_by != user.id:
-            email = await self._holder_email(task.locked_by)
-            raise AppError(
-                "LOCK_HELD",
-                f"Task locked by {email or task.locked_by}",
-                status_code=409,
-            )
+        if force:
+            await self.projects.require_role(user, task.project_id, "admin")
+        else:
+            await self.projects.require_role(user, task.project_id, "annotator")
+            now = self._now()
+            if self._is_held(task, now) and task.locked_by != user.id:
+                email = await self._holder_email(task.locked_by)
+                raise AppError(
+                    "LOCK_HELD",
+                    f"Task locked by {email or task.locked_by}",
+                    status_code=409,
+                )
 
         task.locked_by = None
         task.locked_until = None

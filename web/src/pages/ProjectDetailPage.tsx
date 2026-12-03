@@ -7,6 +7,7 @@ import {
   Select,
   Space,
   Table,
+  Tag,
   Typography,
   Upload,
   message,
@@ -15,6 +16,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ApiError } from "../api/http";
 import { extractAnnotationTypes, getLabelSchema } from "../api/labelSchema";
+import { getTaskLock, releaseTaskLock, type TaskLock } from "../api/locks";
 import { listMembers } from "../api/members";
 import { uploadProjectMediaBatch } from "../api/media";
 import { importProjectMediaZip } from "../api/mediaZip";
@@ -74,6 +76,7 @@ export function ProjectDetailPage() {
   const [selectedTaskIds, setSelectedTaskIds] = useState<string[]>([]);
   const [allowedModalities, setAllowedModalities] = useState<string[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
+  const [locksByTask, setLocksByTask] = useState<Record<string, TaskLock>>({});
 
   const allModalities = [
     "image",
@@ -109,6 +112,34 @@ export function ProjectDetailPage() {
     };
   }, [id, loadOne, loadForProject, clearCurrent, clearTasks, loadModels, clearPrelabel]);
 
+  useEffect(() => {
+    if (!tasks.length) {
+      setLocksByTask({});
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      const entries = await Promise.all(
+        tasks.map(async (t) => {
+          try {
+            return [t.id, await getTaskLock(t.id)] as const;
+          } catch {
+            return null;
+          }
+        }),
+      );
+      if (cancelled) return;
+      const next: Record<string, TaskLock> = {};
+      for (const row of entries) {
+        if (row) next[row[0]] = row[1];
+      }
+      setLocksByTask(next);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [tasks]);
+
   async function onAssigneeChange(taskId: string, assigneeId: string | null) {
     try {
       await updateAssignee(taskId, assigneeId);
@@ -130,6 +161,27 @@ export function ProjectDetailPage() {
         void loadForProject(id);
         return;
       }
+      if (event.type === "task.lock" && event.task_id) {
+        const taskId = String(event.task_id);
+        const held = Boolean(event.held);
+        setLocksByTask((prev) => ({
+          ...prev,
+          [taskId]: {
+            task_id: taskId,
+            locked_by: held && event.locked_by ? String(event.locked_by) : null,
+            locked_until:
+              held && typeof event.locked_until === "string"
+                ? event.locked_until
+                : null,
+            holder_email:
+              held && typeof event.holder_email === "string"
+                ? event.holder_email
+                : null,
+            held_by_me: false,
+          },
+        }));
+        return;
+      }
       if (
         event.type === "annotation.updated" ||
         event.type === "prelabel.progress" ||
@@ -141,6 +193,25 @@ export function ProjectDetailPage() {
     [id, loadForProject],
   );
   useProjectSocket(id, onSocketEvent, Boolean(id));
+
+  async function onForceUnlock(taskId: string) {
+    try {
+      await releaseTaskLock(taskId, { force: true });
+      message.success("Lock force-released");
+      setLocksByTask((prev) => ({
+        ...prev,
+        [taskId]: {
+          task_id: taskId,
+          locked_by: null,
+          locked_until: null,
+          holder_email: null,
+          held_by_me: false,
+        },
+      }));
+    } catch (e) {
+      message.error(e instanceof ApiError ? e.message : "Force unlock failed");
+    }
+  }
 
   async function onFilterChange(value: string) {
     setStatusFilter(value);
@@ -523,6 +594,32 @@ export function ProjectDetailPage() {
               ) : (
                 "—"
               ),
+          },
+          {
+            title: "Lock",
+            key: "lock",
+            render: (_: unknown, row: Task) => {
+              const lock = locksByTask[row.id];
+              const held = Boolean(lock?.locked_by);
+              return (
+                <Space size="small" wrap>
+                  {held ? (
+                    <Tag color="orange">{lock?.holder_email ?? "Locked"}</Tag>
+                  ) : (
+                    <Typography.Text type="secondary">—</Typography.Text>
+                  )}
+                  {adminOk && held ? (
+                    <Button
+                      size="small"
+                      danger
+                      onClick={() => void onForceUnlock(row.id)}
+                    >
+                      Force unlock
+                    </Button>
+                  ) : null}
+                </Space>
+              );
+            },
           },
           {
             title: "Annotate",

@@ -29,6 +29,16 @@
 | Prometheus 起步告警 | DONE（`deploy/observability/alerts.yml`） |
 | 运维手册起步 | DONE（`docs/04-运维与运营/运维手册.md`） |
 
+## 工作室加深（2026-12-03）
+
+| 切片 | 状态 |
+|------|------|
+| 1 文本划词 | DONE |
+| 2 音频波形拖选 | DONE |
+| 3 视频时间轴 | DONE |
+| 4 列表锁 + admin 强解 | DONE（本变更） |
+
 ## 仍可选（非硬缺口）
 
 邮件通知、全局管理后台、真 LLM、SSO、OT、像素掩膜、Alertmanager、全页 E2E。
+
