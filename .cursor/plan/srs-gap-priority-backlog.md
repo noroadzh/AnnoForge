@@ -23,4 +23,10 @@
 
 ## 仍可选
 
-SSO、邮件通知、修订可视化 diff、全页 E2E 耗时、真 LLM / 多帧预标、全局管理后台、运维手册与字段级 OpenAPI 归档。
+SSO、邮件通知、全页 E2E 耗时、真 LLM / 多帧预标、全局管理后台、运维手册与字段级 OpenAPI 归档。
+
+## 本轮完成
+
+| 项 | 状态 |
+|----|------|
+| 修订可视化 diff（叠画） | **DONE**（已归档 `openspec/changes/archive/2026-12-03-annotation-revision-visual-diff/`） |

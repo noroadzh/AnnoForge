@@ -1,5 +1,7 @@
 import { Canvas, FabricImage, Point, Polygon, Polyline, Rect } from "fabric";
 import type { AnnotationDto, BBoxPayload, PolygonPayload } from "../../types/annotation";
+import type { DiffKind } from "./annotationDiff";
+import { styleForDiffKind } from "./annotationDiff";
 import { isCandidateAnnotation } from "./candidates";
 import {
   isBBoxPayload,
@@ -212,6 +214,65 @@ export class CanvasController {
       this.canvas.setZoom(zoom);
     }
     this.setTool(this.tool);
+    this.canvas.requestRenderAll();
+  }
+
+  /** Read-only overlay for revision-vs-current compare mode. */
+  loadDiffOverlay(
+    items: Array<AnnotationDto & { diffKind: DiffKind }>,
+  ): void {
+    const bg = this.canvas.backgroundImage;
+    const vpt = this.canvas.viewportTransform?.slice() as number[] | undefined;
+    const zoom = this.canvas.getZoom();
+    this.canvas.clear();
+    if (bg) {
+      this.canvas.backgroundImage = bg;
+    }
+    for (const item of items) {
+      const style = styleForDiffKind(item.diffKind);
+      if (item.ann_type === "bbox" && isBBoxPayload(item.payload)) {
+        const props = rectPropsFromPayload(item.payload);
+        const rect = new Rect({
+          ...props,
+          ...style,
+          strokeWidth: 2,
+          objectCaching: false,
+          selectable: false,
+          evented: false,
+        });
+        this.tagObject(rect, item);
+        this.canvas.add(rect);
+      } else if (
+        (item.ann_type === "polygon" || item.ann_type === "segmentation") &&
+        isPolygonPayload(item.payload)
+      ) {
+        const points = polygonPointsFromPayload(item.payload);
+        const poly = new Polygon(points, {
+          ...style,
+          strokeWidth: 2,
+          objectCaching: false,
+          left: 0,
+          top: 0,
+          originX: "left",
+          originY: "top",
+          selectable: false,
+          evented: false,
+          lockScalingX: true,
+          lockScalingY: true,
+        });
+        this.tagObject(poly, item);
+        this.canvas.add(poly);
+      }
+    }
+    if (vpt) {
+      this.canvas.setViewportTransform(
+        vpt as [number, number, number, number, number, number],
+      );
+      this.canvas.setZoom(zoom);
+    }
+    this.canvas.selection = false;
+    this.canvas.defaultCursor = "default";
+    this.canvas.discardActiveObject();
     this.canvas.requestRenderAll();
   }
 

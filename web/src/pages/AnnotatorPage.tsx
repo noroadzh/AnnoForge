@@ -18,6 +18,13 @@ import {
   restoreAnnotationRevision,
   type AnnotationRevision,
 } from "../api/annotationRevisions";
+import {
+  buildDiffOverlayItems,
+  diffAnnotations,
+  fromRevisionItem,
+  nonGeometryDiffRows,
+  type DiffBucket,
+} from "../features/annotation/annotationDiff";
 import { fromApiItem } from "../features/annotation/ShapeSerializer";
 import {
   acquireTaskLock,
@@ -80,7 +87,11 @@ export function AnnotatorPage() {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyRows, setHistoryRows] = useState<AnnotationRevision[]>([]);
-  const readOnly = (!roleLoading && !canAnnotate) || Boolean(lockBlocked);
+  const [compareMode, setCompareMode] = useState(false);
+  const [compareVersion, setCompareVersion] = useState<number | null>(null);
+  const [compareBucket, setCompareBucket] = useState<DiffBucket | null>(null);
+  const readOnly =
+    (!roleLoading && !canAnnotate) || Boolean(lockBlocked) || compareMode;
 
   const version = useAnnotationStore((s) => s.version);
   const items = useAnnotationStore((s) => s.items);
@@ -378,13 +389,13 @@ export function AnnotatorPage() {
 
   useEffect(() => {
     const c = controllerRef.current;
-    if (!c || loading) return;
+    if (!c || loading || compareMode) return;
     if (task?.modality === "video") {
       c.loadFromItems(filterItemsNearTime(items, currentTime));
       return;
     }
     c.loadFromItems(items);
-  }, [items, loading, task?.modality, currentTime]);
+  }, [items, loading, task?.modality, currentTime, compareMode]);
 
   useEffect(() => {
     if (task?.modality !== "video") return;
@@ -584,16 +595,58 @@ export function AnnotatorPage() {
     }
   }
 
+  function onExitCompare() {
+    setCompareMode(false);
+    setCompareVersion(null);
+    setCompareBucket(null);
+    const c = controllerRef.current;
+    if (!c) return;
+    const current = useAnnotationStore.getState().items;
+    if (task?.modality === "video") {
+      c.loadFromItems(filterItemsNearTime(current, currentTime));
+    } else {
+      c.loadFromItems(current);
+    }
+    if (!roleLoading && canAnnotate && !lockBlocked) {
+      c.setTool(tool);
+    } else {
+      c.setTool("pan");
+    }
+  }
+
+  function onCompareRevision(row: AnnotationRevision) {
+    const revisionItems = row.items_json
+      .map(fromRevisionItem)
+      .filter((x): x is NonNullable<typeof x> => x !== null);
+    if (revisionItems.length === 0 && row.items_json.length > 0) {
+      message.warning("Revision items could not be parsed");
+      return;
+    }
+    const current = useAnnotationStore.getState().items;
+    const bucket = diffAnnotations(revisionItems, current);
+    const curMap = new Map(
+      current.filter((x) => x.id).map((x) => [x.id as string, x]),
+    );
+    const overlay = buildDiffOverlayItems(bucket, curMap);
+    setCompareBucket(bucket);
+    setCompareVersion(row.version);
+    setCompareMode(true);
+    setHistoryOpen(false);
+    controllerRef.current?.loadDiffOverlay(overlay);
+    message.info(`Comparing revision v${row.version} vs current`);
+  }
+
   async function onRestoreRevision(revisionId: string) {
-    if (readOnly) return;
+    if ((!roleLoading && !canAnnotate) || Boolean(lockBlocked)) return;
+    if (compareMode) onExitCompare();
     try {
       const data = await restoreAnnotationRevision(taskId, revisionId, version);
-      const items = data.items
+      const nextItems = data.items
         .map(fromApiItem)
         .filter((x): x is NonNullable<typeof x> => x !== null);
       useAnnotationStore.setState({
         version: data.version,
-        items,
+        items: nextItems,
         dirty: false,
         conflict: false,
       });
@@ -651,8 +704,17 @@ export function AnnotatorPage() {
           </Typography.Text>
         </div>
         <Space>
+          {compareMode ? (
+            <Button type="primary" danger onClick={onExitCompare}>
+              Exit compare
+              {compareVersion != null ? ` (v${compareVersion})` : ""}
+            </Button>
+          ) : null}
           <Button onClick={() => void onOpenHistory()}>History</Button>
-          <Button onClick={() => void onReload()} disabled={loading || saving}>
+          <Button
+            onClick={() => void onReload()}
+            disabled={loading || saving || compareMode}
+          >
             Reload
           </Button>
           {!readOnly ? (
@@ -985,11 +1047,58 @@ export function AnnotatorPage() {
         </Space>
       )}
 
+      {compareMode && compareBucket ? (
+        <Alert
+          type="info"
+          showIcon
+          message={
+            compareVersion != null
+              ? `Comparing revision v${compareVersion} vs current canvas`
+              : "Compare mode"
+          }
+          description={
+            <Space direction="vertical" size="small" style={{ width: "100%" }}>
+              <Typography.Text>
+                Legend:{" "}
+                <span style={{ color: "#52c41a" }}>green</span> only in revision
+                {" · "}
+                <span style={{ color: "#ff4d4f" }}>red</span> only in current
+                {" · "}
+                <span style={{ color: "#faad14" }}>amber</span> geometry changed
+                (amber=revision, red dashed=current)
+              </Typography.Text>
+              {nonGeometryDiffRows(compareBucket).length ? (
+                <Table
+                  size="small"
+                  pagination={false}
+                  rowKey={(r) => `${r.kind}-${r.id}`}
+                  dataSource={nonGeometryDiffRows(compareBucket)}
+                  columns={[
+                    { title: "Kind", dataIndex: "kind", width: 90 },
+                    { title: "Type", dataIndex: "ann_type" },
+                    { title: "Label", dataIndex: "label_id" },
+                    {
+                      title: "Id",
+                      dataIndex: "id",
+                      render: (id: string) => id.slice(0, 8),
+                    },
+                  ]}
+                />
+              ) : (
+                <Typography.Text type="secondary">
+                  No non-geometry diffs
+                </Typography.Text>
+              )}
+            </Space>
+          }
+        />
+      ) : null}
+
       <Drawer
         title="Annotation history"
         open={historyOpen}
         onClose={() => setHistoryOpen(false)}
-        width={480}
+        width={520}
       >
         <Table
           rowKey="id"
@@ -1016,16 +1125,23 @@ export function AnnotatorPage() {
             },
             {
               title: "",
-              key: "restore",
-              width: 88,
+              key: "actions",
+              width: 160,
               render: (_: unknown, row: AnnotationRevision) => (
-                <Button
-                  size="small"
-                  disabled={readOnly}
-                  onClick={() => void onRestoreRevision(row.id)}
-                >
-                  Restore
-                </Button>
+                <Space size="small">
+                  <Button size="small" onClick={() => onCompareRevision(row)}>
+                    Compare
+                  </Button>
+                  <Button
+                    size="small"
+                    disabled={
+                      (!roleLoading && !canAnnotate) || Boolean(lockBlocked)
+                    }
+                    onClick={() => void onRestoreRevision(row.id)}
+                  >
+                    Restore
+                  </Button>
+                </Space>
               ),
             },
           ]}

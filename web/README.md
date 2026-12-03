@@ -35,7 +35,7 @@ cd web && npm run dev
 - `/login`、`/register`
 - `/projects`、`/projects/:id`（任务列表：状态筛选 / 行内改状态 + 创建）
 - `/projects/:projectId/settings` — 成员、标签 schema、标注 JSON 导出
-- `/projects/:projectId/tasks/:taskId` — 图像标注器（bbox + 多边形，平移/缩放/适配）
+- `/projects/:projectId/tasks/:taskId` — 图像标注器（bbox + 多边形，平移/缩放/适配）；History 支持相对当前画布的修订叠画对比
 
 ### 标注器图片来源
 
