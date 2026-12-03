@@ -31,6 +31,8 @@ class AuthService:
         user = await self.users.get_by_email(email.lower())
         if user is None or not verify_password(password, user.password_hash):
             raise AppError("UNAUTHORIZED", "Invalid email or password", status_code=401)
+        if not user.is_active:
+            raise AppError("UNAUTHORIZED", "User is disabled", status_code=401)
         return create_access_token(user_id=user.id, settings=self.settings)
 
     async def update_profile(self, user: User, *, display_name: str) -> User:

@@ -3,6 +3,10 @@ from uuid import UUID
 from pydantic import BaseModel, EmailStr
 
 
+class AdminMeOut(BaseModel):
+    is_platform_admin: bool
+
+
 class AdminUserOut(BaseModel):
     id: UUID
     email: EmailStr

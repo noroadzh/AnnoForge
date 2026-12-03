@@ -22,6 +22,8 @@ from app.main import create_app
 
 @pytest.fixture
 async def client():
+    # Pin env to this fixture's DB so unit db_session cannot leak a different URL.
+    os.environ["ANNOFORGE_DATABASE_URL"] = f"sqlite+aiosqlite:///{_DB}"
     get_settings.cache_clear()
     reset_engine()
     # Reload celery conf after settings clear

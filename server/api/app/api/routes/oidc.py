@@ -1,9 +1,8 @@
-"""OIDC SSO starter (O7). Disabled unless ANNOFORGE_OIDC_ISSUER is set."""
+"""OIDC SSO (1.0): discovery + authorization code + PKCE."""
 
 from __future__ import annotations
 
 import secrets
-from urllib.parse import urlencode
 
 from fastapi import APIRouter
 from fastapi.responses import RedirectResponse
@@ -13,26 +12,16 @@ from app.core.errors import AppError
 from app.core.security import create_access_token, hash_password
 from app.db.models import User
 from app.repositories.user_repo import UserRepository
+from app.services.oidc_service import OidcService
 
 router = APIRouter(prefix="/auth/oidc", tags=["oidc"])
 
 
 @router.get("/login")
 async def oidc_login(settings: AppSettings) -> RedirectResponse:
-    if not settings.oidc_issuer or not settings.oidc_client_id:
-        raise AppError("NOT_IMPLEMENTED", "OIDC is not configured", status_code=501)
-    state = secrets.token_urlsafe(16)
-    authorize = settings.oidc_issuer.rstrip("/") + "/authorize"
-    qs = urlencode(
-        {
-            "client_id": settings.oidc_client_id,
-            "response_type": "code",
-            "scope": "openid email profile",
-            "redirect_uri": settings.oidc_redirect_uri,
-            "state": state,
-        }
-    )
-    return RedirectResponse(f"{authorize}?{qs}", status_code=302)
+    service = OidcService(settings)
+    url = await service.authorization_redirect_url()
+    return RedirectResponse(url, status_code=302)
 
 
 @router.get("/callback")
@@ -42,23 +31,47 @@ async def oidc_callback(
     code: str | None = None,
     state: str | None = None,
 ) -> RedirectResponse:
-    """Starter callback without full token exchange — production must redeem `code`."""
-    if not settings.oidc_issuer or not settings.oidc_client_id:
-        raise AppError("NOT_IMPLEMENTED", "OIDC is not configured", status_code=501)
+    service = OidcService(settings)
+    service.require_configured()
     if not code:
         raise AppError("VALIDATION_ERROR", "Missing code", status_code=422)
-    email = f"oidc_{(state or 'user')[:40]}@oidc.local".lower()
+    if not state:
+        raise AppError("VALIDATION_ERROR", "Missing state", status_code=422)
+
+    code_verifier = service.parse_state(state)
+    discovery = await service.discover()
+    tokens = await service.exchange_code(
+        code=code, code_verifier=code_verifier, discovery=discovery
+    )
+    email = await service.email_from_tokens(
+        tokens.get("id_token") if isinstance(tokens.get("id_token"), str) else None,
+        tokens.get("access_token") if isinstance(tokens.get("access_token"), str) else None,
+        discovery.get("userinfo_endpoint")
+        if isinstance(discovery.get("userinfo_endpoint"), str)
+        else None,
+        jwks_uri=discovery.get("jwks_uri")
+        if isinstance(discovery.get("jwks_uri"), str)
+        else None,
+        audience=settings.oidc_client_id,
+        issuer=discovery.get("issuer")
+        if isinstance(discovery.get("issuer"), str)
+        else settings.oidc_issuer.rstrip("/"),
+    )
+
     users = UserRepository(db)
     user = await users.get_by_email(email)
     if user is None:
         user = User(
             email=email,
             password_hash=hash_password(secrets.token_urlsafe(24)),
-            display_name="OIDC User",
+            display_name=email.split("@")[0],
         )
         await users.add(user)
         await db.commit()
         await db.refresh(user)
+    elif not user.is_active:
+        raise AppError("UNAUTHORIZED", "User is disabled", status_code=401)
+
     token = create_access_token(user_id=user.id, settings=settings)
     dest = f"{settings.web_public_origin.rstrip('/')}/login?oidc_token={token}"
     return RedirectResponse(dest, status_code=302)

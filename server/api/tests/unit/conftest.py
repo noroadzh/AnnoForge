@@ -6,6 +6,8 @@ from pathlib import Path
 _DB = Path(__file__).resolve().parents[2] / "data" / "unit_test.db"
 _DB.parent.mkdir(parents=True, exist_ok=True)
 
+# Do not override a DATABASE_URL already set by parent integration conftest.
+_PARENT_DATABASE_URL = os.environ.get("ANNOFORGE_DATABASE_URL")
 os.environ.setdefault("ANNOFORGE_DATABASE_URL", f"sqlite+aiosqlite:///{_DB}")
 os.environ.setdefault("ANNOFORGE_JWT_SECRET", "unit-test-secret-key-32bytes-min!")
 os.environ.setdefault("ANNOFORGE_DB_AUTO_CREATE", "true")
@@ -30,6 +32,7 @@ def settings() -> Settings:
 @pytest.fixture
 async def db_session():
     # Force dedicated DB so parent integration conftest env does not leak in.
+    prev_url = os.environ.get("ANNOFORGE_DATABASE_URL")
     os.environ["ANNOFORGE_DATABASE_URL"] = f"sqlite+aiosqlite:///{_DB}"
     get_settings.cache_clear()
     reset_engine()
@@ -42,4 +45,12 @@ async def db_session():
     async with factory() as session:
         yield session
     reset_engine()
+    get_settings.cache_clear()
+    # Restore parent URL so integration `client` fixture keeps its own DB file.
+    if prev_url is not None:
+        os.environ["ANNOFORGE_DATABASE_URL"] = prev_url
+    elif _PARENT_DATABASE_URL is not None:
+        os.environ["ANNOFORGE_DATABASE_URL"] = _PARENT_DATABASE_URL
+    else:
+        os.environ.pop("ANNOFORGE_DATABASE_URL", None)
     get_settings.cache_clear()

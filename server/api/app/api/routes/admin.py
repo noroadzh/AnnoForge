@@ -2,13 +2,23 @@ from fastapi import APIRouter
 from sqlalchemy import select
 from uuid import UUID
 
-from app.api.schemas.admin import AdminProjectOut, AdminUserDisableIn, AdminUserOut
+from app.api.schemas.admin import (
+    AdminMeOut,
+    AdminProjectOut,
+    AdminUserDisableIn,
+    AdminUserOut,
+)
 from app.core.deps import AppSettings, CurrentUser, DbSession
 from app.core.errors import AppError
 from app.db.models import Project, User
-from app.services.platform_admin import require_platform_admin
+from app.services.platform_admin import is_platform_admin, require_platform_admin
 
 router = APIRouter(prefix="/admin", tags=["admin"])
+
+
+@router.get("/me", response_model=AdminMeOut)
+async def admin_me(user: CurrentUser, settings: AppSettings) -> AdminMeOut:
+    return AdminMeOut(is_platform_admin=is_platform_admin(user, settings))
 
 
 @router.get("/users", response_model=list[AdminUserOut])

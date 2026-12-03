@@ -63,3 +63,21 @@
 #### 场景：当前 password 错误
 - **当** current_password 错误
 - **则** API 返回 unauthorized
+
+### 需求：可选 OIDC 授权码 + PKCE 登录
+配置 `ANNOFORGE_OIDC_*` 后，系统应通过 discovery、authorization code 与 PKCE 完成 IdP 登录，解析 email，JIT 建或匹配用户，并重定向回 Web 附带本系统 JWT。未配置时返回 501。
+
+#### 场景：未配置返回 501
+- **当** issuer 或 client id 为空
+- **则** `GET /auth/oidc/login` 返回 501
+
+#### 场景：回调签发本地 JWT
+- **当** callback 完成 token 兑换并得到 email
+- **则** 本地用户存在或被创建，且重定向含 `oidc_token`
+
+### 需求：停用用户不可密码登录
+`is_active=false` 的用户使用正确密码登录时仍应被拒绝。
+
+#### 场景：停用用户登录失败
+- **当** 停用用户提交正确凭证到 `/auth/login`
+- **则** API 返回 401

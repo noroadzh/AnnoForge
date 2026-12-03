@@ -2,6 +2,7 @@ import { Alert, Button, Space, Table, Typography, message } from "antd";
 import { useEffect, useState } from "react";
 import { ApiError } from "../api/http";
 import {
+  fetchAdminMe,
   listAdminProjects,
   listAdminUsers,
   setAdminUserActive,
@@ -14,15 +15,25 @@ export function AdminPage() {
   const [projects, setProjects] = useState<AdminProject[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isPlatformAdmin, setIsPlatformAdmin] = useState<boolean | null>(null);
 
   async function refresh() {
     setLoading(true);
     setError(null);
     try {
+      const me = await fetchAdminMe();
+      if (!me.is_platform_admin) {
+        setIsPlatformAdmin(false);
+        setUsers([]);
+        setProjects([]);
+        return;
+      }
+      setIsPlatformAdmin(true);
       const [u, p] = await Promise.all([listAdminUsers(), listAdminProjects()]);
       setUsers(u);
       setProjects(p);
     } catch (e) {
+      setIsPlatformAdmin(false);
       setError(e instanceof ApiError ? e.message : "Admin access denied or failed");
     } finally {
       setLoading(false);
@@ -43,6 +54,18 @@ export function AdminPage() {
     }
   }
 
+  if (isPlatformAdmin === false) {
+    return (
+      <Space direction="vertical" size="large" style={{ width: "100%" }}>
+        <Typography.Title level={3} style={{ margin: 0 }}>
+          Platform admin
+        </Typography.Title>
+        <Alert type="warning" message="not a platform admin" showIcon />
+        {error ? <Alert type="error" message={error} showIcon /> : null}
+      </Space>
+    );
+  }
+
   return (
     <Space direction="vertical" size="large" style={{ width: "100%" }}>
       <Typography.Title level={3} style={{ margin: 0 }}>
@@ -55,7 +78,7 @@ export function AdminPage() {
       <Typography.Title level={5}>Users</Typography.Title>
       <Table
         rowKey="id"
-        loading={loading}
+        loading={loading || isPlatformAdmin === null}
         dataSource={users}
         pagination={false}
         columns={[
@@ -79,7 +102,7 @@ export function AdminPage() {
       <Typography.Title level={5}>Projects</Typography.Title>
       <Table
         rowKey="id"
-        loading={loading}
+        loading={loading || isPlatformAdmin === null}
         dataSource={projects}
         pagination={false}
         columns={[

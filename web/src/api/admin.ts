@@ -1,5 +1,9 @@
 import { apiFetch } from "./http";
 
+export type AdminMe = {
+  is_platform_admin: boolean;
+};
+
 export type AdminUser = {
   id: string;
   email: string;
@@ -12,6 +16,10 @@ export type AdminProject = {
   name: string;
   status: string;
 };
+
+export function fetchAdminMe(): Promise<AdminMe> {
+  return apiFetch<AdminMe>("/admin/me");
+}
 
 export function listAdminUsers(): Promise<AdminUser[]> {
   return apiFetch<AdminUser[]>("/admin/users");

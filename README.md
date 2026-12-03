@@ -28,15 +28,13 @@ Python 后端全部在 `server/`，前端全部在 `web/`。文档索引见 [`do
 
 ## 开发状态
 
-**基线可用（产品化 Wave 1–3 已闭环）：**
+**1.0（首发能力已闭环）：**
 
-- `server/api`：JWT 认证、项目/任务/标注、媒体上传与 `GET …/tasks/{id}/media`、预标注作业、导出（COCO / YOLO / VOC / preferences）、assignee / 质检、账号自助、项目 `/stats`、`/metrics`、任务 soft lock、标注修订与恢复  
-- `server/ml`：`mock-detect` / `yolo-detect` / `sam-segment` / `llm-preference`；YOLO/SAM 默认 **stub**，配置 `*_WEIGHTS` 后可 **real**；LLM 适配器当前始终 stub  
-- `web/`：登录注册、项目导航、图像 bbox/多边形、视频/文本/音频/LLM 偏好标注、预标注与 WS、我的任务 / 质检 / 账号 / 进度看板  
+- `server/api`：JWT + 可选 OIDC（discovery / authorization code / PKCE）、项目/任务/标注、媒体、预标注、导出（COCO / YOLO / VOC / preferences）、质检、soft lock、修订、邮件通知、平台管理后台  
+- `server/ml`：`mock-detect` / `yolo-detect` / `sam-segment` / `llm-preference`；YOLO/SAM/LLM 默认 **stub**，配置权重或 `LLM_*` 后可 **real**  
+- `web/`：图像 bbox/多边形/分割 + **掩膜画刷**、视频/文本/音频/LLM 偏好、预标注与 WS、质检、进度、平台 Admin（超管可见）  
 
-**工作室加深：** 文本划词、音频波形拖选、视频时间轴、任务列表锁徽标与 admin 强解。  
-**M4：** [运维手册](./docs/04-运维与运营/运维手册.md)、[OpenAPI](./docs/02-需求与设计/openapi/)、obs `alerts.yml`。  
-**可选增强程序（进行中）：** Alertmanager → E2E → 邮件 → 管理后台 → 真 LLM / 掩膜 / SSO / OT（见 backlog；后四项需修订 ADR）。
+工作室加深与 M4 运维/OpenAPI/obs（含 Alertmanager）已纳入 1.0。协作保持 soft lock（不做 OT，见 ADR 0012）。
 
 ### Docker Compose（推荐联调）
 

@@ -55,7 +55,12 @@ import {
   paintVideoFrameToCanvas,
   stampGeometryTime,
 } from "../features/annotation/videoTime";
-import { canvasToPngB64, makeMaskAnnotation } from "../features/annotation/maskBrush";
+import {
+  canvasToPngB64,
+  clearMask,
+  makeMaskAnnotation,
+  paintDisk,
+} from "../features/annotation/maskBrush";
 import { VideoTimeline } from "../features/annotation/VideoTimeline";
 import {
   formatSpanLabel,
@@ -82,6 +87,8 @@ const LOCK_HEARTBEAT_MS = 60_000;
 export function AnnotatorPage() {
   const { projectId = "", taskId = "" } = useParams();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const maskOverlayRef = useRef<HTMLCanvasElement | null>(null);
+  const maskDrawingRef = useRef(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const controllerRef = useRef<CanvasController | null>(null);
   const labelRef = useRef("object");
@@ -133,6 +140,7 @@ export function AnnotatorPage() {
   const [labelId, setLabelId] = useState("object");
   const [imageOverride, setImageOverride] = useState("");
   const [tool, setTool] = useState<AnnotatorTool>("bbox");
+  const [brushRadius, setBrushRadius] = useState(12);
   const [taskError, setTaskError] = useState<string | null>(null);
   const [accepting, setAccepting] = useState(false);
   const [discarding, setDiscarding] = useState(false);
@@ -526,7 +534,40 @@ export function AnnotatorPage() {
   const isPrefTask = task?.modality === "llm_preference";
   const isVideoTask = task?.modality === "video";
   const isAudioTask = task?.modality === "audio";
+  const isImageTask =
+    Boolean(task) && !isTextTask && !isPrefTask && !isVideoTask && !isAudioTask;
+  const maskMode = tool === "mask" && !readOnly && isImageTask;
   const prefMeta = readPreferenceMeta(task?.meta_json);
+
+  useEffect(() => {
+    if (!maskMode) return;
+    const overlay = maskOverlayRef.current;
+    if (!overlay) return;
+    const size = controllerRef.current?.getImageSize() ?? { w: 800, h: 600 };
+    if (overlay.width !== size.w || overlay.height !== size.h) {
+      overlay.width = size.w;
+      overlay.height = size.h;
+    }
+    const fabricEl = canvasRef.current;
+    const container = fabricEl?.parentElement;
+    if (container) {
+      overlay.style.width = `${container.clientWidth}px`;
+      overlay.style.height = `${container.clientHeight}px`;
+      overlay.style.left = `${container.offsetLeft}px`;
+      overlay.style.top = `${container.offsetTop}px`;
+    }
+  }, [maskMode, task, imageOverride]);
+
+  function paintMaskAt(e: { clientX: number; clientY: number }) {
+    const canvas = maskOverlayRef.current;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
+    const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
+    paintDisk(ctx, x, y, brushRadius);
+  }
 
   useEffect(() => {
     if (!isVideoTask) return;
@@ -1008,8 +1049,44 @@ export function AnnotatorPage() {
                 </Space>
               </>
             ) : null}
-            <div style={{ overflow: "auto", border: "1px solid #d9d9d9", background: "#fff" }}>
+            <div
+              style={{
+                position: "relative",
+                overflow: "auto",
+                border: "1px solid #d9d9d9",
+                background: "#fff",
+              }}
+            >
               <canvas ref={canvasRef} />
+              {maskMode ? (
+                <canvas
+                  ref={maskOverlayRef}
+                  style={{
+                    position: "absolute",
+                    left: 0,
+                    top: 0,
+                    zIndex: 5,
+                    opacity: 0.45,
+                    cursor: "crosshair",
+                    touchAction: "none",
+                  }}
+                  onPointerDown={(e) => {
+                    maskDrawingRef.current = true;
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                    paintMaskAt(e);
+                  }}
+                  onPointerMove={(e) => {
+                    if (!maskDrawingRef.current) return;
+                    paintMaskAt(e);
+                  }}
+                  onPointerUp={() => {
+                    maskDrawingRef.current = false;
+                  }}
+                  onPointerCancel={() => {
+                    maskDrawingRef.current = false;
+                  }}
+                />
+              ) : null}
             </div>
           </Space>
           <Space direction="vertical" style={{ width: 280 }}>
@@ -1028,6 +1105,7 @@ export function AnnotatorPage() {
                       { label: "BBox", value: "bbox" },
                       { label: "Polygon", value: "polygon" },
                       { label: "Segment", value: "segmentation" },
+                      ...(isImageTask ? [{ label: "Mask", value: "mask" as const }] : []),
                       { label: "Select", value: "select" },
                       { label: "Pan", value: "pan" },
                     ]
@@ -1036,12 +1114,58 @@ export function AnnotatorPage() {
             <Button onClick={() => controllerRef.current?.fitToView()}>Fit</Button>
             <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
               Polygon/Segment: click vertices, double-click or Enter to close, Esc to
-              cancel. Segment remains polygon-approx; upload PNG for pixel `mask`. Wheel
-              zooms; Pan tool drags the view.
+              cancel. Segment remains polygon-approx. Mask brush draws on the image
+              overlay; PNG upload remains available. Wheel zooms; Pan tool drags the
+              view.
             </Typography.Paragraph>
-            {!readOnly && !isVideoTask && !isTextTask && !isAudioTask && !isPrefTask ? (
-              <Space direction="vertical" size="small">
-                <Typography.Text strong>Pixel mask (PNG)</Typography.Text>
+            {!readOnly && isImageTask ? (
+              <Space direction="vertical" size="small" style={{ width: "100%" }}>
+                <Typography.Text strong>Mask brush</Typography.Text>
+                <Typography.Text type="secondary">
+                  Select the Mask tool, paint on the image, then Commit. Brush size:{" "}
+                  {brushRadius}px
+                </Typography.Text>
+                <Slider
+                  min={2}
+                  max={64}
+                  value={brushRadius}
+                  onChange={(value) =>
+                    setBrushRadius(Array.isArray(value) ? value[0] : value)
+                  }
+                />
+                <Space wrap>
+                  <Button
+                    disabled={!maskMode}
+                    onClick={() => {
+                      const canvas = maskOverlayRef.current;
+                      const ctx = canvas?.getContext("2d");
+                      if (!canvas || !ctx) return;
+                      clearMask(ctx, canvas.width, canvas.height);
+                    }}
+                  >
+                    Clear
+                  </Button>
+                  <Button
+                    type="primary"
+                    disabled={!maskMode}
+                    onClick={() => {
+                      const canvas = maskOverlayRef.current;
+                      if (!canvas) return;
+                      setLocalItems([
+                        ...items,
+                        makeMaskAnnotation(labelId, {
+                          width: canvas.width,
+                          height: canvas.height,
+                          png_b64: canvasToPngB64(canvas),
+                        }),
+                      ]);
+                      message.success("Mask annotation added");
+                    }}
+                  >
+                    Commit mask
+                  </Button>
+                </Space>
+                <Typography.Text type="secondary">Or upload PNG</Typography.Text>
                 <input
                   type="file"
                   accept="image/png"
@@ -1104,7 +1228,7 @@ export function AnnotatorPage() {
                     type="info"
                     showIcon
                     message="Selected model is in stub mode"
-                    description="Set YOLO_WEIGHTS / SAM_WEIGHTS on the ML service for real inference (LLM stays stub)."
+                    description="Set YOLO_WEIGHTS / SAM_WEIGHTS / LLM_* on the ML service for real inference."
                   />
                 ) : null}
                 <Button

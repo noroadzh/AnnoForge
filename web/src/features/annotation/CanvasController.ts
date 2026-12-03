@@ -20,7 +20,13 @@ const STATUS_KEY = "annStatus";
 const MODEL_KEY = "annModel";
 const TYPE_KEY = "annType";
 
-export type AnnotatorTool = "bbox" | "polygon" | "segmentation" | "select" | "pan";
+export type AnnotatorTool =
+  | "bbox"
+  | "polygon"
+  | "segmentation"
+  | "select"
+  | "pan"
+  | "mask";
 
 function styleFor(
   dto: Pick<AnnotationDto, "source" | "status"> & { ann_type?: string },
@@ -98,15 +104,21 @@ export class CanvasController {
     this.canvas.dispose();
   }
 
+  /** Pixel size of the loaded background image (before fit zoom). */
+  getImageSize(): { w: number; h: number } {
+    return { ...this.imageSize };
+  }
+
   setTool(tool: AnnotatorTool): void {
     this.cancelPolygonDraft();
     this.tool = tool;
     const drawing = tool === "bbox" || isPolyDrawTool(tool);
     const panning = tool === "pan";
+    const masking = tool === "mask";
     this.canvas.selection = tool === "select";
     this.canvas.defaultCursor = panning
       ? "grab"
-      : drawing
+      : drawing || masking
         ? "crosshair"
         : "default";
     this.canvas.forEachObject((obj) => {
