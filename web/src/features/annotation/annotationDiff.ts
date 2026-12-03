@@ -35,11 +35,11 @@ function geometryEqual(a: AnnotationDto, b: AnnotationDto): boolean {
     isPolygonPayload(a.payload) &&
     isPolygonPayload(b.payload)
   ) {
-    if (a.payload.points.length !== b.payload.points.length) return false;
+    // 收窄只对当前作用域生效，回调里的 b.payload 会退回联合类型（TS2339），先取出局部变量
+    const bPoints = b.payload.points;
+    if (a.payload.points.length !== bPoints.length) return false;
     return a.payload.points.every(
-      (p, i) =>
-        nearlyEq(p[0], b.payload.points[i][0]) &&
-        nearlyEq(p[1], b.payload.points[i][1]),
+      (p, i) => nearlyEq(p[0], bPoints[i][0]) && nearlyEq(p[1], bPoints[i][1]),
     );
   }
   return false;
