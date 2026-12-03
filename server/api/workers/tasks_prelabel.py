@@ -10,7 +10,7 @@ from app.repositories.task_repo import TaskRepository
 from app.services.media_service import MediaService
 from app.services.prelabel_infer_input import (
     build_infer_input,
-    parse_prelabel_times,
+    resolve_video_frame_times,
     stamp_payload_t,
 )
 from workers.celery_app import celery_app
@@ -59,7 +59,7 @@ async def _run_job(job_id: UUID) -> None:
                         media_bytes = data
                     job_params = job.params_json if isinstance(job.params_json, dict) else {}
                     times = (
-                        parse_prelabel_times(job_params)
+                        resolve_video_frame_times(job_params)
                         if task.modality == "video"
                         else None
                     )

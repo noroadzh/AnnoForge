@@ -138,6 +138,10 @@ def build_infer_input(
     }
 
 
+MAX_SAMPLE_FRAMES = 30
+DEFAULT_SAMPLE_FRAMES = 10
+
+
 def parse_prelabel_times(params: dict[str, Any] | None) -> list[float] | None:
     """Return ``params.times`` as floats, or None if absent/empty."""
     if not params:
@@ -151,4 +155,50 @@ def parse_prelabel_times(params: dict[str, Any] | None) -> list[float] | None:
             out.append(float(item))
         except (TypeError, ValueError):
             continue
+    return out or None
+
+
+def resolve_video_frame_times(params: dict[str, Any] | None) -> list[float] | None:
+    """Resolve video frame times from explicit ``times`` or uniform sampling.
+
+    Precedence: ``times`` > ``interval_sec`` sampling > None (poster/first frame).
+    """
+    explicit = parse_prelabel_times(params)
+    if explicit:
+        return explicit[:MAX_SAMPLE_FRAMES]
+    if not params:
+        return None
+    raw_interval = params.get("interval_sec")
+    if raw_interval is None:
+        return None
+    try:
+        interval = float(raw_interval)
+    except (TypeError, ValueError):
+        return None
+    if interval <= 0:
+        return None
+    try:
+        t_start = float(params.get("t_start") or 0)
+    except (TypeError, ValueError):
+        t_start = 0.0
+    t_end: float | None
+    if params.get("t_end") is None:
+        t_end = None
+    else:
+        try:
+            t_end = float(params["t_end"])
+        except (TypeError, ValueError):
+            t_end = None
+    try:
+        max_frames = int(params.get("max_frames") or DEFAULT_SAMPLE_FRAMES)
+    except (TypeError, ValueError):
+        max_frames = DEFAULT_SAMPLE_FRAMES
+    max_frames = max(1, min(max_frames, MAX_SAMPLE_FRAMES))
+    out: list[float] = []
+    t = t_start
+    while len(out) < max_frames:
+        if t_end is not None and t > t_end + 1e-9:
+            break
+        out.append(float(t))
+        t += interval
     return out or None

@@ -94,6 +94,14 @@ class ProjectService:
             raise AppError("CONFLICT", "User already a member", status_code=409)
         membership = Membership(project_id=project_id, user_id=target.id, role=role)
         await self.projects.add_membership(membership)
+        await AuditService(self.db).record(
+            actor_id=user.id,
+            action="member.add",
+            project_id=project_id,
+            resource_type="user",
+            resource_id=target.id,
+            meta={"email": target.email, "role": role},
+        )
         await self.db.commit()
         await self.db.refresh(membership)
         return membership
@@ -108,6 +116,14 @@ class ProjectService:
         if membership is None:
             raise AppError("NOT_FOUND", "Membership not found", status_code=404)
         membership.role = role
+        await AuditService(self.db).record(
+            actor_id=user.id,
+            action="member.role",
+            project_id=project_id,
+            resource_type="user",
+            resource_id=member_user_id,
+            meta={"role": role},
+        )
         await self.db.commit()
         await self.db.refresh(membership)
         return membership
@@ -120,6 +136,14 @@ class ProjectService:
         if membership is None:
             raise AppError("NOT_FOUND", "Membership not found", status_code=404)
         await self.projects.delete_membership(membership)
+        await AuditService(self.db).record(
+            actor_id=user.id,
+            action="member.remove",
+            project_id=project_id,
+            resource_type="user",
+            resource_id=member_user_id,
+            meta={},
+        )
         await self.db.commit()
 
     async def delete(self, user: User, project_id: UUID) -> None:

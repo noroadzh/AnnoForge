@@ -82,3 +82,14 @@ prelabel job 针对 text 或 llm_preference 任务时，系统应使用 task met
 #### 场景：几何候选 stamp t
 - **当** video 任务在时刻 T 完成视觉预标
 - **则** 持久化几何候选 payload 含与 T 一致的 `t`
+
+### 需求：视频预标支持均匀时间采样
+当缺少 `params.times` 时，系统应接受 `params.interval_sec`（及可选 `t_start`/`t_end`/`max_frames`）生成采样时刻列表，抽帧推理并为几何候选 stamp `payload.t`。显式 `params.times` 优先于采样。
+
+#### 场景：按间隔采样
+- **当** video prelabel 提供 `interval_sec` 与 `max_frames` 且无 `times`
+- **则** 系统最多对 `max_frames` 帧按间隔推理
+
+#### 场景：显式 times 优先
+- **当** 同时提供 `times` 与 `interval_sec`
+- **则** 使用 `times`，不按 interval 展开

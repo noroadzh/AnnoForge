@@ -96,3 +96,26 @@ async def test_audit_list_forbidden_for_non_admin(client: AsyncClient) -> None:
         headers=other,
     )
     assert denied.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_member_add_writes_audit(client: AsyncClient) -> None:
+    admin = await _auth(client, "member-audit-admin@example.com")
+    await _auth(client, "member-audit-user@example.com")
+    project = (
+        await client.post(
+            "/api/v1/projects", headers=admin, json={"name": "Members"}
+        )
+    ).json()
+    added = await client.post(
+        f"/api/v1/projects/{project['id']}/members",
+        headers=admin,
+        json={"email": "member-audit-user@example.com", "role": "annotator"},
+    )
+    assert added.status_code == 200
+    events = await client.get(
+        f"/api/v1/projects/{project['id']}/audit-events",
+        headers=admin,
+    )
+    assert events.status_code == 200
+    assert any(e["action"] == "member.add" for e in events.json())

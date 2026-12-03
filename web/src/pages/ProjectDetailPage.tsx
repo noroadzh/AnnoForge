@@ -284,7 +284,11 @@ export function ProjectDetailPage() {
       message.warning("Select at least one task");
       return;
     }
-    const started = await startPrelabel(id, selectedTaskIds);
+    const started = await startPrelabel(id, selectedTaskIds, {
+      interval_sec: 2,
+      max_frames: 10,
+      t_start: 0,
+    });
     if (!started) {
       message.error(usePrelabelStore.getState().error ?? "Prelabel failed to start");
       return;

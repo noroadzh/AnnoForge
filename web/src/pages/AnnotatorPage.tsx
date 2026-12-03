@@ -522,12 +522,8 @@ export function AnnotatorPage() {
     message.info("Reloaded annotations");
   }
 
-  async function onRunPrelabel() {
+  async function runPrelabelJob(params?: Record<string, unknown>) {
     pollAbortRef.current?.abort();
-    const params =
-      task?.modality === "video"
-        ? { times: [Number(currentTime) || 0] }
-        : undefined;
     const started = await startPrelabel(projectId, taskId, params);
     if (!started) {
       message.error(usePrelabelStore.getState().error ?? "Prelabel failed to start");
@@ -547,6 +543,18 @@ export function AnnotatorPage() {
     } else if (done?.status === "failed") {
       message.error(done.error || "Prelabel failed");
     }
+  }
+
+  async function onRunPrelabel() {
+    const params =
+      task?.modality === "video"
+        ? { times: [Number(currentTime) || 0] }
+        : undefined;
+    await runPrelabelJob(params);
+  }
+
+  async function onSamplePrelabel() {
+    await runPrelabelJob({ interval_sec: 2, max_frames: 10, t_start: 0 });
   }
 
   async function onRetryPrelabel() {
@@ -1021,6 +1029,15 @@ export function AnnotatorPage() {
                 >
                   Run prelabel
                 </Button>
+                {isVideoTask ? (
+                  <Button
+                    loading={prelabelRunning}
+                    onClick={() => void onSamplePrelabel()}
+                    disabled={!task}
+                  >
+                    Sample prelabel (2s × 10)
+                  </Button>
+                ) : null}
                 {job?.status === "failed" ? (
                   <Button
                     loading={prelabelRunning}

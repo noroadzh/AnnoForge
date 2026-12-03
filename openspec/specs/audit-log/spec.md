@@ -56,3 +56,10 @@
 #### 场景：恢复创建审计
 - **当** 成员将 revision 恢复到任务上
 - **则** 为该 project 存储 action 为 `annotation.restore` 的审计事件
+
+### 需求：系统记录项目成员变更审计
+管理员添加成员、修改角色或移除成员时，系统应追加 `member.add` / `member.role` / `member.remove` 审计事件。
+
+#### 场景：添加成员创建审计
+- **当** 管理员按 email 添加成员
+- **则** 存储 action 为 `member.add` 的审计事件

@@ -7,6 +7,7 @@ from app.services.prelabel_infer_input import (
     build_infer_input,
     extract_frame_at,
     extract_poster_frame,
+    resolve_video_frame_times,
     stamp_payload_t,
 )
 
@@ -133,3 +134,26 @@ def test_build_infer_input_video_uses_frame_time() -> None:
 
 def test_stamp_payload_t_sets_seconds() -> None:
     assert stamp_payload_t({"x": 1}, 3.5) == {"x": 1, "t": 3.5}
+
+
+def test_resolve_times_prefers_explicit_list() -> None:
+    assert resolve_video_frame_times(
+        {"times": [1.0, 2.0], "interval_sec": 5}
+    ) == [1.0, 2.0]
+
+
+def test_resolve_uniform_sample_interval() -> None:
+    assert resolve_video_frame_times(
+        {"interval_sec": 2, "max_frames": 3, "t_start": 0}
+    ) == [0.0, 2.0, 4.0]
+
+
+def test_resolve_respects_t_end_and_cap() -> None:
+    assert resolve_video_frame_times(
+        {"interval_sec": 1, "max_frames": 50, "t_start": 0, "t_end": 2.5}
+    ) == [0.0, 1.0, 2.0]
+
+
+def test_resolve_none_without_times_or_interval() -> None:
+    assert resolve_video_frame_times({}) is None
+    assert resolve_video_frame_times(None) is None

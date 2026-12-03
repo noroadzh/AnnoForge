@@ -79,3 +79,10 @@ Web 应用应允许 annotator 或 admin 在项目详情页选择一个或多个�
 #### 场景: 图像 prelabel 不变
 - **当** 用户对图像任务运行 prelabel
 - **则** 客户端无需发送视频 `times`
+
+### 需求: 视频标注器可启动采样 prelabel
+视频标注器应提供与「当前帧」不同的均匀采样 prelabel 入口（间隔与最大帧数）。
+
+#### 场景: Sample prelabel 发送间隔参数
+- **当** 用户在视频任务上启动 sample prelabel
+- **则** 创建 job 请求包含 `interval_sec` 与 `max_frames`
