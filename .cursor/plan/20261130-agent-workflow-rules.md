@@ -1,14 +1,14 @@
 # AnnoForge Agent 工作流与 Rules 落地计划
 
-> **For agentic workers:** 本文是已批准设计的可执行清单。实现时按任务勾选；勿擅自脚手架业务代码。
+> **面向 Agent 执行者：** 本文是已批准设计的可执行清单。实现时按任务勾选；勿擅自脚手架业务代码。
 
-**Goal:** 串联 Cursor Plan × Superpowers × OpenSpec，并用 AGENTS.md + `.cursor/rules` 固化技术栈与目录约定。
+**目标：** 串联 Cursor Plan × Superpowers × OpenSpec，并用 AGENTS.md + `.cursor/rules` 固化技术栈与目录约定。
 
-**Architecture:** 分层职责——OpenSpec 管「做什么/验收」，`.cursor/plan/` 管「怎么落代码」，Superpowers 管思考与验证节奏。Python 后端全部在 `server/`（`api` + `ml`），前端在 `web/`。
+**架构：** 分层职责——OpenSpec 管「做什么/验收」，`.cursor/plan/` 管「怎么落代码」，Superpowers 管思考与验证节奏。Python 后端全部在 `server/`（`api` + `ml`），前端在 `web/`。
 
-**Tech Stack:** React 18/19 + TS + Zustand + Fabric.js + Ant Design | FastAPI + PostgreSQL + Redis + Celery + MinIO | ML 独立 FastAPI 于 `server/ml/`
+**技术栈：** React 18/19 + TS + Zustand + Fabric.js + Ant Design | FastAPI + PostgreSQL + Redis + Celery + MinIO | ML 独立 FastAPI 于 `server/ml/`
 
-## Global Constraints
+## 全局约束
 
 - 前端只在 `web/`；Python 后端只在 `server/`（含 `api/`、`ml/`）
 - 状态：Zustand；画布：Fabric.js；UI：Ant Design
@@ -59,15 +59,15 @@ AnnoForge/
 
 ---
 
-## Tasks
+## 任务
 
 ### Task 1: 目录占位与 server README
 
-**Files:**
-- Create: `web/.gitkeep`
-- Create: `server/api/.gitkeep`
-- Create: `server/ml/.gitkeep`
-- Create: `server/README.md`（说明 api/ml 职责与调用关系）
+**文件：**
+- 创建：`web/.gitkeep`
+- 创建：`server/api/.gitkeep`
+- 创建：`server/ml/.gitkeep`
+- 创建：`server/README.md`（说明 api/ml 职责与调用关系）
 
 - [x] 确认 `.cursor/plan/`、`.cursor/rules/`、`web/`、`server/{api,ml}/` 存在
 - [x] 写入 `server/README.md`
@@ -75,8 +75,8 @@ AnnoForge/
 
 ### Task 2: AGENTS.md
 
-**Files:**
-- Create: `AGENTS.md`
+**文件：**
+- 创建：`AGENTS.md`
 
 - [x] 写产品一句话、目录地图、技术硬约束
 - [x] 写开发主链路摘要与跳过条件
@@ -85,12 +85,12 @@ AnnoForge/
 
 ### Task 3: Cursor rules
 
-**Files:**
-- Create: `.cursor/rules/workflow-openspec-superpowers.mdc`
-- Create: `.cursor/rules/architecture.mdc`
-- Create: `.cursor/rules/web-frontend.mdc`
-- Create: `.cursor/rules/server-api.mdc`
-- Create: `.cursor/rules/server-ml.mdc`
+**文件：**
+- 创建：`.cursor/rules/workflow-openspec-superpowers.mdc`
+- 创建：`.cursor/rules/architecture.mdc`
+- 创建：`.cursor/rules/web-frontend.mdc`
+- 创建：`.cursor/rules/server-api.mdc`
+- 创建：`.cursor/rules/server-ml.mdc`
 
 - [x] 每条含正确 YAML frontmatter（description / globs 或 alwaysApply）
 - [x] 内容可执行、尽量精短；含正反例或明确禁止项

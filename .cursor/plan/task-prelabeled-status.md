@@ -1,19 +1,19 @@
-# task-prelabeled-status Implementation Plan
+# task-prelabeled-status 实现计划
 
-> **OpenSpec:** `openspec/changes/task-prelabeled-status/`
+> **OpenSpec：** `openspec/changes/task-prelabeled-status/`
 
-**Goal:** F-PRJ-03 — `prelabeled` status after successful prelabel + filter.
+**目标：** F-PRJ-03 — 预标注成功后任务进入 `prelabeled` 状态 + 筛选。
 
-## Files
+## 文件
 
 - `server/api/app/services/task_service.py`
 - `server/api/workers/tasks_prelabel.py`
 - `server/api/tests/test_prelabel.py` (+ filter test)
 - `web/src/types/task.ts`
 
-## Steps
+## 步骤
 
-- [x] Fail test expecting prelabeled after job
-- [x] Implement ALLOWED + worker
-- [x] Web constant
-- [x] Verify; archive; commit/push
+- [x] 失败测试：作业完成后期望 prelabeled
+- [x] 实现 ALLOWED + worker
+- [x] Web 常量
+- [x] 验证；归档；提交/推送

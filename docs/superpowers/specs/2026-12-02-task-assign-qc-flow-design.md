@@ -1,33 +1,33 @@
-# Design: task-assign-qc-flow (Wave 1)
+# 设计：task-assign-qc-flow（Wave 1）
 
-Approved approach A: lightweight assignee + dedicated QC page + My Tasks.
+已确认方案 A：轻量 `assignee` + 独立质检页 +「我的任务」。
 
-## Scope
+## 范围
 
-- Wire `tasks.assignee_id` (already in DB) through API/UI.
-- Admin assigns project members; annotators see `/my-tasks`; admins review `/projects/:id/review`.
-- Reuse existing Accept/Reject status transitions.
+- 将库表已有字段 `tasks.assignee_id` 贯通 API / UI。
+- 管理员为项目成员分派；标注员看 `/my-tasks`；管理员在 `/projects/:id/review` 质检。
+- 复用既有 Accept / Reject 状态流转。
 
-## Non-goals
+## 非目标
 
-SSO, org tenancy, email notify, OT, visual revision diff, Wave 2–3 pages.
+SSO、组织租户、邮件通知、OT、修订视觉 diff、Wave 2–3 页面。
 
 ## API
 
-- `TaskOut`: `assignee_id`, `assignee_email` (joined).
-- `PATCH /tasks/{id}` body extends with optional `assignee_id` (admin); status rules unchanged.
-- `GET /projects/{id}/tasks?status=&assignee_id=` (admin/member); `assignee_id=me` resolves to current user.
-- `GET /me/tasks?status=` — tasks assigned to current user across accessible projects.
+- `TaskOut`：`assignee_id`、`assignee_email`（关联查询）。
+- `PATCH /tasks/{id}` 请求体扩展可选 `assignee_id`（管理员）；状态规则不变。
+- `GET /projects/{id}/tasks?status=&assignee_id=`（管理员/成员）；`assignee_id=me` 解析为当前用户。
+- `GET /me/tasks?status=` — 当前用户在可访问项目中被分派的任务。
 
 ## Web
 
-- Nav: Projects | My tasks.
-- Project detail: assignee column + admin Select to assign; link to Review.
-- `/my-tasks`: table → open annotator.
-- `/projects/:id/review`: submitted (default) list → open task / Accept / Reject.
+- 导航：Projects | My tasks。
+- 项目详情：分派人列 + 管理员 Select 分派；链到 Review。
+- `/my-tasks`：表格 → 打开标注器。
+- `/projects/:id/review`：默认已提交列表 → 打开任务 / Accept / Reject。
 
-## Roles
+## 角色
 
-- Assign: admin.
-- Annotate assigned + submit: annotator+.
-- QC accept/reject: admin (existing).
+- 分派：admin。
+- 标注已分派任务并提交：annotator+。
+- 质检通过/驳回：admin（既有能力）。

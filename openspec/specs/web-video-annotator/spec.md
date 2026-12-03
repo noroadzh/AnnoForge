@@ -1,28 +1,28 @@
-# web-video-annotator Specification
+# web-video-annotator 规格
 
-## Purpose
+## 目的
 
-Lets annotators scrub a video task, freeze a frame, and draw geometry annotations tagged with that timestamp.
+允许标注员对 video 任务进行 scrub、冻结帧，并绘制带有该时间戳标签的几何标注。
 
-## Requirements
+## 需求
 
-### Requirement: User can scrub video and annotate the current frame
-The web application SHALL provide a video annotator for video-modality tasks with playback/scrubbing and geometry tools on the current frame.
+### 需求: 用户可 scrub 视频并标注当前帧
+Web 应用应为 video modality 任务提供视频标注器，支持播放/scrubbing 及在当前帧上的几何工具。
 
-#### Scenario: Annotate at time t
-- **WHEN** the user seeks to a time and draws a bbox then saves
-- **THEN** the annotation payload includes that time and reloads with the shape at that scrub position
+#### 场景: 在时间 t 标注
+- **当** 用户 seek 到某一时间、绘制 bbox 并保存
+- **则** 标注 payload 包含该 time，并在该 scrub 位置重新加载时带有该形状
 
-### Requirement: Frame-tagged shapes are filtered by scrub time
-The web application SHALL show geometry annotations whose time is near the current scrub position (and may hide others).
+### 需求: 按 scrub 时间筛选带帧标签的形状
+Web 应用应显示 time 接近当前 scrub 位置的几何标注（并可隐藏其他标注）。
 
-#### Scenario: Seek shows matching shapes
-- **WHEN** the user seeks near a previously annotated time
-- **THEN** shapes tagged for that time are visible on the canvas
+#### 场景: seek 后显示匹配形状
+- **当** 用户 seek 到此前已标注时间附近
+- **则** 画布上可见为该 time 标记的形状
 
-### Requirement: Annotator can mark video time intervals
-The web video annotator SHALL allow creating `video_span` annotations with start and end times (seconds) and a label id, persisted with other task annotations.
+### 需求: 标注器可标记视频时间区间
+Web 视频标注器应允许创建带 start 与 end times（秒）及 label id 的 `video_span` 标注，与其他任务标注一并持久化。
 
-#### Scenario: Add span on current scrub range
-- **WHEN** an annotator sets start/end and adds a span
-- **THEN** a video_span item appears in local annotations and is included on save
+#### 场景: 在当前 scrub 范围添加 span
+- **当** annotator 设置 start/end 并添加 span
+- **则** 本地标注中出现 video_span 项，并在保存时包含

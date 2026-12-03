@@ -1,23 +1,23 @@
-# ml-sam-segment Implementation Plan
+# ml-sam-segment 实现计划
 
-> **OpenSpec change:** `openspec/changes/ml-sam-segment/`  
-> **For agentic workers:** REQUIRED SUB-SKILL: subagent-driven-development or executing-plans.
+> **OpenSpec 变更：** `openspec/changes/ml-sam-segment/`  
+> **面向 Agent 执行者：** 必选子技能：subagent-driven-development 或 executing-plans。
 
-**Goal:** Add `sam-segment` ML adapter (stub polygon from image_b64) and expose it to web model fallback/list.
+**目标：** 新增 `sam-segment` ML 适配器（由 image_b64 生成桩 polygon）并暴露给 Web 模型 fallback/列表。
 
-**Architecture:** Mirror YOLO adapter pattern; emit `ann_type: polygon`; reuse existing worker `image_b64` and web models Select.
+**架构：** 镜像 YOLO 适配器模式；输出 `ann_type: polygon`；复用现有 worker `image_b64` 与 Web models Select。
 
-**Tech Stack:** `server/ml` FastAPI adapters; existing prelabel UI.
+**技术栈：** `server/ml` FastAPI adapters；现有 prelabel UI。
 
-## Global Constraints
+## 全局约束
 
-- Primary work in `server/ml`; small `web/` fallback update
-- CI without real SAM weights
-- Verify: `cd server/ml && pytest`；`cd web && npm test && npm run build`
+- 主要在 `server/ml`；少量 `web/` fallback 更新
+- CI 不依赖真实 SAM 权重
+- 验证：`cd server/ml && pytest`；`cd web && npm test && npm run build`
 
-## File map
+## 文件地图
 
-| Path | Role |
+| 路径 | 职责 |
 |------|------|
 | `server/ml/app/adapters/sam.py` | SamSegmentAdapter |
 | `server/ml/app/adapters/registry.py` | register |
@@ -30,23 +30,23 @@
 
 ---
 
-### Task 1: ML adapter (TDD)
+### Task 1: ML 适配器（TDD）
 
-- [x] Stub polygon tests + implement + registry
+- [x] 桩 polygon 测试 + 实现 + registry
 - [x] `pytest` green
 
 ### Task 2: Web fallback
 
-- [x] Add sam-segment to fallback
+- [x] 将 sam-segment 加入 fallback
 - [x] npm test/build
 
-### Task 3: Docs + checkboxes
+### Task 3: 文档 + 复选框
 
-- [x] README; tick tasks
+- [x] README；勾选 tasks
 
-## Spec coverage
+## 规格覆盖
 
-| Capability | Tasks |
+| 能力 | 任务 |
 |------------|-------|
 | `ml-infer` | 1 |
 | `web-prelabel-ui` | 2 |

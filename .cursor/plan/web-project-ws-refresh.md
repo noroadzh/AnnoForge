@@ -1,17 +1,17 @@
-# web-project-ws-refresh Implementation Plan
+# web-project-ws-refresh 实现计划
 
 > **OpenSpec:** `openspec/changes/web-project-ws-refresh/`
 
-**Goal:** F-COL-01 progress + project list WS refresh.
+**目标：** F-COL-01 进度 + 项目列表 WS 刷新。
 
-## Files
+## 文件
 
 - `server/api/workers/tasks_prelabel.py`
 - `web/src/pages/ProjectDetailPage.tsx`
-- optionally AnnotatorPage progress
+- 可选 AnnotatorPage 进度
 
-## Steps
+## 步骤
 
-- [x] Worker progress
+- [x] Worker 进度
 - [x] ProjectDetail socket
-- [x] verify; archive; push
+- [x] 验证；archive；push

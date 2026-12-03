@@ -1,7 +1,7 @@
-# prelabel-celery-ml-mock Implementation Plan
+# prelabel-celery-ml-mock 实现计划
 
 > **OpenSpec:** `openspec/changes/prelabel-celery-ml-mock/`
 
-**Goal:** Async prelabel jobs via Celery + `server/ml` mock infer.
+**目标：** 经 Celery 的异步预标注作业 + `server/ml` mock infer。
 
-**Scope:** `server/api` + `server/ml` only.
+**范围：** 仅 `server/api` + `server/ml`。

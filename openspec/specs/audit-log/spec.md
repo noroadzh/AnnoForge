@@ -1,40 +1,40 @@
-# audit-log Specification
+# audit-log 规格
 
-## Purpose
+## 目的
 
-Records sensitive project operations such as annotation export and project archive for later accountability.
+记录敏感项目操作（如标注导出、项目归档），供后续问责使用。
 
-## Requirements
+## 需求
 
-### Requirement: System records export and archive audit events
-The system SHALL append an audit event when a member successfully exports project annotations (JSON or COCO) or when an admin archives a project. Each event SHALL include actor, project, action name, and optional metadata. Audit events SHALL NOT be updated or deleted by application APIs in this capability.
+### 需求：系统记录导出与归档审计事件
+成员成功导出项目标注（JSON 或 COCO），或管理员归档项目时，系统应追加审计事件。每条事件应包含 actor、project、action 名称及可选 metadata。本能力内应用 API 不得更新或删除审计事件。
 
-#### Scenario: JSON export creates audit event
-- **WHEN** a member successfully exports annotations JSON for a project
-- **THEN** an audit event with action export.annotations is stored for that actor and project
+#### 场景：JSON 导出创建审计事件
+- **当** 成员成功为某项目导出 annotations JSON
+- **则** 为该 actor 与 project 存储 action 为 export.annotations 的审计事件
 
-#### Scenario: COCO export creates audit event
-- **WHEN** a member successfully exports COCO JSON for a project
-- **THEN** an audit event with action export.coco is stored for that actor and project
+#### 场景：COCO 导出创建审计事件
+- **当** 成员成功为某项目导出 COCO JSON
+- **则** 为该 actor 与 project 存储 action 为 export.coco 的审计事件
 
-#### Scenario: Archive creates audit event
-- **WHEN** an admin archives a project
-- **THEN** an audit event with action project.archive is stored for that actor and project
+#### 场景：归档创建审计事件
+- **当** 管理员归档某项目
+- **则** 为该 actor 与 project 存储 action 为 project.archive 的审计事件
 
-### Requirement: Admin can list project audit events
-The system SHALL allow a project admin to list audit events for that project, newest first, including action, actor identity, timestamps, and optional metadata. Non-admins SHALL NOT receive the list.
+### 需求：管理员可列出项目审计事件
+系统应允许项目管理员列出该项目的审计事件，按时间从新到旧，包含 action、actor 身份、时间戳及可选 metadata。非管理员不得获得列表。
 
-#### Scenario: Admin lists events after export
-- **WHEN** an admin requests audit events for a project that has export audit rows
-- **THEN** the response includes those events ordered from newest to oldest
+#### 场景：导出后管理员列出事件
+- **当** 管理员请求已有导出审计记录的项目审计事件
+- **则** 响应包含这些事件，按 newest 到 oldest 排序
 
-#### Scenario: Non-admin is forbidden
-- **WHEN** a non-admin member requests audit events for a project
-- **THEN** the API returns forbidden
+#### 场景：非管理员被禁止
+- **当** 非管理员成员请求某项目的审计事件
+- **则** API 返回 forbidden
 
-### Requirement: System records project delete audit events
-When an admin permanently deletes a project, the system SHALL append an audit event with action `project.delete` including actor and project identity in metadata.
+### 需求：系统记录项目删除审计事件
+管理员永久删除项目时，系统应追加 action 为 `project.delete` 的审计事件，metadata 中包含 actor 与 project 身份。
 
-#### Scenario: Delete creates audit event
-- **WHEN** an admin deletes a project
-- **THEN** an audit event with action project.delete is stored for that actor
+#### 场景：删除创建审计事件
+- **当** 管理员删除某项目
+- **则** 为该 actor 存储 action 为 project.delete 的审计事件

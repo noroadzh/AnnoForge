@@ -1,25 +1,25 @@
-# web-frontend-shell Implementation Plan
+# web-frontend-shell 实现计划
 
-> **OpenSpec change:** `openspec/changes/web-frontend-shell/`  
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task.
+> **OpenSpec 变更：** `openspec/changes/web-frontend-shell/`  
+> **面向代理工作者：** 必选子技能：使用 superpowers:subagent-driven-development（推荐）或 superpowers:executing-plans，按任务逐步实现本计划。
 
-**Goal:** Scaffold `web/` and deliver auth + project/task navigation against the live main API (slice A; no canvas).
+**目标：** 脚手架 `web/`，对接在线主 API 交付认证 + 项目/任务导航（切片 A；无画布）。
 
-**Architecture:** Vite SPA with React Router; Zustand stores for auth/projects/tasks; thin `api/http` client with Bearer + 401 → login; Ant Design pages; Vite proxy `/api` → `:8000`.
+**架构：** Vite SPA + React Router；Zustand store 管 auth/projects/tasks；精简 `api/http` 客户端（Bearer + 401 → 登录）；Ant Design 页面；Vite 代理 `/api` → `:8000`。
 
-**Tech Stack:** React 19, TypeScript, Vite, Ant Design, Zustand, React Router, Vitest, npm.
+**技术栈：** React 19、TypeScript、Vite、Ant Design、Zustand、React Router、Vitest、npm。
 
-## Global Constraints
+## 全局约束
 
-- Only modify `web/` plus root/`web` README notes; **no** `server/` API changes
-- Consume existing endpoints: `/api/v1/auth/*`, `/api/v1/projects`, `/api/v1/projects/{id}/tasks`
-- Out of scope: Fabric, upload UI, members, export, prelabel, WebSocket
-- TDD for `api/http` and stores; pages verified by smoke + build
-- Chinese or English UI copy OK; prefer concise English labels matching API fields unless README says otherwise — use English UI strings for consistency with code identifiers
+- 仅改 `web/` 及根/`web` README 说明；**不**改 `server/` API
+- 消费既有端点：`/api/v1/auth/*`、`/api/v1/projects`、`/api/v1/projects/{id}/tasks`
+- 范围外：Fabric、上传 UI、成员、导出、预标注、WebSocket
+- `api/http` 与 store 走 TDD；页面以冒烟 + build 验证
+- 界面文案中英文均可；除非 README 另有说明，标签宜与 API 字段一致的简短英文 —— 为与代码标识一致使用英文 UI 字符串
 
-## File map
+## 文件映射
 
-| Path | Responsibility |
+| 路径 | 职责 |
 |------|----------------|
 | `web/package.json` | deps, scripts |
 | `web/vite.config.ts` | proxy + vitest |
@@ -39,14 +39,14 @@
 
 ---
 
-### Task 1: Vite scaffold + deps + proxy
+### 任务 1：Vite 脚手架 + 依赖 + 代理
 
-**Files:**
-- Create: `web/` Vite React-TS tree (replace `.gitkeep`)
-- Create/Modify: `web/vite.config.ts`, `web/package.json`
-- Test: `npm run build`, `npm test`
+**文件：**
+- 创建：`web/` Vite React-TS 目录树（替换 `.gitkeep`）
+- 创建/修改：`web/vite.config.ts`、`web/package.json`
+- 测试：`npm run build`、`npm test`
 
-- [x] **Step 1: Scaffold**
+- [x] **步骤 1：脚手架**
 
 ```bash
 cd /home/noroadzh/code/python/AnnoForge
@@ -55,14 +55,14 @@ npm create vite@latest web -- --template react-ts
 cd web && npm install
 ```
 
-- [x] **Step 2: Add runtime/dev deps**
+- [x] **步骤 2：添加运行时/开发依赖**
 
 ```bash
 npm install antd react-router-dom zustand
 npm install -D vitest jsdom @testing-library/react @testing-library/jest-dom
 ```
 
-- [x] **Step 3: Proxy + vitest in `vite.config.ts`**
+- [x] **步骤 3：在 `vite.config.ts` 中配置代理 + vitest**
 
 ```ts
 import { defineConfig } from "vite";
@@ -85,17 +85,17 @@ export default defineConfig({
 });
 ```
 
-Add `"test": "vitest run"` to `package.json` scripts.
+在 `package.json` scripts 中加入 `"test": "vitest run"`。
 
-- [x] **Step 4: Verify**
+- [x] **步骤 4：验证**
 
 ```bash
 cd web && npm test && npm run build
 ```
 
-Expected: tests pass (empty or placeholder); build succeeds.
+预期：测试通过（空或占位）；构建成功。
 
-- [x] **Step 5: Commit**
+- [x] **步骤 5：提交**
 
 ```bash
 git add web
@@ -104,18 +104,18 @@ git commit -m "chore(web): scaffold Vite React TS app with proxy"
 
 ---
 
-### Task 2: HTTP client + auth API (TDD)
+### 任务 2：HTTP 客户端 + auth API（TDD）
 
-**Files:**
-- Create: `web/src/api/http.ts`, `web/src/api/auth.ts`, `web/src/types/auth.ts`
-- Test: `web/src/api/http.test.ts`
+**文件：**
+- 创建：`web/src/api/http.ts`、`web/src/api/auth.ts`、`web/src/types/auth.ts`
+- 测试：`web/src/api/http.test.ts`
 
-**Interfaces:**
+**接口：**
 - `getToken(): string | null` / `setToken(token: string | null): void` (localStorage key `annoforge_token`)
-- `apiFetch<T>(path, init?): Promise<T>` — prefixes `/api/v1`, attaches Bearer, on 401 clears token and throws
+- `apiFetch<T>(path, init?): Promise<T>` — 前缀 `/api/v1`，附加 Bearer，401 时清除 token 并抛出
 - Auth: `register`, `login` → `{ access_token }`; `me` → `User`
 
-- [x] **Step 1: Failing test for Authorization header**
+- [x] **步骤 1：Authorization 头的失败测试**
 
 ```ts
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -142,32 +142,32 @@ describe("apiFetch", () => {
 });
 ```
 
-- [x] **Step 2: Run — expect FAIL**
+- [x] **步骤 2：运行 — 预期 FAIL**
 
 ```bash
 cd web && npm test -- src/api/http.test.ts
 ```
 
-- [x] **Step 3: Implement `http.ts` + `auth.ts` minimally**
-- [x] **Step 4: Tests PASS**
-- [x] **Step 5: Commit** `feat(web): add apiFetch and auth client`
+- [x] **步骤 3：最小实现 `http.ts` + `auth.ts`**
+- [x] **步骤 4：测试 PASS**
+- [x] **步骤 5：提交** `feat(web): add apiFetch and auth client`
 
 ---
 
-### Task 3: authStore + Login/Register + guards
+### 任务 3：authStore + Login/Register + 守卫
 
-**Files:**
-- Create: `web/src/stores/authStore.ts`, pages, `ProtectedRoute`, `AppLayout`, wire `App.tsx`
-- Test: `web/src/stores/authStore.test.ts`
+**文件：**
+- 创建：`web/src/stores/authStore.ts`、pages、`ProtectedRoute`、`AppLayout`，接入 `App.tsx`
+- 测试：`web/src/stores/authStore.test.ts`
 
-**Interfaces:**
+**接口：**
 - `useAuthStore`: `{ user, token, login, register, logout, restore }`
-- Routes as design §1
+- 路由见 design §1
 
-- [x] **Step 1: Store unit test — logout clears token**
-- [x] **Step 2: FAIL → implement store → PASS**
-- [x] **Step 3: Pages + layout + router**
-- [x] **Step 4: Manual smoke with API up**
+- [x] **步骤 1：Store 单测 — logout 清除 token**
+- [x] **步骤 2：FAIL → 实现 store → PASS**
+- [x] **步骤 3：页面 + 布局 + 路由**
+- [x] **步骤 4：API 启动后手动冒烟**
 
 ```bash
 # terminal A
@@ -176,52 +176,52 @@ cd server/api && source .venv/bin/activate && uvicorn app.main:app --port 8000
 cd web && npm run dev
 ```
 
-Register → Projects → refresh → logout.
+注册 → 项目 → 刷新 → 登出。
 
-- [x] **Step 5: Commit** `feat(web): auth session UI and protected routes`
+- [x] **步骤 5：提交** `feat(web): auth session UI and protected routes`
 
 ---
 
-### Task 4: Projects + tasks navigation
+### 任务 4：项目 + 任务导航
 
-**Files:**
-- Create: `web/src/api/projects.ts`, `tasks.ts`, stores, `ProjectListPage`, `ProjectDetailPage`
-- Test: store unit tests for create/list append
+**文件：**
+- 创建：`web/src/api/projects.ts`、`tasks.ts`、stores、`ProjectListPage`、`ProjectDetailPage`
+- 测试：create/list append 的 store 单测
 
-**API shapes:**
+**API 形态：**
 - `POST /projects` body `{ name, description }`
 - `POST /projects/{id}/tasks` body `{ modality, media_key }`
 
-- [x] **Step 1: Store tests for createProject / createTask append**
-- [x] **Step 2: Implement API + stores → PASS**
-- [x] **Step 3: UI list/detail/create forms**
-- [x] **Step 4: Smoke create project + task; open bad id → error**
-- [x] **Step 5: Commit** `feat(web): project and task navigation`
+- [x] **步骤 1：createProject / createTask append 的 store 测试**
+- [x] **步骤 2：实现 API + stores → PASS**
+- [x] **步骤 3：UI 列表/详情/创建表单**
+- [x] **步骤 4：冒烟创建项目 + 任务；错误 id → 报错**
+- [x] **步骤 5：提交** `feat(web): project and task navigation`
 
 ---
 
-### Task 5: Docs + verify
+### 任务 5：文档 + 验证
 
-**Files:**
-- Modify: `README.md`, create `web/README.md`
-- OpenSpec: check off `openspec/changes/web-frontend-shell/tasks.md`
+**文件：**
+- 修改：`README.md`，创建 `web/README.md`
+- OpenSpec：勾选 `openspec/changes/web-frontend-shell/tasks.md`
 
-- [x] **Step 1: Document `npm run dev` + API prerequisite + proxy**
-- [x] **Step 2: `cd web && npm test && npm run build`**
-- [x] **Step 3: Tick OpenSpec task checkboxes**
-- [x] **Step 4: Commit** `docs(web): document frontend shell start`
+- [x] **步骤 1：记录 `npm run dev` + API 前置条件 + 代理**
+- [x] **步骤 2：`cd web && npm test && npm run build`**
+- [x] **步骤 3：勾选 OpenSpec 任务复选框**
+- [x] **步骤 4：提交** `docs(web): document frontend shell start`
 
 ---
 
-## Spec coverage
+## 规格覆盖
 
-| Capability | Tasks |
+| 能力 | 任务 |
 |------------|-------|
 | `web-auth-ui` | 2–3, 5 |
 | `web-project-nav` | 4–5 |
 
-## Self-review
+## 自检
 
-- No TBD placeholders
-- No server mutations
-- Proxy + token decisions match OpenSpec design.md
+- 无 TBD 占位
+- 无 server 变更
+- 代理 + token 决策与 OpenSpec design.md 一致

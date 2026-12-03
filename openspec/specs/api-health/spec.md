@@ -1,22 +1,22 @@
-# api-health Specification
+# api-health 规格
 
-## Purpose
-Provides a runnable main API process with a health endpoint so operators and local developers can verify the service is up before business routes exist.
+## 目的
+提供可运行的主 API 进程及健康端点，使运维与本地开发者可在业务路由就绪前确认服务已启动。
 
-## Requirements
+## 需求
 
-### Requirement: Health endpoint reports service liveness
-The main API SHALL expose an HTTP health check that returns a successful response when the process is running, without requiring connected databases or object storage.
+### 需求：健康端点报告服务存活
+主 API 应暴露 HTTP 健康检查；进程运行时应返回成功响应，且不要求已连接数据库或对象存储。
 
-#### Scenario: Health check succeeds on running process
-- **WHEN** a client sends `GET /health` to a running main API process
-- **THEN** the response status is `200`
-- **AND** the response body includes a status field indicating the service is healthy
+#### 场景：运行中进程健康检查成功
+- **当** 客户端向运行中的主 API 进程发送 `GET /health`
+- **则** 响应状态为 `200`
+- **并且** 响应体包含表示服务健康的 status 字段
 
-### Requirement: Main API is startable as a local process
-The main API package SHALL be startable with a documented local command using the project's FastAPI stack, without requiring Docker or live infrastructure for the health check path.
+### 需求：主 API 可作为本地进程启动
+主 API 包应可通过文档化的本地命令、使用项目的 FastAPI 栈启动；健康检查路径不要求 Docker 或在线基础设施。
 
-#### Scenario: Documented local start serves health
-- **WHEN** a developer follows the `server/api` README start instructions with dependencies installed
-- **THEN** the process listens for HTTP requests
-- **AND** `GET /health` succeeds as specified above
+#### 场景：按文档本地启动可访问健康检查
+- **当** 开发者在安装依赖后按 `server/api` README 启动说明操作
+- **则** 进程监听 HTTP 请求
+- **并且** `GET /health` 按上文规范成功

@@ -1,15 +1,15 @@
-# prelabel-fail-ws Implementation Plan
+# prelabel-fail-ws 实现计划
 
 > **OpenSpec:** `openspec/changes/prelabel-fail-ws/`
 
-**Goal:** Broadcast prelabel.done failed events (F-COL-01 polish).
+**目标：** 广播 prelabel.done 失败事件（F-COL-01 打磨）。
 
-## Files
+## 文件
 
 - `server/api/workers/tasks_prelabel.py`
 - `server/api/tests/test_prelabel.py`
 
-## Steps
+## 步骤
 
-- [x] Fail path broadcast + assert in media-missing test
+- [x] 失败路径广播 + 在 media-missing 测试中断言
 - [x] verify; archive; commit/push

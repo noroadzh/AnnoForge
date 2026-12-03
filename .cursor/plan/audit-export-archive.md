@@ -1,10 +1,10 @@
-# audit-export-archive Implementation Plan
+# audit-export-archive 实现计划
 
 > **OpenSpec:** `openspec/changes/audit-export-archive/`
 
-**Goal:** Append-only audit for export + archive (F-AUTH-03 thin).
+**目标：** 导出与归档的仅追加审计（F-AUTH-03 精简版）。
 
-## Files
+## 文件
 
 - `app/db/models/audit_event.py`
 - alembic migration
@@ -14,5 +14,5 @@
 
 ---
 
-- [ ] implement + test
-- [ ] tick
+- [ ] 实现 + 测试
+- [ ] 勾选

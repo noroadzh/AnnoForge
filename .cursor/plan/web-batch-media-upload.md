@@ -1,46 +1,46 @@
-# web-batch-media-upload Implementation Plan
+# web-batch-media-upload 实现计划
 
-> **OpenSpec change:** `openspec/changes/web-batch-media-upload/`  
-> **For agentic workers:** REQUIRED SUB-SKILL: subagent-driven-development or executing-plans.
+> **OpenSpec 变更：** `openspec/changes/web-batch-media-upload/`  
+> **面向代理工作者：** 必选子技能：subagent-driven-development 或 executing-plans。
 
-**Goal:** Multi-select image upload on project page via sequential existing upload API.
+**目标：** 项目页多选图像上传，经既有上传 API 顺序调用。
 
-**Architecture:** `uploadProjectMediaBatch` helper; ProjectDetailPage `multiple` Upload; toast + reload.
+**架构：** `uploadProjectMediaBatch` 辅助函数；ProjectDetailPage `multiple` Upload；toast + reload。
 
-**Tech Stack:** Existing React/Ant upload + media API.
+**技术栈：** 既有 React/Ant upload + media API。
 
-## Global Constraints
+## 全局约束
 
-- `web/` only; no new backend
-- Sequential uploads; partial failure continues
-- Verify: `cd web && npm test && npm run build`
+- 仅 `web/`；无新后端
+- 顺序上传；部分失败继续
+- 验证：`cd web && npm test && npm run build`
 
-## File map
+## 文件映射
 
-| Path | Role |
+| 路径 | 职责 |
 |------|------|
 | `web/src/api/media.ts` | batch helper |
 | `web/src/api/media.test.ts` | Vitest |
 | `web/src/pages/ProjectDetailPage.tsx` | multiple Upload |
-| `web/README.md` | note batch upload |
+| `web/README.md` | 说明批量上传 |
 
 ---
 
-### Task 1: Helper (TDD)
+### 任务 1：辅助函数（TDD）
 
-- [x] `uploadProjectMediaBatch` ok/fail summary tests
+- [x] `uploadProjectMediaBatch` 成功/失败汇总测试
 
-### Task 2: UI + verify
+### 任务 2：UI + 验证
 
-- [x] Multiple upload wiring
+- [x] 多选上传接入
 - [x] `npm test` + `npm run build`
 
-### Task 3: Docs + checkboxes
+### 任务 3：文档 + 勾选
 
-- [x] README; tick tasks
+- [x] README；勾选 tasks
 
-## Spec coverage
+## 规格覆盖
 
-| Capability | Tasks |
+| 能力 | 任务 |
 |------------|-------|
 | `web-media-upload` | 1–2 |

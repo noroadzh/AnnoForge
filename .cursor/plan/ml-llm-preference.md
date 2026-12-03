@@ -1,12 +1,12 @@
-# ml-llm-preference Implementation Plan
+# ml-llm-preference 实现计划
 
-> **OpenSpec change:** `openspec/changes/ml-llm-preference/`
+> **OpenSpec 变更：** `openspec/changes/ml-llm-preference/`
 
-**Goal:** Stub `llm-preference` adapter + web fallback/opaque candidates.
+**目标：** 桩 `llm-preference` 适配器 + Web fallback/不透明候选。
 
-## File map
+## 文件地图
 
-| Path | Role |
+| 路径 | 职责 |
 |------|------|
 | `server/ml/app/adapters/llm.py` | stub |
 | registry + tests | |
@@ -17,4 +17,4 @@
 
 - [ ] ML
 - [ ] Web
-- [ ] tick
+- [ ] 勾选

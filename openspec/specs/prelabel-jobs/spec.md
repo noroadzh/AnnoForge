@@ -1,66 +1,66 @@
-# prelabel-jobs Specification
+# prelabel-jobs 规格
 
-## Purpose
-Lets project members enqueue asynchronous pre-label jobs that call the ML service and persist candidate annotations for human review.
+## 目的
+允许项目成员入队异步预标注任务，调用 ML 服务并为人工审阅持久化候选标注。
 
-## Requirements
+## 需求
 
-### Requirement: User can create a prelabel job for project tasks
-The system SHALL allow an authenticated project member to create a prelabel job with a model name and list of task ids, enqueueing asynchronous execution.
+### 需求：用户可为项目任务创建预标注 job
+系统应允许已认证项目成员创建 prelabel job，指定 model name 与 task id 列表，并入队异步执行。
 
-#### Scenario: Create job
-- **WHEN** a member posts a valid model and task ids for an accessible project
-- **THEN** the system returns a job id with status queued or running
-- **AND** schedules background execution
+#### 场景：创建 job
+- **当** 成员为可访问项目 POST 有效的 model 与 task id
+- **则** 系统返回 status 为 queued 或 running 的 job id
+- **并且** 调度后台执行
 
-### Requirement: User can query job progress
-The system SHALL expose job status and progress for accessible jobs.
+### 需求：用户可查询 job 进度
+系统应为可访问的 job 暴露 job status 与 progress。
 
-#### Scenario: Get job
-- **WHEN** a member gets a job by id they can access
-- **THEN** the response includes status and progress fields
+#### 场景：获取 job
+- **当** 成员按 id 获取其可访问的 job
+- **则** 响应包含 status 与 progress 字段
 
-### Requirement: Successful job writes candidate annotations
-When ML inference succeeds, the system SHALL write annotations with source model and candidate status on the target tasks.
+### 需求：成功的 job 写入候选标注
+ML 推理成功时，系统应在目标任务上写入 source 为 model、status 为 candidate 的标注。
 
-#### Scenario: Job succeeds with mock ML
-- **WHEN** a job runs against the mock ML adapter successfully
-- **THEN** the affected tasks gain candidate annotations
-- **AND** the job status becomes succeeded
+#### 场景：mock ML 下 job 成功
+- **当** job 针对 mock ML adapter 成功运行
+- **则** 受影响任务获得 candidate 标注
+- **并且** job status 变为 succeeded
 
-### Requirement: Worker embeds media bytes for ML infer
-When executing a prelabel job for image (or other media-backed) modalities, the system SHALL load each task’s media via the media service and include base64-encoded bytes in the ML infer request `inputs[].extra.image_b64`, subject to a configured maximum size.
+### 需求：Worker 为 ML infer 嵌入媒体字节
+对 image（或其他依赖媒体的）模态执行 prelabel job 时，系统应通过 media service 加载各 task 的 media，并在 ML infer 请求 `inputs[].extra.image_b64` 中包含 base64 编码字节，受配置的最大尺寸限制。
 
-#### Scenario: Infer payload includes image_b64
-- **WHEN** a job runs for a task with readable media under the size limit
-- **THEN** the ML infer request for that task includes non-empty `extra.image_b64`
+#### 场景：infer payload 包含 image_b64
+- **当** job 为在尺寸限制内可读 media 的任务运行
+- **则** 该任务的 ML infer 请求包含非空 `extra.image_b64`
 
-#### Scenario: Media read or size failure marks job failed
-- **WHEN** media cannot be read or exceeds the size limit for a task in the job
-- **THEN** the job status becomes failed
-- **AND** the job error describes the failure
+#### 场景：媒体读取或尺寸失败使 job 失败
+- **当** job 中某 task 的 media 无法读取或超过尺寸限制
+- **则** job status 变为 failed
+- **并且** job error 描述失败原因
 
-### Requirement: Prelabel supports text and preference tasks without image bytes
-When a prelabel job targets text or llm_preference tasks, the system SHALL call the ML infer API with modality-appropriate extras from task meta and SHALL NOT require image media bytes.
+### 需求：预标注支持无需 image 字节的 text 与 preference 任务
+prelabel job 针对 text 或 llm_preference 任务时，系统应使用 task meta 中模态相应的 extras 调用 ML infer API，且不要求 image media 字节。
 
-#### Scenario: Text task prelabel with llm-preference
-- **WHEN** a prelabel job runs llm-preference on a text task with meta text
-- **THEN** the job can succeed and write preference_pair candidates without loading image media
+#### 场景：text 任务上以 llm-preference 预标注
+- **当** prelabel job 在带 meta text 的 text 任务上运行 llm-preference
+- **则** job 可成功并写入 preference_pair 候选，且无需加载 image media
 
-### Requirement: API proxies ML models list
-The system SHALL expose an authenticated endpoint that proxies the ML service models list so the web client does not call the ML service directly.
+### 需求：API 代理 ML models 列表
+系统应暴露已认证端点，代理 ML 服务 models 列表，使 web 客户端不直接调用 ML 服务。
 
-#### Scenario: Proxy models
-- **WHEN** an authenticated user requests the API ml models endpoint and ML is reachable
-- **THEN** the response includes the models returned by the ML service
+#### 场景：代理 models
+- **当** 已认证用户请求 API ml models 端点且 ML 可达
+- **则** 响应包含 ML 服务返回的 models
 
-### Requirement: Video prelabel sends a poster frame as image input
-When building ML infer input for a video task, the system SHALL extract a still frame and provide it as `image_b64` with modality image for vision adapters.
+### 需求：视频预标注将 poster 帧作为 image input 发送
+为 video 任务构建 ML infer input 时，系统应提取静止帧，以 modality image 提供为 `image_b64`，供视觉 adapter 使用。
 
-#### Scenario: JPEG bytes labeled as video pass through
-- **WHEN** video media bytes are a JPEG
-- **THEN** infer input modality is image and image_b64 decodes to those bytes
+#### 场景：JPEG 字节标为 video 仍透传
+- **当** video media 字节为 JPEG
+- **则** infer input modality 为 image，且 image_b64 解码为这些字节
 
-#### Scenario: Audio modality is not sent as image_b64
-- **WHEN** modality is audio
-- **THEN** build_infer_input raises a clear ValueError
+#### 场景：audio 模态不发送为 image_b64
+- **当** modality 为 audio
+- **则** build_infer_input 抛出明确的 ValueError

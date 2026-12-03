@@ -1,18 +1,18 @@
-# api-core-domain Implementation Plan
+# api-core-domain 实现计划
 
 > **OpenSpec:** `openspec/changes/api-core-domain/`  
-> Checkbox source of truth: OpenSpec `tasks.md`
+> 复选框唯一来源：OpenSpec `tasks.md`
 
-**Goal:** JWT auth + Project/Task/Annotation CRUD on `server/api` with SQLAlchemy.
+**目标：** 在 `server/api` 上实现 JWT 鉴权 + Project/Task/Annotation CRUD（SQLAlchemy）。
 
-**Tech:** FastAPI, SQLAlchemy 2 async, Alembic, aiosqlite (tests), JWT, passlib
+**技术栈：** FastAPI, SQLAlchemy 2 async, Alembic, aiosqlite (tests), JWT, passlib
 
-## Global Constraints
+## 全局约束
 
-- Scope: `server/api/` only
-- No Celery/ml/MinIO I/O/WebSocket
-- Annotation PUT uses optimistic `version`
+- 范围：仅 `server/api/`
+- 无 Celery/ml/MinIO I/O/WebSocket
+- Annotation PUT 使用乐观锁 `version`
 
-## Tasks
+## 任务
 
-See `openspec/changes/api-core-domain/tasks.md`.
+见 `openspec/changes/api-core-domain/tasks.md`。

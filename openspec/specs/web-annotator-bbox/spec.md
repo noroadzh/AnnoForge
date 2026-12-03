@@ -1,75 +1,75 @@
-# web-annotator-bbox Specification
+# web-annotator-bbox 规格
 
-## Purpose
+## 目的
 
-Enables annotators to draw and edit axis-aligned bounding boxes on an image in the browser and persist them to the task annotation API with optimistic versioning.
+使 annotator 在浏览器中对图像绘制与编辑轴对齐边界框，并以乐观版本控制持久化到任务标注 API。
 
-## Requirements
+## 需求
 
-### Requirement: User can open a task annotator with an image backdrop
-The web application SHALL provide a task annotation page that displays an image backdrop. Resolution order SHALL be: Image URL override if set; else task `media_key` when it is an `http(s)` URL; else authenticated fetch of the task media endpoint turned into an object URL; else the placeholder image.
+### 需求：用户可打开带图像背板的任务标注器
+Web 应用应提供任务标注页，显示图像背板。解析顺序应为：若已设置则使用 Image URL 覆盖；否则当任务 `media_key` 为 `http(s)` URL 时使用；否则经认证拉取任务 media 端点转为 object URL；否则使用占位图。
 
-#### Scenario: Open annotator from task navigation
-- **WHEN** an authenticated user opens the annotator route for an accessible task
-- **THEN** the page shows a canvas area with an image backdrop suitable for drawing boxes
+#### 场景：从任务导航打开标注器
+- **当** 已认证用户打开可访问任务的标注器路由
+- **则** 页面显示适合画框的画布区域与图像背板
 
-#### Scenario: Stored media loads via media endpoint
-- **WHEN** the task media_key is not an http(s) URL and the media endpoint returns bytes
-- **THEN** the canvas uses those bytes as the backdrop
+#### 场景：已存储媒体经 media 端点加载
+- **当** 任务 media_key 不是 http(s) URL 且 media 端点返回字节
+- **则** 画布以这些字节作为背板
 
-### Requirement: User can draw select and delete labeled bboxes
-The web application SHALL let the user draw axis-aligned bounding boxes, assign the current label id string, select existing boxes, and delete selected boxes locally before save.
+### 需求：用户可绘制、选择并删除带标签 bbox
+Web 应用应允许用户绘制轴对齐边界框、分配当前 label id 字符串、选择已有框，并在保存前在本地删除选中框。
 
-#### Scenario: Draw a labeled box
-- **WHEN** the user draws a bbox while a current label id is set
-- **THEN** the box appears on the canvas associated with that label id
+#### 场景：绘制带标签的框
+- **当** 用户在已设置当前 label id 时绘制 bbox
+- **则** 画布上出现与该 label id 关联的框
 
-### Requirement: User can load and save annotations with version checks
-The web application SHALL load annotations from the task annotations API and SHALL save the full annotation set with the known version; on version conflict the application SHALL surface an error and offer reload without silently overwriting.
+### 需求：用户可加载与保存标注并校验版本
+Web 应用应从任务 annotations API 加载标注，并以已知 version 保存完整标注集；版本冲突时应用应展示错误并提供重新加载，不得静默覆盖。
 
-#### Scenario: Save succeeds and bumps version
-- **WHEN** the user saves annotations with the current version and the API accepts the write
-- **THEN** the local version updates to the response version
+#### 场景：保存成功并提升 version
+- **当** 用户以当前 version 保存标注且 API 接受写操作
+- **则** 本地 version 更新为响应中的 version
 
-#### Scenario: Version conflict on save
-- **WHEN** the API rejects the save due to a version conflict
-- **THEN** the application shows a conflict error and does not claim the save succeeded
+#### 场景：保存时版本冲突
+- **当** API 因版本冲突拒绝保存
+- **则** 应用显示冲突错误且不宣称保存成功
 
-### Requirement: User can draw and persist polygons
-The web application SHALL let the user draw closed polygons on the annotator canvas with the current label id, and SHALL load and save them as annotations with `ann_type` polygon and a points payload in image coordinates.
+### 需求：用户可绘制并持久化多边形
+Web 应用应允许用户在标注器画布上以当前 label id 绘制闭合多边形，并以 `ann_type` 为 polygon、points 负载为图像坐标的方式加载与保存为标注。
 
-#### Scenario: Draw and save polygon
-- **WHEN** the user completes a polygon with at least three vertices and saves annotations
-- **THEN** a subsequent load shows that polygon on the canvas
+#### 场景：绘制并保存多边形
+- **当** 用户完成至少三个顶点的多边形并保存标注
+- **则** 后续加载在画布上显示该多边形
 
-### Requirement: User can pan zoom and fit the annotator viewport
-The web application SHALL provide pan and zoom controls for the annotator viewport and a fit action that scales the image into the visible area, without changing stored annotation coordinates.
+### 需求：用户可平移、缩放并适配标注器视口
+Web 应用应为标注器视口提供平移与缩放控件及将图像缩放到可见区域的 fit 操作，且不改变已存储的标注坐标。
 
-#### Scenario: Zoom and pan without rewriting payloads
-- **WHEN** the user zooms or pans the canvas and then saves
-- **THEN** annotation payloads remain in image coordinates consistent with pre-zoom geometry
+#### 场景：缩放平移不重写 payload
+- **当** 用户缩放或平移画布后保存
+- **则** 标注 payload 仍为图像坐标，与缩放前几何一致
 
-### Requirement: Task media backdrop is decoded off the main thread
-When the annotator loads task media bytes (authenticated media endpoint / object blob) as the canvas backdrop, the web application SHALL decode those bytes to an image bitmap using a Web Worker (`createImageBitmap` or equivalent) and SHALL apply the transferred bitmap to the Fabric canvas on the main thread. Authenticated media fetch SHALL remain on the main thread. If Worker decode fails, the application SHALL fall back to the existing URL-based backdrop path without blocking annotation.
+### 需求：任务媒体背板在非主线程解码
+标注器以（认证 media 端点 / object blob）任务媒体字节加载画布背板时，Web 应用应使用 Web Worker（`createImageBitmap` 或等效）将这些字节解码为图像位图，并在主线程将传输的位图应用到 Fabric 画布。认证媒体拉取应仍在主线程。Worker 解码失败时，应用应回退到既有基于 URL 的背板路径，且不阻塞标注。
 
-#### Scenario: Task media uses Worker decode
-- **WHEN** an annotator opens a task whose backdrop comes from fetched task media bytes
-- **THEN** those bytes are decoded in a Web Worker before the canvas background is set from the resulting bitmap
+#### 场景：任务媒体使用 Worker 解码
+- **当** annotator 打开背板来自已拉取任务媒体字节的任务
+- **则** 在设置画布背景前于 Web Worker 中解码这些字节
 
-#### Scenario: Worker decode failure falls back
-- **WHEN** Worker image decode fails for task media bytes
-- **THEN** the annotator still shows a backdrop via the URL/`fromURL` fallback path when possible
+#### 场景：Worker 解码失败时回退
+- **当** 任务媒体字节的 Worker 图像解码失败
+- **则** 标注器在可能时仍通过 URL/`fromURL` 回退路径显示背板
 
-### Requirement: Dirty annotations autosave after a short idle
-The web annotator SHALL automatically persist dirty annotation changes after a short debounce when the user has annotate permission, unless a version conflict or in-flight load/save is active.
+### 需求：脏标注在短暂空闲后自动保存
+Web 标注器应在用户具备 annotate 权限时，经短 debounce 自动持久化脏标注变更，除非存在版本冲突或进行中的加载/保存。
 
-#### Scenario: Autosave after edit
-- **WHEN** the annotator edits shapes or text annotations and stops changing them briefly
-- **THEN** the application saves annotations via the annotations API without requiring an explicit Save click
+#### 场景：编辑后自动保存
+- **当** 标注器编辑形状或文本标注并短暂停止变更
+- **则** 应用经 annotations API 保存标注，无需显式点击 Save
 
-### Requirement: User can draw segmentation polygons
-The web application SHALL provide a segmentation tool that draws closed polygons and persists them as annotations with `ann_type` segmentation and a points payload in image coordinates (polygon approximation; not pixel masks).
+### 需求：用户可绘制分割多边形
+Web 应用应提供分割工具，绘制闭合多边形并以 `ann_type` 为 segmentation、points 负载为图像坐标（多边形近似，非像素 mask）持久化为标注。
 
-#### Scenario: Draw and save segmentation
-- **WHEN** the user completes a segmentation polygon with at least three vertices and saves
-- **THEN** a subsequent load shows that segmentation region on the canvas
+#### 场景：绘制并保存分割
+- **当** 用户完成至少三个顶点的分割多边形并保存
+- **则** 后续加载在画布上显示该分割区域

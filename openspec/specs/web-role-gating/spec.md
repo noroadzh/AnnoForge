@@ -1,28 +1,28 @@
-# web-role-gating Specification
+# web-role-gating 规格
 
-## Purpose
+## 目的
 
-Enforces project membership roles in the web UI so viewers stay read-only and only admins see project administration controls.
+在 Web UI 中强制执行项目成员 role，使 viewer 保持只读，仅 admin 可见项目管理控件。
 
-## Requirements
+## 需求
 
-### Requirement: Web UI resolves the current user's project role
-The web application SHALL determine the signed-in user's role for the open project from membership data.
+### 需求: Web UI 解析当前用户的项目 role
+Web 应用应根据成员数据确定已登录用户在当前打开项目中的 role。
 
-#### Scenario: Member role known
-- **WHEN** a signed-in user opens a project they belong to
-- **THEN** the UI knows whether they are viewer, annotator, or admin for that project
+#### 场景: 已知成员 role
+- **当** 已登录用户打开其所属的项目
+- **则** UI 知晓其在该项目中是 viewer、annotator 还是 admin
 
-### Requirement: Viewer cannot perform write actions in the UI
-The web application SHALL disable or hide annotation save, drawing tools that mutate, task create/upload, status edits, and prelabel triggers for viewers.
+### 需求: viewer 不得在 UI 中执行写操作
+Web 应用应对 viewer 禁用或隐藏标注保存、会变更的绘图工具、任务创建/上传、status 编辑与 prelabel 触发。
 
-#### Scenario: Viewer opens annotator
-- **WHEN** a viewer opens a task annotator
-- **THEN** save, prelabel, accept/discard, and mutating tools are unavailable
+#### 场景: viewer 打开标注器
+- **当** viewer 打开任务标注器
+- **则** 保存、prelabel、accept/discard 及会变更的工具不可用
 
-### Requirement: Only admins see project administration writes
-The web application SHALL restrict member management, label schema edits, and archive actions to admins (annotators may annotate but not administer).
+### 需求: 仅 admin 可见项目管理写操作
+Web 应用应将成员管理、label schema 编辑与 archive 操作限制为 admin（annotator 可标注但不可管理）。
 
-#### Scenario: Annotator opens settings
-- **WHEN** an annotator opens project settings
-- **THEN** member add/role/remove, label save, and archive controls are disabled or hidden while export download remains available
+#### 场景: annotator 打开 settings
+- **当** annotator 打开项目 settings
+- **则** 成员添加/role/移除、label 保存与 archive 控件被禁用或隐藏，而 export 下载仍可用

@@ -1,14 +1,14 @@
-# web-label-schema-ui Specification
+# web-label-schema-ui 规格
 
-## Purpose
+## 目的
 
-Lets project admins view and save the project label schema definition from the web UI.
+允许项目管理员从 Web UI 查看并保存项目 label schema 定义。
 
-## Requirements
+## 需求
 
-### Requirement: User can view and save label schema labels
-The web application SHALL load the project label schema and SHALL allow saving an updated definition that includes a labels list with id and name fields via the label-schema API.
+### 需求: 用户可查看并保存 label schema labels
+Web 应用应加载项目 label schema，并应允许通过 label-schema API 保存包含带 id 与 name 字段的 labels 列表的更新定义。
 
-#### Scenario: Save labels
-- **WHEN** an admin saves a labels list on the project settings labels tab
-- **THEN** a subsequent load shows the saved labels
+#### 场景: 保存 labels
+- **当** 管理员在项目 settings 的 labels 标签页保存 labels 列表
+- **则** 后续加载显示已保存的 labels

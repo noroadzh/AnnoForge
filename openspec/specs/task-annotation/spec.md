@@ -1,56 +1,56 @@
-# task-annotation Specification
+# task-annotation 规格
 
-## Purpose
-Manages annotation tasks under a project and persists annotation documents with optimistic concurrency for the labeling workflow.
+## 目的
+在项目下管理标注任务，并以乐观并发持久化标注文档，支撑标注工作流。
 
-## Requirements
+## 需求
 
-### Requirement: User can create and list tasks in an accessible project
-The system SHALL allow creating tasks under an accessible project (with modality and optional media_key) and listing those tasks.
+### 需求：用户可在可访问项目中创建并列出任务
+系统应允许在可访问项目下创建任务（含 modality 与可选 media_key），并列出这些任务。
 
-#### Scenario: Create task
-- **WHEN** a project member creates a task with modality and optional media_key
-- **THEN** the system returns the task including id and status
+#### 场景：创建任务
+- **当** 项目成员以 modality 与可选 media_key 创建任务
+- **则** 系统返回该任务，包含 id 与 status
 
-#### Scenario: List tasks
-- **WHEN** a project member lists tasks for the project
-- **THEN** the response includes tasks belonging to that project
+#### 场景：列出任务
+- **当** 项目成员列出该项目的任务
+- **则** 响应包含属于该项目的任务
 
-### Requirement: User can read and replace annotations with version check
-The system SHALL allow reading annotations for a task and replacing them when the provided version matches the task's annotation_version, then increment the version.
+### 需求：用户可读写标注并校验版本
+系统应允许读取任务的标注，并在所提供 version 与任务 annotation_version 一致时整体替换标注，随后递增 version。
 
-#### Scenario: Save annotations success
-- **WHEN** a member puts annotations with the current version
-- **THEN** the system stores the annotations and returns the new version
+#### 场景：保存标注成功
+- **当** 成员以当前 version 提交标注
+- **则** 系统存储标注并返回新 version
 
-#### Scenario: Version conflict
-- **WHEN** a member puts annotations with a stale version
-- **THEN** the system responds with a conflict error and does not apply the write
+#### 场景：版本冲突
+- **当** 成员以过期 version 提交标注
+- **则** 系统响应 conflict 错误且不应用该写操作
 
-### Requirement: Unauthenticated access to task APIs is rejected
-Task and annotation endpoints SHALL require authentication.
+### 需求：未认证访问任务 API 被拒绝
+任务与标注端点应要求认证。
 
-#### Scenario: Create task without auth
-- **WHEN** a client creates a task without a valid token
-- **THEN** the system responds with unauthorized
+#### 场景：未认证创建任务
+- **当** 客户端在无有效 token 时创建任务
+- **则** 系统响应 unauthorized
 
-### Requirement: System records annotation revision snapshots
-After a successful annotation replace, the system SHALL store a revision row with the new version and items snapshot for that task.
+### 需求：系统记录标注修订快照
+标注替换成功后，系统应为该任务存储带新 version 与 items 快照的 revision 行。
 
-#### Scenario: Put creates a revision
-- **WHEN** an annotator PUTs annotations with a matching version
-- **THEN** GET annotation-revisions includes an entry for the new version
+#### 场景：PUT 创建 revision
+- **当** annotator 以匹配的 version PUT 标注
+- **则** GET annotation-revisions 包含新 version 的条目
 
-### Requirement: Members can list recent annotation revisions
-The system SHALL allow project members to list recent revisions for a task, newest first.
+### 需求：成员可列出近期标注修订
+系统应允许项目成员列出任务的近期修订，按从新到旧排序。
 
-#### Scenario: Member lists revisions
-- **WHEN** a member requests annotation revisions for a task they can access
-- **THEN** the response is a list ordered from newest to oldest
+#### 场景：成员列出 revisions
+- **当** 成员请求其可访问任务的 annotation revisions
+- **则** 响应为自新到旧排序的列表
 
-### Requirement: Annotator can restore a prior annotation revision
-The system SHALL allow an annotator to restore a stored revision's items onto the task when the provided version matches the current annotation_version, producing a new revision snapshot.
+### 需求：annotator 可恢复先前标注修订
+系统应允许 annotator 在所提供 version 与当前 annotation_version 一致时，将已存储 revision 的 items 恢复到任务上，并产生新的 revision 快照。
 
-#### Scenario: Restore prior revision
-- **WHEN** an annotator restores a revision with the current version
-- **THEN** task annotations match that revision's items and version increments
+#### 场景：恢复先前 revision
+- **当** annotator 以当前 version 恢复某一 revision
+- **则** 任务标注与该 revision 的 items 一致且 version 递增

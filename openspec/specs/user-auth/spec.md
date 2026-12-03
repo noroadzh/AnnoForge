@@ -1,65 +1,65 @@
-# user-auth Specification
+# user-auth 规格
 
-## Purpose
-Lets users register and log in to the main API with JWT so subsequent project and annotation APIs can identify the caller.
+## 目的
+让用户在主 API 注册与登录并获得 JWT，以便后续项目与标注 API 可识别调用者。
 
-## Requirements
+## 需求
 
-### Requirement: User can register with email and password
-The system SHALL allow a new user to register with a unique email and password and persist a password hash (never plaintext).
+### 需求：用户可使用邮箱与密码注册
+系统应允许新用户使用唯一 email 与 password 注册，并持久化 password hash（永不明文存储）。
 
-#### Scenario: Successful registration
-- **WHEN** a client submits a valid unused email and password to the register endpoint
-- **THEN** the system creates the user and returns a representation that includes the user id and email
-- **AND** does not return the password or password hash
+#### 场景：注册成功
+- **当** 客户端向 register 端点提交有效且未使用的 email 与 password
+- **则** 系统创建用户并返回包含 user id 与 email 的表示
+- **并且** 不返回 password 或 password hash
 
-#### Scenario: Duplicate email rejected
-- **WHEN** a client registers with an email that already exists
-- **THEN** the system responds with a client error indicating conflict or validation failure
+#### 场景：重复 email 被拒绝
+- **当** 客户端使用已存在的 email 注册
+- **则** 系统响应表示 conflict 或校验失败的客户端错误
 
-### Requirement: User can log in and receive a JWT
-The system SHALL authenticate email/password and return a bearer JWT usable for protected routes.
+### 需求：用户可登录并获得 JWT
+系统应校验 email/password 并返回可用于受保护路由的 bearer JWT。
 
-#### Scenario: Successful login
-- **WHEN** a client submits correct credentials to the login endpoint
-- **THEN** the response includes an access token
+#### 场景：登录成功
+- **当** 客户端向 login 端点提交正确凭证
+- **则** 响应包含 access token
 
-#### Scenario: Invalid credentials rejected
-- **WHEN** a client submits wrong password
-- **THEN** the system responds with an unauthorized or equivalent client error
+#### 场景：无效凭证被拒绝
+- **当** 客户端提交错误 password
+- **则** 系统响应 unauthorized 或等效客户端错误
 
-### Requirement: Current user endpoint requires authentication
-The system SHALL expose a current-user endpoint that returns the authenticated user when a valid JWT is provided.
+### 需求：当前用户端点要求认证
+系统应暴露 current-user 端点：提供有效 JWT 时返回已认证用户。
 
-#### Scenario: Me with valid token
-- **WHEN** a client calls the me endpoint with a valid bearer token
-- **THEN** the response includes that user's id and email
+#### 场景：携带有效 token 调用 me
+- **当** 客户端以有效 bearer token 调用 me 端点
+- **则** 响应包含该用户的 id 与 email
 
-#### Scenario: Me without token rejected
-- **WHEN** a client calls the me endpoint without a valid token
-- **THEN** the system responds with unauthorized
+#### 场景：无 token 调用 me 被拒绝
+- **当** 客户端在无有效 token 时调用 me 端点
+- **则** 系统响应 unauthorized
 
-### Requirement: Authenticated client can log out
-The system SHALL expose POST `/api/v1/auth/logout` that accepts a valid JWT and returns success without requiring server-side token revocation (stateless JWT). Clients SHALL discard the local token after logout.
+### 需求：已认证客户端可登出
+系统应暴露 `POST /api/v1/auth/logout`：接受有效 JWT 并返回成功，不要求服务端作废 token（无状态 JWT）。客户端应在登出后丢弃本地 token。
 
-#### Scenario: Logout with valid token
-- **WHEN** an authenticated client posts to logout
-- **THEN** the response indicates success
+#### 场景：有效 token 登出
+- **当** 已认证客户端 POST 到 logout
+- **则** 响应表示成功
 
-### Requirement: User can update display name
-The system SHALL allow an authenticated user to update their display_name via PATCH /auth/me.
+### 需求：用户可更新 display name
+系统应允许已认证用户通过 `PATCH /auth/me` 更新 display_name。
 
-#### Scenario: Update display name
-- **WHEN** a user PATCHes display_name
-- **THEN** GET /auth/me returns the new display_name
+#### 场景：更新 display name
+- **当** 用户 PATCH display_name
+- **则** `GET /auth/me` 返回新的 display_name
 
-### Requirement: User can change password with current password
-The system SHALL allow changing password when the current password is valid.
+### 需求：用户可在提供当前密码时修改密码
+当前 password 有效时，系统应允许修改 password。
 
-#### Scenario: Change password success
-- **WHEN** a user posts current and new password correctly
-- **THEN** subsequent login works with the new password
+#### 场景：修改 password 成功
+- **当** 用户正确提交 current 与 new password
+- **则** 后续登录可使用新 password
 
-#### Scenario: Wrong current password
-- **WHEN** current_password is wrong
-- **THEN** the API returns unauthorized
+#### 场景：当前 password 错误
+- **当** current_password 错误
+- **则** API 返回 unauthorized

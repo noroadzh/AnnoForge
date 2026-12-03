@@ -1,18 +1,18 @@
-# task-lock Specification
+# task-lock 规格
 
-## Purpose
+## 目的
 
-Gives exclusive short-lived soft locks on tasks so two annotators do not edit the same task concurrently.
+为任务提供短期独占的软锁，避免两名 annotator 并发编辑同一任务。
 
-## Requirements
+## 需求
 
-### Requirement: Annotator can acquire a soft lock on a task
-The system SHALL allow an annotator to acquire an exclusive soft lock on a task for a limited TTL when the task is unlocked or the lock is expired.
+### 需求：annotator 可获取任务软锁
+系统应允许 annotator 在任务未锁定或锁已过期时，以有限 TTL 获取任务上的独占软锁。
 
-#### Scenario: Acquire free task
-- **WHEN** an annotator acquires a lock on an unlocked task
-- **THEN** the lock is held by that user until expiry or release
+#### 场景：获取空闲任务
+- **当** annotator 在未锁定任务上获取锁
+- **则** 该锁由该用户持有，直至过期或释放
 
-#### Scenario: Conflict when locked by another
-- **WHEN** an annotator tries to lock a task held by another user with a valid lock
-- **THEN** the API returns a conflict including the current holder
+#### 场景：他人持锁时冲突
+- **当** annotator 尝试锁定由另一用户持有且仍有效的任务
+- **则** API 返回 conflict，并包含当前 holder

@@ -1,35 +1,35 @@
-# web-auth-ui Specification
+# web-auth-ui 规格
 
-## Purpose
+## 目的
 
-Provides browser registration, login, session persistence, and logout against the existing main API auth endpoints so users can enter the product shell.
+在现有主 API 认证端点之上提供浏览器注册、登录、会话持久化与登出，使用户能够进入产品外壳。
 
-## Requirements
+## 需求
 
-### Requirement: User can register and obtain a session
-The web application SHALL allow a visitor to register with email, password, and display name, then establish an authenticated session using the API-issued access token.
+### 需求: 用户可注册并获得会话
+Web 应用应允许访客使用 email、password 与 display name 注册，然后使用 API 签发的 access token 建立已认证会话。
 
-#### Scenario: Successful register then session
-- **WHEN** a visitor submits valid registration credentials
-- **THEN** the application stores the access token and treats the user as authenticated
+#### 场景: 注册成功后建立会话
+- **当** 访客提交有效的注册凭据
+- **则** 应用存储 access token 并将用户视为已认证
 
-### Requirement: User can log in and stay authenticated across refresh
-The web application SHALL allow login with email and password, persist the access token across page refresh, and restore the current user via the API me endpoint when possible.
+### 需求: 用户可登录并在刷新后保持认证
+Web 应用应允许使用 email 与 password 登录，在页面刷新后持久化 access token，并在可能时通过 API me 端点恢复当前用户。
 
-#### Scenario: Refresh keeps session
-- **WHEN** an authenticated user refreshes the browser
-- **THEN** the application still presents them as logged in without requiring credentials again
+#### 场景: 刷新后保持会话
+- **当** 已认证用户刷新浏览器
+- **则** 应用仍将其呈现为已登录，无需再次输入凭据
 
-### Requirement: Unauthenticated users cannot open protected pages
-The web application SHALL redirect unauthenticated users away from protected routes to the login page, and SHALL clear the session and redirect on unauthorized API responses.
+### 需求: 未认证用户不得打开受保护页面
+Web 应用应将未认证用户从受保护路由重定向至登录页，并在 API 返回未授权响应时清除会话并重定向。
 
-#### Scenario: Protected route without token
-- **WHEN** a visitor opens the projects page without a valid session
-- **THEN** the application navigates them to the login page
+#### 场景: 无 token 访问受保护路由
+- **当** 访客在无有效会话时打开 projects 页面
+- **则** 应用将其导航至登录页
 
-### Requirement: User can log out
-The web application SHALL provide logout that clears the local session and prevents access to protected routes until login again.
+### 需求: 用户可登出
+Web 应用应提供登出功能，清除本地会话，并在再次登录前阻止访问受保护路由。
 
-#### Scenario: Logout clears access
-- **WHEN** an authenticated user chooses logout
-- **THEN** subsequent navigation to protected routes requires login
+#### 场景: 登出清除访问权限
+- **当** 已认证用户选择登出
+- **则** 后续访问受保护路由需要重新登录

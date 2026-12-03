@@ -1,67 +1,67 @@
-# web-annotator-bbox Implementation Plan
+# web-annotator-bbox 实现计划
 
-> **OpenSpec change:** `openspec/changes/web-annotator-bbox/`  
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans.
+> **OpenSpec 变更：** `openspec/changes/web-annotator-bbox/`  
+> **面向代理工作者：** 必选子技能：使用 superpowers:subagent-driven-development（推荐）或 superpowers:executing-plans。
 
-**Goal:** Image bbox annotator on Fabric.js with load/save against task annotation API and version conflict handling.
+**目标：** 基于 Fabric.js 的图像 bbox 标注器，对接任务标注 API 的加载/保存及版本冲突处理。
 
-**Architecture:** Annotator page hosts `CanvasController`; `ShapeSerializer` maps Fabric rects ↔ `{ann_type,label_id,payload}`; `annotationStore` owns version/items/dirty/error; explicit Save PUT; 409 → reload UX. Image from URL (media_key if http(s), else override/placeholder).
+**架构：** Annotator 页面承载 `CanvasController`；`ShapeSerializer` 映射 Fabric 矩形 ↔ `{ann_type,label_id,payload}`；`annotationStore` 持有 version/items/dirty/error；显式 Save PUT；409 → 重新加载 UX。图像来自 URL（media_key 若为 http(s)，否则 override/placeholder）。
 
-**Tech Stack:** Existing web stack + `fabric`; Vitest.
+**技术栈：** 既有 web 栈 + `fabric`；Vitest。
 
-## Global Constraints
+## 全局约束
 
-- Only `web/` (+ docs/plan/openspec); no `server/` changes
-- Tools: bbox only; label free-text; no pan/zoom/polygon/upload/WS/prelabel
-- Payload: `{ x, y, w, h }` image coordinates
-- Verify: `cd web && npm test && npm run build`
+- 仅 `web/`（+ docs/plan/openspec）；不改 `server/`
+- 工具：仅 bbox；标签自由文本；无平移/缩放/多边形/上传/WS/预标注
+- Payload：`{ x, y, w, h }` 图像坐标
+- 验证：`cd web && npm test && npm run build`
 
-## File map
+## 文件映射
 
-| Path | Role |
+| 路径 | 职责 |
 |------|------|
 | `web/src/features/annotation/ShapeSerializer.ts` | DTO ↔ Fabric |
-| `web/src/features/annotation/CanvasController.ts` | Fabric lifecycle/tools |
-| `web/src/stores/annotationStore.ts` | version, load, save |
-| `web/src/api/annotations.ts` | GET/PUT helpers |
-| `web/src/pages/AnnotatorPage.tsx` | UI shell |
-| `web/src/App.tsx` | route |
-| `web/src/pages/ProjectDetailPage.tsx` | link to annotator |
+| `web/src/features/annotation/CanvasController.ts` | Fabric 生命周期/工具 |
+| `web/src/stores/annotationStore.ts` | version、加载、保存 |
+| `web/src/api/annotations.ts` | GET/PUT 辅助 |
+| `web/src/pages/AnnotatorPage.tsx` | UI 壳层 |
+| `web/src/App.tsx` | 路由 |
+| `web/src/pages/ProjectDetailPage.tsx` | 进入标注器链接 |
 
 ---
 
-### Task 1: Dependency + API
+### 任务 1：依赖 + API
 
-- [x] Install `fabric`; add `web/src/api/annotations.ts` + types
+- [x] 安装 `fabric`；新增 `web/src/api/annotations.ts` + 类型
 - [x] `npm install` OK
 
-### Task 2: Serializer + store (TDD)
+### 任务 2：序列化 + store（TDD）
 
-- [x] Failing tests → `ShapeSerializer` round-trip bbox
-- [x] Failing tests → `annotationStore` save success / 409 sets conflict
-- [x] `npm test` pass
+- [x] 失败测试 → `ShapeSerializer` bbox 往返
+- [x] 失败测试 → `annotationStore` 保存成功 / 409 设置冲突
+- [x] `npm test` 通过
 
-### Task 3: Canvas + page
+### 任务 3：画布 + 页面
 
-- [x] `CanvasController`: background image, rect draw mode, selection, delete key/button, `loadFromItems` / `exportItems`
-- [x] `AnnotatorPage`: current label, image URL field, Save, Reload on conflict
-- [x] Route `/projects/:projectId/tasks/:taskId`; task table Name/ID → Link
+- [x] `CanvasController`：背景图、矩形绘制模式、选中、Delete 键/按钮、`loadFromItems` / `exportItems`
+- [x] `AnnotatorPage`：当前标签、图像 URL 字段、Save、冲突时 Reload
+- [x] 路由 `/projects/:projectId/tasks/:taskId`；任务表 Name/ID → Link
 - [x] `npm test && npm run build`
 
-### Task 4: Docs + OpenSpec checkboxes
+### 任务 4：文档 + OpenSpec 勾选
 
-- [x] README notes; tick `openspec/changes/web-annotator-bbox/tasks.md`
+- [x] README 说明；勾选 `openspec/changes/web-annotator-bbox/tasks.md`
 
-## Spec coverage
+## 规格覆盖
 
-| Requirement | Task |
+| 需求 | 任务 |
 |-------------|------|
-| Open annotator + image | 3 |
-| Draw/select/delete labeled bbox | 2–3 |
-| Load/save + version conflict | 2–3 |
+| 打开标注器 + 图像 | 3 |
+| 绘制/选中/删除带标签 bbox | 2–3 |
+| 加载/保存 + 版本冲突 | 2–3 |
 
-## Self-review
+## 自检
 
-- No server media API in scope
-- 409 path explicit
-- Matches design decisions 1–6
+- 无 server 媒体 API 范围
+- 409 路径明确
+- 符合 design 决策 1–6

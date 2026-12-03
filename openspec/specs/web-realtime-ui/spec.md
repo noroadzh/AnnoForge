@@ -1,35 +1,35 @@
-# web-realtime-ui Specification
+# web-realtime-ui 规格
 
-## Purpose
+## 目的
 
-Connects the browser to the project WebSocket channel so users receive lightweight notifications for prelabel completion and annotation updates without full collaboration.
+将浏览器连接至项目 WebSocket 通道，使用户在不依赖完整协作的情况下接收 prelabel 完成与标注更新的轻量通知。
 
-## Requirements
+## 需求
 
-### Requirement: Client can subscribe to project events with JWT
-The web application SHALL open a WebSocket to the API using the session access token and subscribe to the current project id when the user is in a project-scoped view that needs events.
+### 需求: 客户端可使用 JWT 订阅项目事件
+Web 应用应使用会话 access token 向 API 打开 WebSocket，并在用户处于需要事件的项目范围内视图时订阅当前 project id。
 
-#### Scenario: Subscribe succeeds
-- **WHEN** an authenticated user enters a project annotator or project view that enables realtime
-- **THEN** the client sends a subscribe action for that project after connecting
+#### 场景: 订阅成功
+- **当** 已认证用户进入启用 realtime 的项目标注器或项目视图
+- **则** 客户端在连接后发送针对该项目的 subscribe 操作
 
-### Requirement: Client surfaces prelabel and annotation events
-The web application SHALL show a non-blocking notification for `prelabel.done` and `annotation.updated` events, and SHALL reload annotations when an event concerns the currently open task.
+### 需求: 客户端呈现 prelabel 与 annotation 事件
+Web 应用应对 `prelabel.done` 与 `annotation.updated` 事件显示非阻塞通知，并在事件涉及当前打开的任务时重新加载标注。
 
-#### Scenario: Prelabel done for open task
-- **WHEN** a `prelabel.done` event is received while the user has that project open
-- **THEN** the user sees a notification and the open task annotator refreshes annotations when applicable
+#### 场景: 已打开任务的 prelabel 完成
+- **当** 在用户打开该项目时收到 `prelabel.done` 事件
+- **则** 用户看到通知，且在适用时打开任务的标注器刷新标注
 
-### Requirement: Project detail refreshes tasks from project events
-The project detail page SHALL subscribe to the project WebSocket and refresh the task list when prelabel completes or annotations update.
+### 需求: 项目详情根据项目事件刷新任务
+项目详情页应订阅项目 WebSocket，并在 prelabel 完成或标注更新时刷新任务列表。
 
-#### Scenario: Prelabel done refreshes list
-- **WHEN** a prelabel.done event arrives while viewing project detail
-- **THEN** the task list is reloaded
+#### 场景: prelabel 完成后刷新列表
+- **当** 在查看项目详情时收到 prelabel.done 事件
+- **则** 重新加载任务列表
 
-### Requirement: Annotator reacts to task.lock events
-The annotator page SHALL update lock-blocked state when a `task.lock` event arrives for the open task, and SHALL attempt to acquire when the lock becomes free.
+### 需求: 标注器响应 task.lock 事件
+标注器页面应在收到针对打开任务的 `task.lock` 事件时更新 lock-blocked 状态，并在锁释放时尝试 acquire。
 
-#### Scenario: Lock released clears block and retries
-- **WHEN** the open task receives task.lock with locked_by null
-- **THEN** the client attempts to acquire the lock again
+#### 场景: 锁释放后清除阻塞并重试
+- **当** 打开的任务收到 locked_by 为 null 的 task.lock
+- **则** 客户端再次尝试 acquire 锁

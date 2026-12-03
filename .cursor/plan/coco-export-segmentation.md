@@ -1,17 +1,17 @@
-# coco-export-segmentation
+# coco-export-segmentation 实现计划
 
 > **OpenSpec:** `openspec/changes/coco-export-segmentation/`
 
-**Goal:** COCO export includes `ann_type: segmentation` (same as polygon).
+**目标：** COCO 导出包含 `ann_type: segmentation`（与 polygon 相同）。
 
-## Files
+## 文件
 
 - `server/api/app/services/coco_export.py`
 - `server/api/tests/unit/test_coco_export.py`
 - `openspec/specs/annotation-export/spec.md`
 
-## Steps
+## 步骤
 
-- [x] Failing test for segmentation
-- [x] Implement mapping; pass
+- [x] segmentation 的失败测试
+- [x] 实现映射；通过
 - [x] Archive + push

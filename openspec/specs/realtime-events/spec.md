@@ -1,53 +1,53 @@
-# realtime-events Specification
+# realtime-events 规格
 
-## Purpose
+## 目的
 
-Provides a WebSocket channel so clients can receive project-scoped events such as annotation updates and prelabel completion.
+提供 WebSocket 通道，使客户端可接收项目范围内事件，例如标注更新与预标注完成。
 
-## Requirements
+## 需求
 
-### Requirement: Authenticated client can subscribe to project events
-The system SHALL accept a WebSocket connection authenticated with a JWT and allow subscription to a project the user can access.
+### 需求：已认证客户端可订阅项目事件
+系统应接受以 JWT 认证的 WebSocket 连接，并允许订阅用户可访问的项目。
 
-#### Scenario: Connect with valid token
-- **WHEN** a client opens the WebSocket with a valid bearer token query parameter
-- **THEN** the connection is accepted
+#### 场景：使用有效 token 连接
+- **当** 客户端以有效的 bearer token 查询参数打开 WebSocket
+- **则** 接受该连接
 
-### Requirement: Prelabel failure is broadcast on the project channel
-When a prelabel job fails, the system SHALL broadcast a `prelabel.done` event with status `failed` on the project WebSocket channel so subscribed clients can update without relying only on polling.
+### 需求：预标注失败在项目通道广播
+预标注作业失败时，系统应在项目 WebSocket 通道广播 status 为 `failed` 的 `prelabel.done` 事件，使订阅客户端可更新而不仅依赖轮询。
 
-#### Scenario: Failed job notifies subscribers
-- **WHEN** a prelabel worker marks a job failed
-- **THEN** a project-scoped `prelabel.done` event with status failed is broadcast
+#### 场景：失败作业通知订阅者
+- **当** 预标注 worker 将作业标记为 failed
+- **则** 广播项目范围内的 `prelabel.done` 事件，status 为 failed
 
-### Requirement: Prelabel progress is broadcast during a job
-While a prelabel job runs, the system SHALL broadcast `prelabel.progress` events with job id and progress percentage on the project channel.
+### 需求：作业运行期间广播预标注进度
+预标注作业运行期间，系统应在项目通道广播带 job id 与进度百分比的 `prelabel.progress` 事件。
 
-#### Scenario: Progress after each task
-- **WHEN** the worker finishes prelabeling one task in a multi-task job
-- **THEN** a prelabel.progress event is broadcast with updated progress
+#### 场景：每个任务完成后推送进度
+- **当** worker 在多任务作业中完成某一任务的预标注
+- **则** 广播带更新进度的 prelabel.progress 事件
 
-### Requirement: Prelabel events cross process boundaries via Redis
-When the API and Celery worker run in separate processes, the system SHALL deliver project realtime events (including `prelabel.progress` and `prelabel.done`) to WebSocket subscribers connected to the API by bridging through Redis pub/sub (or an equivalent shared bus). When Redis is unavailable, the system MAY fall back to in-process broadcast so local/eager modes still work.
+### 需求：预标注事件经 Redis 跨进程传递
+当 API 与 Celery worker 运行于不同进程时，系统应通过 Redis pub/sub（或等效共享总线）将项目实时事件（含 `prelabel.progress` 与 `prelabel.done`）交付给连接在 API 上的 WebSocket 订阅者。Redis 不可用时，系统可回退为进程内广播，以使本地/eager 模式仍可用。
 
-#### Scenario: Worker publish reaches API subscribers
-- **WHEN** a Celery worker emits a project event and Redis is available
-- **THEN** an API WebSocket subscriber for that project receives the event
+#### 场景：worker 发布到达 API 订阅者
+- **当** Celery worker 发出项目事件且 Redis 可用
+- **则** 该项目的 API WebSocket 订阅者收到该事件
 
-#### Scenario: Fallback without Redis
-- **WHEN** Redis publish fails or is unavailable
-- **THEN** the emitter falls back to the in-process hub broadcast
+#### 场景：无 Redis 时回退
+- **当** Redis 发布失败或不可用
+- **则** 发射方回退为进程内 hub 广播
 
-### Requirement: Task status updates are broadcast
-When a task status is updated successfully, the system SHALL broadcast a `task.updated` event with task id and status on the project channel.
+### 需求：任务状态更新被广播
+任务 status 成功更新时，系统应在项目通道广播带 task id 与 status 的 `task.updated` 事件。
 
-#### Scenario: Status patch notifies subscribers
-- **WHEN** a member successfully patches task status
-- **THEN** a project-scoped `task.updated` event is broadcast
+#### 场景：状态 patch 通知订阅者
+- **当** 成员成功 patch 任务 status
+- **则** 广播项目范围内的 `task.updated` 事件
 
-### Requirement: Soft lock changes are broadcast on the project realtime channel
-When a task soft lock is acquired or released, the system SHALL emit a `task.lock` project event including task id and holder identity fields.
+### 需求：软锁变更在项目实时通道广播
+任务软锁被获取或释放时，系统应发出 `task.lock` 项目事件，包含 task id 与 holder 身份字段。
 
-#### Scenario: Acquire emits task.lock
-- **WHEN** an annotator acquires a task lock
-- **THEN** subscribers receive an event with type task.lock for that task_id
+#### 场景：获取锁发出 task.lock
+- **当** annotator 获取任务锁
+- **则** 订阅者收到该 task_id 的 type 为 task.lock 的事件

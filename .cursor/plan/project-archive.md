@@ -1,14 +1,14 @@
-# project-archive Implementation Plan
+# project-archive 实现计划
 
-> **OpenSpec change:** `openspec/changes/project-archive/`
+> **OpenSpec 变更：** `openspec/changes/project-archive/`
 
-**Goal:** Soft-archive projects via status (F-PRJ-01).
+**目标：** 通过 status 软归档项目（F-PRJ-01）。
 
-**Architecture:** PATCH status; default list excludes archived; Settings Archive for admins.
+**架构：** PATCH status；默认列表排除已归档；管理员在 Settings 中归档。
 
-## File map
+## 文件映射
 
-| Path | Role |
+| 路径 | 职责 |
 |------|------|
 | project schemas/routes/service/repo | PATCH + list filter |
 | tests/test_project_archive.py | API |

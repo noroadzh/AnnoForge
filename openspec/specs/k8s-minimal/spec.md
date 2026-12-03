@@ -1,14 +1,14 @@
-# k8s-minimal Specification
+# k8s-minimal 规格
 
-## Purpose
+## 目的
 
-Provides starter Kubernetes manifests for AnnoForge services so operators can deploy beyond Docker Compose.
+提供 AnnoForge 服务的 Kubernetes 起步清单，供运维在 Docker Compose 之外部署。
 
-## Requirements
+## 需求
 
-### Requirement: Repository includes Kubernetes manifests for core services
-The repository SHALL include Kubernetes manifests under `k8s/` covering api, worker, ml, web, and local dependency services (postgres, redis, minio) with ConfigMap/Secret examples.
+### 需求：仓库包含核心服务的 Kubernetes 清单
+仓库应在 `k8s/` 下包含覆盖 api、worker、ml、web 及本地依赖服务（postgres、redis、minio）的 Kubernetes 清单，并附 ConfigMap/Secret 示例。
 
-#### Scenario: Manifests present
-- **WHEN** an operator inspects `k8s/`
-- **THEN** Deployment and Service definitions exist for api, worker, ml, and web
+#### 场景：清单存在
+- **当** 运维人员检查 `k8s/`
+- **则** 存在 api、worker、ml、web 的 Deployment 与 Service 定义

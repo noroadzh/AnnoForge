@@ -1,19 +1,19 @@
-# scaffold-server-api Implementation Plan
+# scaffold-server-api 实现计划
 
-> **OpenSpec change:** `openspec/changes/scaffold-server-api/`  
-> **For agentic workers:** Use OpenSpec apply / subagent-driven-development. Checkboxes live in OpenSpec `tasks.md` (source of truth).
+> **OpenSpec 变更：** `openspec/changes/scaffold-server-api/`  
+> **面向代理工作者：** 使用 OpenSpec apply / subagent-driven-development。勾选状态以 OpenSpec `tasks.md` 为唯一真相源。
 
-**Goal:** Add lifecycle `docs/` tree and a runnable FastAPI skeleton in `server/api` with `/health`.
+**目标：** 添加生命周期 `docs/` 目录树，并在 `server/api` 中提供带 `/health` 的可运行 FastAPI 骨架。
 
-**Architecture:** FastAPI app under `server/api/app/` with routes/core/services/repositories; health is liveness-only. Docs are checklist + folder READMEs.
+**架构：** FastAPI 应用位于 `server/api/app/`，含 routes/core/services/repositories；health 仅作存活探测。文档为清单 + 各目录 README。
 
-**Tech Stack:** FastAPI, uvicorn, pydantic-settings, pytest, httpx
+**技术栈：** FastAPI、uvicorn、pydantic-settings、pytest、httpx
 
-## Global Constraints
+## 全局约束
 
-- Scope: `docs/`, `server/api/` only — no `web/`, no `server/ml/`, no Docker Compose, no real infra clients
-- Settings may define Postgres/Redis/MinIO/Celery URLs as placeholders unused by `/health`
+- 范围：仅 `docs/`、`server/api/` — 不含 `web/`、`server/ml/`、Docker Compose、真实基础设施客户端
+- Settings 可定义 Postgres/Redis/MinIO/Celery URL 占位，但 `/health` 不使用
 
-## Tasks (mirror OpenSpec)
+## 任务（镜像 OpenSpec）
 
-See `openspec/changes/scaffold-server-api/tasks.md`.
+见 `openspec/changes/scaffold-server-api/tasks.md`。

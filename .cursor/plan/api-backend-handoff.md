@@ -1,17 +1,17 @@
-# api-backend-handoff Implementation Plan
+# api-backend-handoff 实现计划
 
-> **OpenSpec change:** `openspec/changes/archive/2026-12-01-api-backend-handoff/`  
+> **OpenSpec 变更：** `openspec/changes/archive/2026-12-01-api-backend-handoff/`  
 > （实现时为 `openspec/changes/api-backend-handoff/`；已 archive + sync 至 `openspec/specs/`）  
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox syntax for tracking.  
-> **Note:** 本文件为事后按 writing-plans 标准补写的可执行计划（实现已完成，步骤均勾选）。后续变更禁止再跳过 brainstorm → propose → 本类 plan → apply。
+> **面向 Agent 执行者：** 必选子技能：使用 superpowers:subagent-driven-development（推荐）或 superpowers:executing-plans，按任务逐步落实本计划。步骤使用复选框语法以便跟踪。  
+> **说明：** 本文件为事后按 writing-plans 标准补写的可执行计划（实现已完成，步骤均勾选）。后续变更禁止再跳过 brainstorm → propose → 本类 plan → apply。
 
-**Goal:** 补齐后端联调交付面：项目成员/角色、标注导出、`/ready`、基础 WebSocket、Docker Compose，使前端可对着稳定契约开工。
+**目标：** 补齐后端联调交付面：项目成员/角色、标注导出、`/ready`、基础 WebSocket、Docker Compose，使前端可对着稳定契约开工。
 
-**Architecture:** 在现有 `server/api` 分层（routes → services → repositories）上扩展成员与权限；进程内 `ProjectHub` 做 WS 广播；`/ready` 探测 DB；根目录 Compose 编排 postgres/redis/minio/api/worker/ml。角色阶梯 viewer < annotator < admin，写路径统一 `ProjectService.require_role`。
+**架构：** 在现有 `server/api` 分层（routes → services → repositories）上扩展成员与权限；进程内 `ProjectHub` 做 WS 广播；`/ready` 探测 DB；根目录 Compose 编排 postgres/redis/minio/api/worker/ml。角色阶梯 viewer < annotator < admin，写路径统一 `ProjectService.require_role`。
 
-**Tech Stack:** FastAPI、SQLAlchemy async、JWT、Celery、httpx/pytest、Docker Compose。
+**技术栈：** FastAPI、SQLAlchemy async、JWT、Celery、httpx/pytest、Docker Compose。
 
-## Global Constraints
+## 全局约束
 
 - 只改 `server/api/`、`server/ml/Dockerfile`、根 `docker-compose.yml`、文档与 OpenSpec；不改 `web/`
 - 角色仅 `viewer` | `annotator` | `admin`；写操作（标注/上传/预标注/状态）≥ annotator；成员与 label-schema PUT ≥ admin
@@ -20,7 +20,7 @@
 - 本地测试：`cd server/api && source .venv/bin/activate && pytest -q`
 - 媒体默认可仍为 local；Compose 环境用 MinIO
 
-## File map
+## 文件地图
 
 | 路径 | 职责 |
 |------|------|
@@ -41,16 +41,16 @@
 
 ---
 
-### Task 1: Roles helper
+### Task 1: 角色辅助
 
-**Files:**
+**文件：**
 - Create: `server/api/app/core/roles.py`
 - Test: `server/api/tests/unit/test_roles.py`
 
-**Interfaces:**
-- Produces: `ROLE_ORDER: dict[str, int]`, `ALLOWED_ROLES: frozenset[str]`, `role_at_least(role: str, minimum: str) -> bool`
+**接口：**
+- 产出：`ROLE_ORDER: dict[str, int]`, `ALLOWED_ROLES: frozenset[str]`, `role_at_least(role: str, minimum: str) -> bool`
 
-- [x] **Step 1: Write the failing test**
+- [x] **步骤 1：编写失败测试**
 
 ```python
 from app.core.roles import role_at_least
@@ -62,12 +62,12 @@ def test_role_ordering() -> None:
     assert not role_at_least("unknown", "viewer")
 ```
 
-- [x] **Step 2: Run test to verify it fails**
+- [x] **步骤 2：运行测试确认失败**
 
 Run: `cd server/api && pytest -q tests/unit/test_roles.py -v`  
 Expected: FAIL (module missing)
 
-- [x] **Step 3: Write minimal implementation**
+- [x] **步骤 3：编写最小实现**
 
 ```python
 ROLE_ORDER = {"viewer": 0, "annotator": 1, "admin": 2}
@@ -77,18 +77,18 @@ def role_at_least(role: str, minimum: str) -> bool:
     return ROLE_ORDER.get(role, -1) >= ROLE_ORDER.get(minimum, 999)
 ```
 
-- [x] **Step 4: Run test to verify it passes**
+- [x] **步骤 4：运行测试确认通过**
 
 Run: `pytest -q tests/unit/test_roles.py`  
 Expected: PASS
 
-- [x] **Step 5: Commit**（本切片合并进最终 handoff commit）
+- [x] **步骤 5：Commit**（本切片合并进最终 handoff commit）
 
 ---
 
-### Task 2: Project membership repository + service
+### Task 2: 项目成员 repository + service
 
-**Files:**
+**文件：**
 - Modify: `server/api/app/repositories/project_repo.py`
 - Modify: `server/api/app/services/project_service.py`
 - Create: `server/api/app/api/schemas/members.py`
@@ -96,9 +96,9 @@ Expected: PASS
 - Modify: `server/api/app/api/router.py`
 - Test: `server/api/tests/test_handoff.py`（members 部分）
 
-**Interfaces:**
-- Consumes: `role_at_least`, `ALLOWED_ROLES`, existing `Membership` / `UserRepository.get_by_email`
-- Produces:
+**接口：**
+- 消费：`role_at_least`, `ALLOWED_ROLES`, existing `Membership` / `UserRepository.get_by_email`
+- 产出：
   - `ProjectRepository.list_memberships(project_id) -> list[Membership]`
   - `ProjectRepository.add_membership(membership) -> Membership`
   - `ProjectRepository.delete_membership(membership) -> None`
@@ -106,7 +106,7 @@ Expected: PASS
   - `ProjectService.list_members / add_member / update_member_role / remove_member`
   - HTTP: `GET|POST /api/v1/projects/{id}/members`, `PATCH|DELETE .../members/{user_id}`
 
-- [x] **Step 1: Extend repository**
+- [x] **步骤 1：扩展 repository**
 
 ```python
 async def list_memberships(self, project_id: UUID) -> list[Membership]:
@@ -124,63 +124,63 @@ async def delete_membership(self, membership: Membership) -> None:
     await self.db.flush()
 ```
 
-- [x] **Step 2: Service methods**
+- [x] **步骤 2：Service 方法**
 
 - `require_role`: `get_accessible` 后比较 `role_at_least`
 - `add_member`: admin；email 查用户；已存在 → 409；`role not in ALLOWED_ROLES` → 422
 - `remove_member`: 禁止移除自己 → 422
 
-- [x] **Step 3: Routes + schemas + router include**
+- [x] **步骤 3：Routes + schemas + router include**
 
 `MemberAdd(email, role)`, `MemberRoleUpdate(role)`, `MemberOut(user_id, email, role)`
 
-- [x] **Step 4: Failing then passing integration asserts**（见 Task 6 `test_members_roles_and_export`）
+- [x] **步骤 4：先失败再通过集成断言**（见 Task 6 `test_members_roles_and_export`）
 
-- [x] **Step 5: Commit**
+- [x] **步骤 5：Commit**
 
 ---
 
-### Task 3: Enforce roles on write paths
+### Task 3: 写路径强制角色
 
-**Files:**
+**文件：**
 - Modify: `server/api/app/services/task_service.py`（create / update_status / replace annotations / accept_prelabel）
 - Modify: `server/api/app/services/prelabel_service.py`（create / retry）
 - Modify: `server/api/app/services/label_schema_service.py`（put → admin）
 - Modify: `server/api/app/api/routes/media.py`（upload 前 `require_role(..., "annotator")`）
 
-**Interfaces:**
-- Consumes: `ProjectService.require_role`
-- Produces: viewer 写标注 → 403；annotator+ 写成功
+**接口：**
+- 消费：`ProjectService.require_role`
+- 产出：viewer 写标注 → 403；annotator+ 写成功
 
-- [x] **Step 1: Replace `get_accessible` with `require_role(..., "annotator"|"admin")` on mutate paths**
-- [x] **Step 2: Keep read paths on `get_accessible` / viewer**
-- [x] **Step 3: Cover via handoff test（viewer create task 403；promote 后 PUT 200）**
-- [x] **Step 4: Commit**
+- [x] **步骤 1：在变更路径用 `require_role(..., "annotator"|"admin")` 替换 `get_accessible`**
+- [x] **步骤 2：读路径保持 `get_accessible` / viewer**
+- [x] **步骤 3：handoff 测试覆盖（viewer create task 403；promote 后 PUT 200）**
+- [x] **步骤 4：Commit**
 
 ---
 
-### Task 4: Annotation export + `/ready`
+### Task 4: 标注导出 + `/ready`
 
-**Files:**
+**文件：**
 - Create: `server/api/app/api/routes/export.py`
 - Create: `server/api/app/api/routes/ready.py`
 - Modify: `server/api/app/api/router.py`（export）
 - Modify: `server/api/app/main.py`（ready 挂在根，与 `/health` 同级）
 
-**Interfaces:**
+**接口：**
 - `GET /api/v1/projects/{project_id}/export/annotations` → `{project_id, tasks:[{id, modality, status, media_key, annotation_version, annotations:[...]}]}`
 - `GET /ready` → 200 `{"status":"ready"}` 或 503 `{"status":"not_ready","error":...}`
 
-- [x] **Step 1: Export uses `require_role(..., "viewer")` + `TaskRepository.list_by_project` / `get_with_annotations`**
-- [x] **Step 2: Ready runs `SELECT 1` via `get_engine()`**
-- [x] **Step 3: Tests in `test_handoff.py::test_ready` + export asserts in members test**
-- [x] **Step 4: Commit**
+- [x] **步骤 1：Export 使用 `require_role(..., "viewer")` + `TaskRepository.list_by_project` / `get_with_annotations`**
+- [x] **步骤 2：Ready 经 `get_engine()` 执行 `SELECT 1`**
+- [x] **步骤 3：测试在 `test_handoff.py::test_ready` + members 测试中的 export 断言**
+- [x] **步骤 4：Commit**
 
 ---
 
-### Task 5: WebSocket hub + subscribe + broadcast hooks
+### Task 5: WebSocket hub + subscribe + 广播钩子
 
-**Files:**
+**文件：**
 - Create: `server/api/app/realtime/__init__.py`
 - Create: `server/api/app/realtime/hub.py`
 - Create: `server/api/app/api/routes/ws.py`
@@ -189,12 +189,12 @@ async def delete_membership(self, membership: Membership) -> None:
 - Modify: `server/api/workers/tasks_prelabel.py`（job succeeded 后 broadcast）
 - Test: `server/api/tests/unit/test_hub.py`, `test_handoff.py::test_websocket_subscribe`
 
-**Interfaces:**
+**接口：**
 - `ProjectHub.connect/disconnect/broadcast(project_id, event: dict)`
 - Events: `{"type":"annotation.updated","task_id","version"}`, `{"type":"prelabel.done","job_id","status"}`
 - WS auth: query `token` → `decode_access_token`；subscribe 前 `get_accessible`
 
-- [x] **Step 1: Unit test hub dead-socket removal**
+- [x] **步骤 1：hub 死 socket 移除单元测试**
 
 ```python
 @pytest.mark.asyncio
@@ -203,53 +203,53 @@ async def test_hub_broadcast_skips_dead_sockets() -> None:
     # connect good + bad (send_text raises); broadcast; assert bad removed
 ```
 
-- [x] **Step 2: Implement hub**
-- [x] **Step 3: WS route — invalid token close 4401；subscribe JSON；AppError → error message JSON**
-- [x] **Step 4: Integration subscribe with `TestClient.websocket_connect`**
-- [x] **Step 5: Commit**
+- [x] **步骤 2：实现 hub**
+- [x] **步骤 3：WS 路由 — invalid token close 4401；subscribe JSON；AppError → error message JSON**
+- [x] **步骤 4：用 `TestClient.websocket_connect` 做集成 subscribe**
+- [x] **步骤 5：Commit**
 
 ---
 
-### Task 6: Docker Compose + Dockerfiles + docs + full suite
+### Task 6: Docker Compose + Dockerfiles + 文档 + 全量测试
 
-**Files:**
+**文件：**
 - Create: `docker-compose.yml`
 - Create: `server/api/Dockerfile`
 - Create: `server/ml/Dockerfile`
 - Modify: `README.md`, `server/api/README.md`
 
-**Interfaces:**
+**接口：**
 - Services: `postgres`, `redis`, `minio`, `ml`, `api`, `worker`
-- Documented: `docker compose up --build`；API `:8000`，ML `:8001`
+- 文档说明：`docker compose up --build`；API `:8000`，ML `:8001`
 
-- [x] **Step 1: Compose env wires `ANNOFORGE_*` for DB/Redis/Celery/MinIO/ML**
-- [x] **Step 2: API/ML Dockerfiles use `uv pip install --system -e .` + uvicorn/celery CMD**
-- [x] **Step 3: README 表格补成员/导出/ready/WS**
-- [x] **Step 4: Full test**
+- [x] **步骤 1：Compose env 连接 DB/Redis/Celery/MinIO/ML 的 `ANNOFORGE_*`**
+- [x] **步骤 2：API/ML Dockerfiles 使用 `uv pip install --system -e .` + uvicorn/celery CMD**
+- [x] **步骤 3：README 表格补成员/导出/ready/WS**
+- [x] **步骤 4：全量测试**
 
 Run: `cd server/api && pytest -q`  
 Expected: `20 passed`
 
-- [x] **Step 5: Commit** `Complete backend handoff: members, export, ready, WebSocket, Compose.`
+- [x] **步骤 5：Commit** `Complete backend handoff: members, export, ready, WebSocket, Compose.`
 
 ---
 
 ### Task 7: OpenSpec archive + sync
 
-**Files:**
+**文件：**
 - Sync ADDED → `openspec/specs/{project-members,annotation-export,service-ready,realtime-events,local-compose}/spec.md`
 - Move change → `openspec/changes/archive/2026-12-01-api-backend-handoff/`
 
-- [x] **Step 1: Mark all tasks.md checkboxes**
-- [x] **Step 2: Sync main specs from deltas**
-- [x] **Step 3: Archive directory move**
-- [x] **Step 4: Push**（本地 commit `3962026`；远程 push 待用户确认）
+- [x] **步骤 1：勾选全部 tasks.md 复选框**
+- [x] **步骤 2：从 delta 同步主规格**
+- [x] **步骤 3：Archive 目录迁移**
+- [x] **步骤 4：Push**（本地 commit `3962026`；远程 push 待用户确认）
 
 ---
 
-## Spec coverage checklist
+## 规格覆盖清单
 
-| OpenSpec capability | Task |
+| OpenSpec 能力 | 任务 |
 |---------------------|------|
 | `project-members` | 1–3, 6 |
 | `annotation-export` | 4, 6 |
@@ -257,7 +257,7 @@ Expected: `20 passed`
 | `realtime-events` | 5, 6 |
 | `local-compose` | 6 |
 
-## Self-review
+## 自检
 
 - 无 TBD/占位步骤
 - 路由与 design.md 一致：export / ready / `/api/v1/ws?token=`

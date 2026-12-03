@@ -1,15 +1,15 @@
-# annotator-submit-task
+# annotator-submit-task 实现计划
 
 > **OpenSpec:** `openspec/changes/annotator-submit-task/`
 
-**Goal:** Submit button on AnnotatorPage → status `submitted`.
+**目标：** AnnotatorPage 上的 Submit 按钮 → 状态 `submitted`。
 
-## Files
+## 文件
 
 - `web/src/pages/AnnotatorPage.tsx`
 - `web/src/api/tasks.ts` (existing)
 
-## Steps
+## 步骤
 
-- [x] Wire Submit (save-if-dirty then PATCH)
+- [x] 接入 Submit（先 save-if-dirty 再 PATCH）
 - [x] Archive + commit

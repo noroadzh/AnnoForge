@@ -1,70 +1,70 @@
-# web-prelabel-ui Specification
+# web-prelabel-ui 规格
 
-## Purpose
+## 目的
 
-Lets annotators start a prelabel job for the current task, observe completion, review model candidates on the canvas, and accept them into human annotations via the existing API.
+允许标注员为当前任务启动 prelabel job、观察完成状态、在画布上审查模型候选，并通过现有 API 将其采纳为人工标注。
 
-## Requirements
+## 需求
 
-### Requirement: User can start a prelabel job for the current task
-The web application SHALL allow an authenticated user on the annotator page to create a prelabel job targeting the current task with a **user-selected** model from the available models list (falling back to known defaults such as `mock-detect` and `yolo-detect` when the models API is unavailable).
+### 需求: 用户可为当前任务启动 prelabel job
+Web 应用应允许 annotator 页面上的已认证用户创建针对当前任务的 prelabel job，模型从可用 models 列表中由**用户选择**（当 models API 不可用时回退到 `mock-detect`、`yolo-detect` 等已知默认值）。
 
-#### Scenario: Start job with selected model
-- **WHEN** the user selects a model and starts prelabel on an open task
-- **THEN** the application creates a prelabel job using that model id and shows its status
+#### 场景: 使用所选模型启动 job
+- **当** 用户选择模型并在已打开的任务上启动 prelabel
+- **则** 应用使用该 model id 创建 prelabel job 并显示其状态
 
-### Requirement: User can refresh after job completion and see candidates
-The web application SHALL refresh task annotations when a prelabel job for the current task completes successfully, and SHALL visually distinguish model candidate annotations from human ones on the canvas.
+### 需求: 用户可在 job 完成后刷新并看到候选
+Web 应用应在当前任务的 prelabel job 成功完成时刷新任务标注，并应在画布上将 model candidate 标注与人工标注在视觉上区分。
 
-#### Scenario: Candidates appear after success
-- **WHEN** a prelabel job for the open task reaches a succeeded status
-- **THEN** the canvas reflects newly loaded candidate annotations distinctly from human boxes
+#### 场景: 成功后出现候选
+- **当** 已打开任务的 prelabel job 达到 succeeded 状态
+- **则** 画布以与人工框不同的方式反映新加载的 candidate 标注
 
-### Requirement: User can accept prelabel candidates
-The web application SHALL provide an action that calls the accept-prelabel API for the current task and then reloads annotations so accepted items are no longer treated only as candidates.
+### 需求: 用户可采纳 prelabel 候选
+Web 应用应提供操作，为当前任务调用 accept-prelabel API，然后重新加载标注，使已采纳项不再仅作为候选处理。
 
-#### Scenario: Accept updates annotations
-- **WHEN** the user accepts prelabel on a task that has candidates
-- **THEN** the application calls accept-prelabel and refreshes the annotation set
+#### 场景: 采纳后更新标注
+- **当** 用户在带有候选的任务上采纳 prelabel
+- **则** 应用调用 accept-prelabel 并刷新标注集
 
-### Requirement: User can discard prelabel candidates
-The web application SHALL provide an action that calls the discard-prelabel API for the current task and then reloads annotations so discarded candidates no longer appear.
+### 需求: 用户可丢弃 prelabel 候选
+Web 应用应提供操作，为当前任务调用 discard-prelabel API，然后重新加载标注，使已丢弃的候选不再出现。
 
-#### Scenario: Discard updates annotations
-- **WHEN** the user triggers discard candidates on a task that has candidates
-- **THEN** the application calls discard-prelabel and refreshes the annotation set
+#### 场景: 丢弃后更新标注
+- **当** 用户在带有候选的任务上触发 discard candidates
+- **则** 应用调用 discard-prelabel 并刷新标注集
 
-### Requirement: User can retry a failed prelabel job
-The web application SHALL show the job error when a prelabel job fails and SHALL offer a retry action that calls the existing retry API.
+### 需求: 用户可重试失败的 prelabel job
+Web 应用应在 prelabel job 失败时显示 job 错误，并应提供调用现有 retry API 的重试操作。
 
-#### Scenario: Retry after failure
-- **WHEN** a prelabel job for the open task reaches failed status
-- **THEN** the application displays the error and allows the user to retry the job
+#### 场景: 失败后重试
+- **当** 已打开任务的 prelabel job 达到 failed 状态
+- **则** 应用显示错误并允许用户重试该 job
 
-### Requirement: Fallback models include sam-segment
-When the ML models API is unavailable, the web application SHALL include `sam-segment` among the fallback prelabel model options alongside mock and yolo entries.
+### 需求: 回退 models 包含 sam-segment
+当 ML models API 不可用时，Web 应用应在回退 prelabel model 选项中包含 `sam-segment`，与 mock 与 yolo 条目并列。
 
-#### Scenario: Fallback list has sam
-- **WHEN** the models API fails and the annotator loads fallback models
-- **THEN** `sam-segment` is available for selection
+#### 场景: 回退列表包含 sam
+- **当** models API 失败且标注器加载回退 models
+- **则** `sam-segment` 可供选择
 
-### Requirement: Fallback models include llm-preference
-When the ML models API is unavailable, the web application SHALL include `llm-preference` among the fallback prelabel model options.
+### 需求: 回退 models 包含 llm-preference
+当 ML models API 不可用时，Web 应用应在回退 prelabel model 选项中包含 `llm-preference`。
 
-#### Scenario: Fallback list has llm-preference
-- **WHEN** the models API fails and the annotator loads fallback models
-- **THEN** `llm-preference` is available for selection
+#### 场景: 回退列表包含 llm-preference
+- **当** models API 失败且标注器加载回退 models
+- **则** `llm-preference` 可供选择
 
-### Requirement: Non-geometry prelabel candidates remain in the annotation set
-The web application SHALL retain non-geometry candidate annotations (such as preference_pair) in the loaded annotation set so accept/discard actions can operate on them, even when the canvas does not draw those types.
+### 需求: 非几何 prelabel 候选保留在标注集中
+Web 应用应将非几何 candidate 标注（如 preference_pair）保留在已加载标注集中，以便 accept/discard 操作可作用于它们，即使画布不绘制这些类型。
 
-#### Scenario: Preference candidates counted
-- **WHEN** annotations include preference_pair candidates
-- **THEN** the annotator treats them as candidates for accept/discard controls
+#### 场景: preference 候选计入
+- **当** 标注包含 preference_pair 候选
+- **则** 标注器将其视为 accept/discard 控件的候选
 
-### Requirement: User can start prelabel for multiple selected tasks
-The web application SHALL allow an annotator or admin to select one or more tasks on the project detail page and start a single prelabel job with those task ids.
+### 需求: 用户可为多个所选任务启动 prelabel
+Web 应用应允许 annotator 或 admin 在项目详情页选择一个或多个任务，并使用这些 task ids 启动单个 prelabel job。
 
-#### Scenario: Batch prelabel from project detail
-- **WHEN** the user selects multiple tasks and runs prelabel with a chosen model
-- **THEN** the API is called with those task_ids and a job is created
+#### 场景: 从项目详情批量 prelabel
+- **当** 用户选择多个任务并使用所选模型运行 prelabel
+- **则** 使用那些 task_ids 调用 API 并创建 job

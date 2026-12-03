@@ -1,21 +1,21 @@
-# web-export-ui Specification
+# web-export-ui 规格
 
-## Purpose
+## 目的
 
-Lets project members download the project annotation export JSON from the web UI.
+允许项目成员从 Web UI 下载项目标注导出 JSON。
 
-## Requirements
+## 需求
 
-### Requirement: Member can download annotation export JSON
-The web application SHALL provide a control that fetches the project annotation export endpoint and downloads the JSON file to the user's device.
+### 需求: 成员可下载标注导出 JSON
+Web 应用应提供控件，请求项目标注导出端点并将 JSON 文件下载到用户设备。
 
-#### Scenario: Download export
-- **WHEN** a project member clicks export on the project settings export tab
-- **THEN** the browser downloads a JSON document containing the export payload
+#### 场景: 下载导出
+- **当** 项目成员在项目 settings 的 export 标签页点击 export
+- **则** 浏览器下载包含导出 payload 的 JSON 文档
 
-### Requirement: Member can download COCO export JSON
-The web application SHALL provide a control on the project settings export tab that fetches the project COCO export endpoint and downloads the JSON file to the user's device. The existing annotations JSON download control SHALL remain available.
+### 需求: 成员可下载 COCO 导出 JSON
+Web 应用应在项目 settings 的 export 标签页提供控件，请求项目 COCO 导出端点并将 JSON 文件下载到用户设备。现有的 annotations JSON 下载控件应保持可用。
 
-#### Scenario: Download COCO export
-- **WHEN** a project member clicks the COCO export control on the project settings export tab
-- **THEN** the browser downloads a JSON document from the COCO export endpoint
+#### 场景: 下载 COCO 导出
+- **当** 项目成员在项目 settings 的 export 标签页点击 COCO export 控件
+- **则** 浏览器从 COCO 导出端点下载 JSON 文档

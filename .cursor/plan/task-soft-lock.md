@@ -1,10 +1,10 @@
-# task-soft-lock Implementation Plan
+# task-soft-lock 实现计划
 
-> **OpenSpec:** `openspec/changes/task-soft-lock/`
+> **OpenSpec：** `openspec/changes/task-soft-lock/`
 
-**Goal:** F-COL-02 soft exclusive task lock (TTL).
+**目标：** F-COL-02 软独占任务锁（TTL）。
 
-## Files
+## 文件
 
 - `server/api/app/db/models/task.py` + alembic
 - `server/api/app/services/task_lock_service.py`
@@ -12,8 +12,8 @@
 - `server/api/tests/test_task_lock.py`
 - `web/src/api/locks.ts` + AnnotatorPage
 
-## Steps
+## 步骤
 
 - [x] API TDD
-- [x] Web wire
-- [x] verify; archive; push
+- [x] Web 接入
+- [x] 验证；归档；推送

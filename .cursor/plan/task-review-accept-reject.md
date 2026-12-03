@@ -1,9 +1,9 @@
-# task-review-accept-reject
+# task-review-accept-reject 实现计划
 
-> OpenSpec: `openspec/changes/task-review-accept-reject/`
+> **OpenSpec：** `openspec/changes/task-review-accept-reject/`
 
-**Goal:** F-PRJ-03 admin accept/reject + F-COL-01 task.updated WS.
+**目标：** F-PRJ-03 管理员接受/拒绝 + F-COL-01 task.updated WS。
 
 - [x] API TDD
-- [x] Web review UI
-- [x] archive + push
+- [x] Web 审核 UI
+- [x] 归档 + 推送

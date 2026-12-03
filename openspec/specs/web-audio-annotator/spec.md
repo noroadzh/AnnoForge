@@ -1,14 +1,14 @@
-# web-audio-annotator Specification
+# web-audio-annotator 规格
 
-## Purpose
+## 目的
 
-Lets annotators play audio tasks, view a simple waveform, and label time spans.
+使 annotator 播放音频任务、查看简易波形，并标注时间段。
 
-## Requirements
+## 需求
 
-### Requirement: User can annotate audio spans on a waveform timeline
-The web application SHALL provide an audio annotator for audio-modality tasks with playback, a simple waveform, and the ability to add start/end span annotations persisted via the annotations API.
+### 需求：用户可在波形时间轴上标注音频片段
+Web 应用应为 audio 模态任务提供音频标注器，含播放、简易波形，以及通过 annotations API 持久化 start/end 片段时间标注的能力。
 
-#### Scenario: Add audio span
-- **WHEN** the user sets start and end times and adds a span then saves
-- **THEN** the annotation set includes an audio_span with those times
+#### 场景：添加音频片段
+- **当** 用户设置 start 与 end 时间、添加片段并保存
+- **则** 标注集包含带这些时间的 audio_span

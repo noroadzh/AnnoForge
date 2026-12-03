@@ -1,16 +1,16 @@
-# web-batch-prelabel Implementation Plan
+# web-batch-prelabel 实现计划
 
-> **OpenSpec:** `openspec/changes/web-batch-prelabel/`
+> **OpenSpec：** `openspec/changes/web-batch-prelabel/`
 
-**Goal:** F-ML-01 batch prelabel from project detail.
+**目标：** F-ML-01 从项目详情页批量预标注。
 
-## Files
+## 文件
 
 - `web/src/stores/prelabelStore.ts` + test
 - `web/src/pages/ProjectDetailPage.tsx`
 
-## Steps
+## 步骤
 
-- [x] TDD multi-id start
+- [x] TDD 多 id 启动
 - [x] ProjectDetail UI
-- [x] verify; archive; commit/push
+- [x] 验证；归档；提交/推送

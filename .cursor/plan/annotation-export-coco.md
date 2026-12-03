@@ -1,57 +1,57 @@
-# annotation-export-coco Implementation Plan
+# annotation-export-coco 实现计划
 
-> **OpenSpec change:** `openspec/changes/annotation-export-coco/`  
-> **For agentic workers:** REQUIRED SUB-SKILL: subagent-driven-development or executing-plans. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **OpenSpec 变更：** `openspec/changes/annotation-export-coco/`  
+> **面向 Agent 执行者：** 必选子技能：subagent-driven-development 或 executing-plans。步骤使用复选框（`- [ ]`）语法以便跟踪。
 
-**Goal:** Add server-side COCO JSON export and a Settings download button alongside the existing annotations JSON export.
+**目标：** 在现有 annotations JSON 导出旁，新增服务端 COCO JSON 导出与 Settings 下载按钮。
 
-**Architecture:** New `GET …/export/coco` loads image tasks + annotations + label schema, converts via pure `coco_export` helpers, returns COCO document. Web calls that endpoint and downloads via existing blob helper.
+**架构：** 新增 `GET …/export/coco` 加载图像任务 + 标注 + label schema，经纯函数 `coco_export` 辅助转换后返回 COCO 文档。Web 调用该端点并经现有 blob 辅助下载。
 
-**Tech Stack:** FastAPI (`server/api`), React/Ant (`web/`), Vitest + pytest.
+**技术栈：** FastAPI (`server/api`), React/Ant (`web/`), Vitest + pytest.
 
-## Global Constraints
+## 全局约束
 
-- Touch `server/api/` and `web/` only; no `server/ml/`
-- Do not change `/export/annotations` contract
-- Skip VOC/YOLO txt, image zip, RLE, width/height probing
-- Verify: `cd server/api && pytest`；`cd web && npm test && npm run build`
+- 仅改动 `server/api/` 与 `web/`；不涉及 `server/ml/`
+- 不得变更 `/export/annotations` 契约
+- 跳过 VOC/YOLO txt、图像 zip、RLE、width/height 探测
+- 验证：`cd server/api && pytest`；`cd web && npm test && npm run build`
 
-## File map
+## 文件地图
 
-| Path | Role |
+| 路径 | 职责 |
 |------|------|
-| `server/api/app/services/coco_export.py` | Pure COCO builder |
-| `server/api/app/api/routes/export.py` | New coco route |
-| `server/api/tests/unit/test_coco_export.py` | Unit mapping tests |
-| `server/api/tests/test_export_coco.py` | API tests |
+| `server/api/app/services/coco_export.py` | 纯 COCO 构建器 |
+| `server/api/app/api/routes/export.py` | 新增 coco 路由 |
+| `server/api/tests/unit/test_coco_export.py` | 单元映射测试 |
+| `server/api/tests/test_export_coco.py` | API 测试 |
 | `web/src/api/export.ts` | `fetchCocoExport`, `cocoFilename` |
-| `web/src/api/export.test.ts` | Filename / path tests |
-| `web/src/pages/ProjectSettingsPage.tsx` | COCO download button |
+| `web/src/api/export.test.ts` | 文件名 / 路径测试 |
+| `web/src/pages/ProjectSettingsPage.tsx` | COCO 下载按钮 |
 
 ---
 
-### Task 1: COCO converter (TDD)
+### Task 1: COCO 转换器（TDD）
 
-- [x] Unit tests + `coco_export.py`
+- [x] 单元测试 + `coco_export.py`
 - [x] `pytest tests/unit/test_coco_export.py` PASS
 
-### Task 2: Export route (TDD)
+### Task 2: 导出路由（TDD）
 
-- [x] API tests + `GET …/export/coco`
+- [x] API 测试 + `GET …/export/coco`
 - [x] `cd server/api && pytest` — 35 passed
 
-### Task 3: Web download
+### Task 3: Web 下载
 
-- [x] `fetchCocoExport` / `cocoFilename` + Settings button
+- [x] `fetchCocoExport` / `cocoFilename` + Settings 按钮
 - [x] `cd web && npm test && npm run build` PASS
 
-### Task 4: Checkboxes
+### Task 4: 复选框
 
-- [x] OpenSpec tasks + this plan ticked
+- [x] OpenSpec tasks + 本 plan 勾选
 
-## Spec coverage
+## 规格覆盖
 
-| Capability | Tasks |
+| 能力 | 任务 |
 |------------|-------|
 | `annotation-export` | 1–2 |
 | `web-export-ui` | 3 |

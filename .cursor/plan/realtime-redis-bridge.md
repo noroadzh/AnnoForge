@@ -1,10 +1,10 @@
-# realtime-redis-bridge
+# realtime-redis-bridge 实现计划
 
-> **OpenSpec:** `openspec/changes/realtime-redis-bridge/`
+> **OpenSpec：** `openspec/changes/realtime-redis-bridge/`
 
-**Goal:** M2 WS progress works with separate Celery worker via Redis pub/sub.
+**目标：** M2 WS 进度在独立 Celery worker 下经 Redis pub/sub 正常工作。
 
-## Files
+## 文件
 
 - `server/api/app/realtime/bus.py` (new)
 - `server/api/app/main.py`
@@ -12,8 +12,8 @@
 - `server/api/app/services/task_service.py`
 - `server/api/tests/unit/test_realtime_bus.py`
 
-## Steps
+## 步骤
 
-- [x] bus + tests
-- [x] wire emitters + lifespan
-- [x] archive + commit
+- [x] 总线 + 测试
+- [x] 接入发射器 + lifespan
+- [x] 归档 + 提交

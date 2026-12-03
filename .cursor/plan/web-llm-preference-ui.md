@@ -1,18 +1,18 @@
-# web-llm-preference-ui Implementation Plan
+# web-llm-preference-ui 实现计划
 
-> **OpenSpec:** `openspec/changes/web-llm-preference-ui/`
+> **OpenSpec：** `openspec/changes/web-llm-preference-ui/`
 
-**Goal:** F-LLM-01 minimal A/B preference UI.
+**目标：** F-LLM-01 最小 A/B 偏好 UI。
 
-## Files
+## 文件
 
 - `web/src/features/annotation/preferencePayload.ts` + test
 - `web/src/features/annotation/PreferenceAnnotator.tsx`
 - `web/src/pages/AnnotatorPage.tsx`
 - `web/src/pages/ProjectDetailPage.tsx`
 
-## Steps
+## 步骤
 
-- [x] TDD payload helpers
-- [x] UI + create form
-- [x] verify; archive; commit/push
+- [x] TDD payload 辅助
+- [x] UI + 创建表单
+- [x] 验证；归档；提交/推送

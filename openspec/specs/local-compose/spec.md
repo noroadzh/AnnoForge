@@ -1,21 +1,21 @@
-# local-compose Specification
+# local-compose 规格
 
-## Purpose
+## 目的
 
-Documents and provides Docker Compose definitions so the API, worker, ML service, and dependencies can be started together for local integration.
+文档化并提供 Docker Compose 定义，以便 API、worker、ML 服务及依赖可一并启动，用于本地集成。
 
-## Requirements
+## 需求
 
-### Requirement: Compose file defines core backend services
-The repository SHALL include a Docker Compose file defining postgres, redis, minio, api, worker, and ml services with healthchecks where applicable.
+### 需求：Compose 文件定义核心后端服务
+仓库应包含 Docker Compose 文件，定义 postgres、redis、minio、api、worker、ml 服务，并在适用处配置 healthchecks。
 
-#### Scenario: Compose file present
-- **WHEN** a developer inspects the repository root
-- **THEN** a docker-compose.yml exists listing api, worker, ml, postgres, redis, and minio
+#### 场景：Compose 文件存在
+- **当** 开发者检查仓库根目录
+- **则** 存在 docker-compose.yml，列出 api、worker、ml、postgres、redis、minio
 
-### Requirement: Compose includes web frontend behind nginx
-The Docker Compose stack SHALL include a web service that serves the built SPA and reverse-proxies API routes (including WebSocket) to the api service.
+### 需求：Compose 包含 nginx 后的 Web 前端
+Docker Compose 栈应包含 web 服务，提供构建后的 SPA，并将 API 路由（含 WebSocket）反向代理至 api 服务。
 
-#### Scenario: Web service defined
-- **WHEN** a developer inspects docker-compose.yml
-- **THEN** a web service exists that builds from web/ and exposes an HTTP port for the SPA and /api proxy
+#### 场景：定义 Web 服务
+- **当** 开发者检查 docker-compose.yml
+- **则** 存在从 web/ 构建的 web 服务，暴露 HTTP 端口提供 SPA 与 /api 代理

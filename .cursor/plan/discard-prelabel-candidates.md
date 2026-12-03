@@ -1,21 +1,21 @@
-# discard-prelabel-candidates Implementation Plan
+# discard-prelabel-candidates 实现计划
 
-> **OpenSpec change:** `openspec/changes/discard-prelabel-candidates/`
+> **OpenSpec 变更：** `openspec/changes/discard-prelabel-candidates/`
 
-**Goal:** Explicit discard of prelabel candidates (F-ML-03).
+**目标：** 显式丢弃预标注候选（F-ML-03）。
 
-**Architecture:** Mirror accept-prelabel; hard-delete candidates; Annotator Discard button.
+**架构：** 镜像 accept-prelabel；硬删除候选；Annotator 上的 Discard 按钮。
 
-**Tech Stack:** FastAPI + React existing stacks.
+**技术栈：** 现有 FastAPI + React 技术栈。
 
-## Global Constraints
+## 全局约束
 
-- Dual-side `server/api` + `web`; no ml changes
-- Verify: api pytest; web npm test + build
+- 双侧 `server/api` + `web`；不改 ml
+- 验证：api pytest；web npm test + build
 
-## File map
+## 文件地图
 
-| Path | Role |
+| 路径 | 职责 |
 |------|------|
 | `server/api/app/services/task_service.py` | `discard_prelabel` |
 | `server/api/app/api/routes/tasks.py` | route |

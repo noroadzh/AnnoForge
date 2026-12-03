@@ -1,23 +1,23 @@
-# media-upload-serve Implementation Plan
+# media-upload-serve 实现计划
 
-> **OpenSpec change:** `openspec/changes/media-upload-serve/`  
-> **For agentic workers:** REQUIRED SUB-SKILL: subagent-driven-development or executing-plans.
+> **OpenSpec 变更：** `openspec/changes/media-upload-serve/`  
+> **面向 Agent 执行者：** 必选子技能：subagent-driven-development 或 executing-plans。
 
-**Goal:** Authenticated task media download + project upload UI + annotator loads stored media.
+**目标：** 经鉴权的任务媒体下载 + 项目上传 UI + 标注员加载已存媒体。
 
-**Architecture:** Extend `MediaService` with read; new GET route under tasks/media; web Upload on project detail; annotator fetches media with Bearer → blob URL.
+**架构：** 扩展 `MediaService` 增加读取能力；在 tasks/media 下新增 GET 路由；Web 在项目详情页 Upload；标注员以 Bearer 拉取媒体 → blob URL。
 
-**Tech Stack:** Existing FastAPI/Starlette responses; Ant Upload; fetch + object URLs.
+**技术栈：** 现有 FastAPI/Starlette responses；Ant Upload；fetch + object URLs。
 
-## Global Constraints
+## 全局约束
 
-- Touch `server/api` + `web` only as scoped
-- Prefer streaming; local backend for tests
-- Verify: `cd server/api && pytest -q` (relevant) and `cd web && npm test && npm run build`
+- 仅改动范围内 `server/api` + `web`
+- 优先流式传输；测试用 local backend
+- 验证：`cd server/api && pytest -q`（相关）及 `cd web && npm test && npm run build`
 
-## File map
+## 文件地图
 
-| Path | Role |
+| 路径 | 职责 |
 |------|------|
 | `server/api/app/services/media_service.py` | `read_bytes` |
 | `server/api/app/api/routes/media.py` or tasks | GET media |
@@ -29,23 +29,23 @@
 
 ---
 
-### Task 1: Backend read
+### Task 1: 后端读取
 
 - [x] TDD `read_bytes` local
-- [x] Route + API tests 200/403/404
+- [x] 路由 + API 测试 200/403/404
 
-### Task 2: Frontend
+### Task 2: 前端
 
-- [x] media API helpers + resolution tests
-- [x] Upload UI + annotator blob load + revoke
+- [x] media API 辅助函数 + 解析顺序测试
+- [x] Upload UI + 标注员 blob 加载 + revoke
 
-### Task 3: Docs
+### Task 3: 文档
 
-- [x] README notes; OpenSpec checkboxes
+- [x] README 说明；OpenSpec 复选框
 
-## Spec coverage
+## 规格覆盖
 
-| Capability | Tasks |
+| 能力 | 任务 |
 |------------|-------|
 | `task-media-access` | 1 |
 | `web-media-upload` | 2 |

@@ -1,18 +1,18 @@
-# prelabel-non-image Implementation Plan
+# prelabel-non-image 实现计划
 
-> **OpenSpec:** `openspec/changes/prelabel-non-image/`
+> **OpenSpec：** `openspec/changes/prelabel-non-image/`
 
-**Goal:** F-ML-04 non-image prelabel path.
+**目标：** F-ML-04 非图像预标注路径。
 
-## Files
+## 文件
 
 - `server/api/app/services/prelabel_infer_input.py`
 - `server/api/workers/tasks_prelabel.py`
 - `server/api/tests/unit/test_prelabel_infer_input.py`
 - `server/api/tests/test_prelabel.py` (text path)
 
-## Steps
+## 步骤
 
-- [x] TDD helper
-- [x] Worker + test
-- [x] verify; archive; push
+- [x] TDD 辅助
+- [x] Worker + 测试
+- [x] 验证；归档；推送

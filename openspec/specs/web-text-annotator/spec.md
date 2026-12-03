@@ -1,25 +1,25 @@
-# web-text-annotator Specification
+# web-text-annotator 规格
 
-## Purpose
+## 目的
 
-Lets annotators label text tasks with classification and character-span annotations without using the image canvas.
+允许标注员在不使用图像画布的情况下，为文本任务添加 classification 与字符 span 标注。
 
-## Requirements
+## 需求
 
-### Requirement: User can create a text task with body text
-The web application SHALL allow creating a task with modality text and a text body stored for annotation.
+### 需求: 用户可创建带 body 文本的 text 任务
+Web 应用应允许创建 modality 为 text 的任务，并存储用于标注的 text body。
 
-#### Scenario: Create text task
-- **WHEN** a user creates a text task with body content
-- **THEN** the task is created with modality text and the body available when opening the annotator
+#### 场景: 创建 text 任务
+- **当** 用户创建带 body 内容的 text 任务
+- **则** 任务以 modality text 创建，打开标注器时 body 可用
 
-### Requirement: User can classify and span-annotate text
-The web application SHALL provide a text annotator for text-modality tasks that can add classification and span annotations and save them via the task annotations API.
+### 需求: 用户可进行 classification 与 span 文本标注
+Web 应用应为 text modality 任务提供文本标注器，可添加 classification 与 span 标注，并通过任务 annotations API 保存。
 
-#### Scenario: Save classification
-- **WHEN** the user adds a classification label on a text task and saves
-- **THEN** the annotation set includes a classification item persisted by the API
+#### 场景: 保存 classification
+- **当** 用户在 text 任务上添加 classification label 并保存
+- **则** 标注集包含由 API 持久化的 classification 项
 
-#### Scenario: Save span
-- **WHEN** the user adds a span with start and end offsets and saves
-- **THEN** the annotation set includes a span item with those offsets
+#### 场景: 保存 span
+- **当** 用户添加带 start 与 end offsets 的 span 并保存
+- **则** 标注集包含带那些 offsets 的 span 项

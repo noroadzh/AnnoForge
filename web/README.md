@@ -1,51 +1,51 @@
 # AnnoForge Web
 
-React + TypeScript frontend (Vite). Auth, project/task navigation, and image bbox annotator (Fabric.js).
+React + TypeScript 前端（Vite）。覆盖认证、项目/任务导航，以及基于 Fabric.js 的图像 bbox 标注。
 
-## Setup
+## 安装
 
 ```bash
 cd web
 npm install
 ```
 
-## Dev (needs API on :8000)
+## 本地开发（需 API 监听 :8000）
 
 ```bash
-# terminal A — API
+# 终端 A — API
 cd server/api && source .venv/bin/activate
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 
-# terminal B — web
+# 终端 B — web
 cd web && npm run dev
 ```
 
-Open `http://localhost:5173`. Vite proxies `/api`, `/health`, `/ready` → `http://127.0.0.1:8000`.
+浏览器打开 `http://localhost:5173`。Vite 会将 `/api`、`/health`、`/ready` 代理到 `http://127.0.0.1:8000`。
 
-## Scripts
+## 脚本
 
-| Command | Description |
-|---------|-------------|
-| `npm run dev` | Dev server |
-| `npm test` | Vitest unit tests |
-| `npm run build` | Production build |
+| 命令 | 说明 |
+|------|------|
+| `npm run dev` | 开发服务器 |
+| `npm test` | Vitest 单元测试 |
+| `npm run build` | 生产构建 |
 
-## Routes
+## 路由
 
-- `/login`, `/register`
-- `/projects`, `/projects/:id` (task list with status filter / inline status edit + create)
-- `/projects/:projectId/settings` — members, label schema, annotation JSON export
-- `/projects/:projectId/tasks/:taskId` — image annotator (bbox + polygon, pan/zoom/fit)
+- `/login`、`/register`
+- `/projects`、`/projects/:id`（任务列表：状态筛选 / 行内改状态 + 创建）
+- `/projects/:projectId/settings` — 成员、标签 schema、标注 JSON 导出
+- `/projects/:projectId/tasks/:taskId` — 图像标注器（bbox + 多边形，平移/缩放/适配）
 
-### Annotator image source
+### 标注器图片来源
 
-Resolution order: **Image URL override** → `http(s)` `media_key` → authenticated `GET /api/v1/tasks/{id}/media` (blob URL) → `/placeholder.svg`.
+解析顺序：**Image URL 覆盖** → `http(s)` 形式的 `media_key` → 鉴权 `GET /api/v1/tasks/{id}/media`（blob URL）→ `/placeholder.svg`。
 
-Project page **Upload images** supports multi-select; each file posts to `POST /api/v1/projects/{id}/media/upload` sequentially, then refreshes the task list (partial failures are reported).
+项目页 **Upload images** 支持多选；每个文件依次 `POST /api/v1/projects/{id}/media/upload`，随后刷新任务列表（部分失败会提示）。
 
-### Prelabel + WebSocket
+### 预标注 + WebSocket
 
-- Model Select loads `GET /api/v1/ml/models` (fallback `mock-detect` / `yolo-detect`); **Run prelabel** posts a job for the open task.
-- Failed jobs show error + **Retry** (`POST /api/v1/prelabel-jobs/{id}/retry`).
-- **Accept candidates** calls `POST /api/v1/tasks/{id}/annotations/accept-prelabel`.
-- Annotator opens `WS /api/v1/ws?token=` (Vite proxies with `ws: true`) and toasts `prelabel.done` / `annotation.updated`.
+- 模型下拉加载 `GET /api/v1/ml/models`（回退 `mock-detect` / `yolo-detect`）；**Run prelabel** 为当前任务创建作业。
+- 失败作业展示错误并可 **Retry**（`POST /api/v1/prelabel-jobs/{id}/retry`）。
+- **Accept candidates** 调用 `POST /api/v1/tasks/{id}/annotations/accept-prelabel`。
+- 标注页连接 `WS /api/v1/ws?token=`（Vite `ws: true` 代理），并 toast `prelabel.done` / `annotation.updated`。

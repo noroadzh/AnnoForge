@@ -1,29 +1,29 @@
-# web-media-upload Specification
+# web-media-upload 规格
 
-## Purpose
+## 目的
 
-Lets authenticated users upload image files from the project UI to create tasks with stored media keys ready for annotation.
+允许已认证用户从项目 UI 上传图像文件，以创建带有可用于标注的 media keys 的任务。
 
-## Requirements
+## 需求
 
-### Requirement: User can upload an image to create a task
-The web application SHALL provide a project-scoped upload control that posts the file to the media upload API and shows the resulting task in the task list.
+### 需求: 用户可上传图像以创建任务
+Web 应用应提供项目范围内的上传控件，将文件 POST 至 media upload API，并在任务列表中显示 resulting task。
 
-#### Scenario: Upload adds task
-- **WHEN** an authenticated project annotator uploads an image file on the project page
-- **THEN** a new task appears in that project's task list
+#### 场景: 上传后新增任务
+- **当** 已认证的项目 annotator 在项目页上传图像文件
+- **则** 该项目的任务列表中出现新任务
 
-### Requirement: User can upload multiple images in one selection
-The web application SHALL allow selecting multiple image files on the project page and SHALL upload each file via the existing media upload API, creating a task per successful upload.
+### 需求: 用户可一次选择上传多张图像
+Web 应用应允许在项目页选择多个图像文件，并应通过现有 media upload API 上传每个文件，每次成功上传创建一个任务。
 
-#### Scenario: Multi-file upload
-- **WHEN** an authenticated project annotator selects multiple image files on the project page
-- **THEN** each successful upload results in a corresponding task in the task list after refresh
+#### 场景: 多文件上传
+- **当** 已认证的项目 annotator 在项目页选择多个图像文件
+- **则** 每次成功上传后，刷新后任务列表中出现对应任务
 
-### Requirement: Partial upload failures are reported without discarding successes
-The web application SHALL continue uploading remaining files after an individual failure and SHALL report which files failed while retaining successfully created tasks.
+### 需求: 部分上传失败时报告且不丢弃成功项
+Web 应用应在单个文件失败后继续上传其余文件，并应报告哪些文件失败，同时保留已成功创建的任务。
 
-#### Scenario: One file fails mid-batch
-- **WHEN** one file in a multi-file selection fails to upload and others succeed
-- **THEN** the application reports the failure
-- **AND** successful tasks remain available in the project task list
+#### 场景: 批量中途一个文件失败
+- **当** 多文件选择中一个文件上传失败而其他成功
+- **则** 应用报告该失败
+- **并且** 成功的任务仍在项目任务列表中可用

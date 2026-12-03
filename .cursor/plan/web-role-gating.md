@@ -1,21 +1,21 @@
-# web-role-gating Implementation Plan
+# web-role-gating 实现计划
 
 > **OpenSpec:** `openspec/changes/web-role-gating/`
 
-**Goal:** F-AUTH-02 — enforce viewer/annotator/admin in web UI.
+**目标：** F-AUTH-02 — 在 Web UI 强制执行 viewer/annotator/admin。
 
-## Files
+## 文件
 
-- `web/src/features/auth/roles.ts` + `roles.test.ts` (new)
-- `web/src/features/auth/useProjectRole.ts` (new)
+- `web/src/features/auth/roles.ts` + `roles.test.ts`（新建）
+- `web/src/features/auth/useProjectRole.ts`（新建）
 - `web/src/pages/AnnotatorPage.tsx`
 - `web/src/pages/ProjectDetailPage.tsx`
 - `web/src/pages/ProjectSettingsPage.tsx`
 
-## Steps
+## 步骤
 
-- [x] TDD: roles helpers
+- [x] TDD：roles helpers
 - [x] useProjectRole hook
-- [x] Gate Annotator / Detail / Settings
+- [x] 门禁 Annotator / Detail / Settings
 - [x] `npm test && npm run build`
-- [ ] tick OpenSpec tasks; archive; commit/push
+- [ ] 勾选 OpenSpec tasks；archive；commit/push

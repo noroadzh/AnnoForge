@@ -1,91 +1,91 @@
-# task-workflow Specification
+# task-workflow 规格
 
-## Purpose
-Supports basic task lifecycle by allowing status updates and listing tasks filtered by status.
+## 目的
+通过允许状态更新及按 status 过滤列出任务，支撑基本任务生命周期。
 
-## Requirements
+## 需求
 
-### Requirement: Member can update task status
-The system SHALL allow an authenticated project member to update a task's status to a supported value.
+### 需求：成员可更新任务 status
+系统应允许已认证的项目成员将任务 status 更新为支持的取值。
 
-#### Scenario: Mark task submitted
-- **WHEN** a member patches a task status to submitted
-- **THEN** a subsequent get shows status submitted
+#### 场景：将任务标为 submitted
+- **当** 成员将任务 status patch 为 submitted
+- **则** 后续 get 显示 status 为 submitted
 
-### Requirement: Member can filter tasks by status
-The system SHALL support listing project tasks filtered by status query parameter.
+### 需求：成员可按 status 过滤任务
+系统应支持以 status 查询参数列出项目任务。
 
-#### Scenario: Filter ready tasks
-- **WHEN** a member lists tasks with status=ready
-- **THEN** only tasks with that status are returned
+#### 场景：过滤 ready 任务
+- **当** 成员以 status=ready 列出任务
+- **则** 仅返回该 status 的任务
 
-### Requirement: Prelabel success marks tasks prelabeled
-When a prelabel job succeeds for a task, the system SHALL set that task's status to `prelabeled` unless the task is already in a terminal review status (`submitted`, `accepted`, or `rejected`).
+### 需求：预标注成功将任务标为 prelabeled
+某任务预标注作业成功时，除非任务已处于终态评审 status（`submitted`、`accepted` 或 `rejected`），系统应将该任务 status 设为 `prelabeled`。
 
-#### Scenario: Ready task becomes prelabeled
-- **WHEN** a prelabel job succeeds for a task in status ready
-- **THEN** the task status is prelabeled and the task appears when listing with status=prelabeled
+#### 场景：ready 任务变为 prelabeled
+- **当** status 为 ready 的任务预标注作业成功
+- **则** 任务 status 为 prelabeled，且在以 status=prelabeled 列出时出现
 
-### Requirement: Clients may filter and set prelabeled status
-The API SHALL accept `prelabeled` as a valid task status for PATCH and list filters.
+### 需求：客户端可过滤并设置 prelabeled status
+API 应将 `prelabeled` 接受为 PATCH 与列表过滤的有效任务 status。
 
-#### Scenario: Filter by prelabeled
-- **WHEN** a member lists project tasks with status=prelabeled
-- **THEN** only tasks with that status are returned
+#### 场景：按 prelabeled 过滤
+- **当** 成员以 status=prelabeled 列出项目任务
+- **则** 仅返回该 status 的任务
 
-### Requirement: Annotator can submit a task from the annotator page
-The web annotator SHALL allow an annotator who can edit the task to mark the task status as `submitted` without leaving the page, using the existing task status update API.
+### 需求：annotator 可在标注页提交任务
+Web 标注器应允许能编辑该任务的 annotator 在不离开页面的情况下将任务 status 标为 `submitted`，使用既有任务 status 更新 API。
 
-#### Scenario: Submit from annotator toolbar
-- **WHEN** an annotator clicks Submit on an unlocked editable task
-- **THEN** the task status becomes submitted via the task status API
+#### 场景：从标注器工具栏提交
+- **当** annotator 在未锁定的可编辑任务上点击 Submit
+- **则** 经任务 status API 将任务 status 变为 submitted
 
-### Requirement: Admin can accept or reject submitted tasks
-The system SHALL allow a project admin to set task status to `accepted` or `rejected`. Non-admin members SHALL NOT be able to set those review statuses via the status API.
+### 需求：管理员可接受或拒绝已提交任务
+系统应允许项目管理员将任务 status 设为 `accepted` 或 `rejected`。非管理员成员不得通过 status API 设置这些评审 status。
 
-#### Scenario: Admin accepts submitted task
-- **WHEN** an admin patches a task status to accepted
-- **THEN** the task status is accepted
+#### 场景：管理员接受已提交任务
+- **当** 管理员将任务 status patch 为 accepted
+- **则** 任务 status 为 accepted
 
-#### Scenario: Annotator cannot accept
-- **WHEN** an annotator patches a task status to accepted
-- **THEN** the API returns forbidden
+#### 场景：annotator 不能接受
+- **当** annotator 将任务 status patch 为 accepted
+- **则** API 返回 forbidden
 
-### Requirement: Task status changes are broadcast on the project channel
-When a task status is updated successfully, the system SHALL emit a `task.updated` event on the project realtime channel including task id and new status.
+### 需求：任务 status 变更在项目通道广播
+任务 status 成功更新时，系统应在项目实时通道发出 `task.updated` 事件，包含 task id 与新 status。
 
-#### Scenario: Status patch notifies subscribers
-- **WHEN** a member successfully patches task status
-- **THEN** a project-scoped `task.updated` event is broadcast
+#### 场景：状态 patch 通知订阅者
+- **当** 成员成功 patch 任务 status
+- **则** 广播项目范围内的 `task.updated` 事件
 
-### Requirement: Admin can assign a project member to a task
-The system SHALL allow a project admin to set or clear a task's assignee to a project member via task update. Non-admins SHALL NOT assign.
+### 需求：管理员可将项目成员指派到任务
+系统应允许项目管理员通过任务更新设置或清除任务的 assignee 为项目成员。非管理员不得指派。
 
-#### Scenario: Admin assigns annotator
-- **WHEN** an admin PATCHes a task with assignee_id of a project member
-- **THEN** subsequent task GET includes that assignee_id and assignee_email
+#### 场景：管理员指派 annotator
+- **当** 管理员 PATCH 任务，assignee_id 为项目成员
+- **则** 后续任务 GET 包含该 assignee_id 与 assignee_email
 
-#### Scenario: Non-admin cannot assign
-- **WHEN** an annotator PATCHes assignee_id
-- **THEN** the API returns forbidden
+#### 场景：非管理员不能指派
+- **当** annotator PATCH assignee_id
+- **则** API 返回 forbidden
 
-### Requirement: Tasks can be listed by assignee
-The system SHALL allow filtering project tasks by assignee_id, including a me alias for the current user.
+### 需求：可按 assignee 列出任务
+系统应允许按 assignee_id 过滤项目任务，包含表示当前用户的 me 别名。
 
-#### Scenario: List my assigned tasks in project
-- **WHEN** a member lists project tasks with assignee_id=me
-- **THEN** only tasks assigned to that user are returned
+#### 场景：列出项目中指派给我的任务
+- **当** 成员以 assignee_id=me 列出项目任务
+- **则** 仅返回指派给该用户的任务
 
-### Requirement: Current user can list assigned tasks across projects
-The system SHALL provide an endpoint listing tasks assigned to the current user across projects they can access.
+### 需求：当前用户可跨项目列出被指派的任务
+系统应提供端点，列出当前用户在其可访问项目中被指派的任务。
 
-#### Scenario: Me tasks returns assigned rows
-- **WHEN** an authenticated user requests their assigned tasks
-- **THEN** the response includes tasks where assignee_id equals that user
+#### 场景：me tasks 返回指派行
+- **当** 已认证用户请求其被指派的任务
+- **则** 响应包含 assignee_id 等于该用户的任务
 
-### Requirement: Member can read project task progress stats
-The system SHALL provide project-scoped statistics with total task count, counts by status, and counts by assignee.
+### 需求：成员可读取项目任务进度统计
+系统应提供项目范围统计：任务总数、按 status 计数、按 assignee 计数。
 
-#### Scenario: Stats reflect statuses
-- **WHEN** a member requests project stats after creating tasks in different statuses
-- **THEN** by_status counts match those tasks
+#### 场景：统计反映各 status
+- **当** 成员在不同 status 下创建任务后请求项目 stats
+- **则** by_status 计数与这些任务一致

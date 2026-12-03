@@ -1,18 +1,18 @@
-# compose-nginx-web Implementation Plan
+# compose-nginx-web 实现计划
 
 > **OpenSpec:** `openspec/changes/compose-nginx-web/`
 
-**Goal:** Compose SPA + nginx reverse proxy.
+**目标：** Compose 编排 SPA + nginx 反向代理。
 
-## Files
+## 文件
 
 - `web/Dockerfile`
 - `web/nginx.conf`
 - `docker-compose.yml`
 - `docs/04-运维与运营/README.md` (brief)
 
-## Steps
+## 步骤
 
 - [x] Dockerfile + nginx
 - [x] Compose wire-up
-- [x] Docs; archive; push
+- [x] 文档；archive；push

@@ -1,53 +1,53 @@
-# project-workspace Specification
+# project-workspace 规格
 
-## Purpose
-Provides project workspaces owned by authenticated users so tasks and annotations have a tenancy boundary.
+## 目的
+为已认证用户提供项目工作区，使任务与标注具备租户边界。
 
-## Requirements
+## 需求
 
-### Requirement: Authenticated user can create a project
-The system SHALL allow an authenticated user to create a project with a name and become its owner.
+### 需求：已认证用户可创建项目
+系统应允许已认证用户以名称创建项目并成为其 owner。
 
-#### Scenario: Create project
-- **WHEN** an authenticated user posts a valid project name
-- **THEN** the system creates the project and returns its id and name
-- **AND** associates the creator as owner/admin
+#### 场景：创建项目
+- **当** 已认证用户提交有效项目名称
+- **则** 系统创建项目并返回其 id 与 name
+- **并且** 将创建者关联为 owner/admin
 
-### Requirement: Authenticated user can list own projects
-The system SHALL list projects the current user can access (at minimum those they created).
+### 需求：已认证用户可列出自己的项目
+系统应列出当前用户可访问的项目（至少包含其创建的项目）。
 
-#### Scenario: List projects
-- **WHEN** an authenticated user requests the project list
-- **THEN** the response includes projects they own or are a member of
+#### 场景：列出项目
+- **当** 已认证用户请求项目列表
+- **则** 响应包含其拥有或作为成员的项目
 
-### Requirement: Authenticated user can get project detail
-The system SHALL return project detail for an accessible project and deny inaccessible ones.
+### 需求：已认证用户可获取项目详情
+系统应对可访问项目返回项目详情，对不可访问项目拒绝。
 
-#### Scenario: Get accessible project
-- **WHEN** the owner requests project by id
-- **THEN** the system returns the project
+#### 场景：获取可访问项目
+- **当** owner 按 id 请求项目
+- **则** 系统返回该项目
 
-#### Scenario: Get inaccessible project denied
-- **WHEN** a user requests a project they cannot access
-- **THEN** the system responds with not found or forbidden
+#### 场景：获取不可访问项目被拒绝
+- **当** 用户请求其无法访问的项目
+- **则** 系统响应 not found 或 forbidden
 
-### Requirement: Admin can archive a project
-The system SHALL allow a project admin to set a project's status to `archived` via an update endpoint. Status values SHALL be limited to `active` and `archived`.
+### 需求：管理员可归档项目
+系统应允许项目管理员通过更新端点将项目 status 设为 `archived`。status 取值应限于 `active` 与 `archived`。
 
-#### Scenario: Archive project
-- **WHEN** an admin patches a project status to archived
-- **THEN** the project status becomes archived
+#### 场景：归档项目
+- **当** 管理员将项目 status patch 为 archived
+- **则** 项目 status 变为 archived
 
-### Requirement: Default project list excludes archived
-The system SHALL exclude archived projects from the default project list for the current user. Clients MAY request archived projects via an explicit status query.
+### 需求：默认项目列表排除已归档
+系统应在当前用户的默认项目列表中排除 archived 项目。客户端可通过显式 status 查询请求 archived 项目。
 
-#### Scenario: Default list hides archived
-- **WHEN** a member lists projects without a status filter after archiving one
-- **THEN** the archived project is not included in the response
+#### 场景：默认列表隐藏已归档
+- **当** 成员在未带 status 过滤条件下列出项目，且此前已归档某一项目
+- **则** 响应中不包含该 archived 项目
 
-### Requirement: Admin can permanently delete a project
-The system SHALL allow a project admin to permanently delete a project and its tasks/memberships via DELETE. Non-admins SHALL be forbidden.
+### 需求：管理员可永久删除项目
+系统应允许项目管理员通过 DELETE 永久删除项目及其 tasks/memberships。非管理员应被 forbidden。
 
-#### Scenario: Admin deletes project
-- **WHEN** an admin deletes a project
-- **THEN** subsequent get returns not found
+#### 场景：管理员删除项目
+- **当** 管理员删除项目
+- **则** 后续 get 返回 not found

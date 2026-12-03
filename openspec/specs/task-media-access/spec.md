@@ -1,21 +1,21 @@
-# task-media-access Specification
+# task-media-access 规格
 
-## Purpose
+## 目的
 
-Allows authorized project members to download the binary media associated with a task so clients can display it without relying on public URLs.
+允许已授权的项目成员下载任务关联的二进制媒体，使客户端展示媒体时无需依赖公开 URL。
 
-## Requirements
+## 需求
 
-### Requirement: Member can fetch task media bytes
-The system SHALL expose an authenticated endpoint that returns the media bytes for a task when the caller can access the task's project and the media object exists.
+### 需求：成员可获取任务媒体字节
+系统应暴露认证端点：当调用者可访问任务所属项目且媒体对象存在时，返回该任务的媒体字节。
 
-#### Scenario: Accessible task with local media
-- **WHEN** a project member requests media for a task whose media is stored and readable
-- **THEN** the response is successful and contains the media payload
+#### 场景：可访问任务且本地有媒体
+- **当** 项目成员请求任务媒体，且媒体已存储且可读
+- **则** 响应成功并包含媒体负载
 
-### Requirement: Unauthorized or missing media is rejected clearly
-The system SHALL deny media access when the caller lacks project access, and SHALL return not found when the task or media object does not exist.
+### 需求：未授权或缺失媒体被明确拒绝
+调用者无项目访问权限时系统应拒绝媒体访问；任务或媒体对象不存在时应返回 not found。
 
-#### Scenario: Non-member denied
-- **WHEN** a user without project membership requests task media
-- **THEN** the system responds with forbidden
+#### 场景：非成员被拒绝
+- **当** 无项目成员关系的用户请求任务媒体
+- **则** 系统响应 forbidden

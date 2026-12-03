@@ -1,18 +1,18 @@
-# service-ready Specification
+# service-ready 规格
 
-## Purpose
+## 目的
 
-Exposes a readiness probe that verifies the API can reach its database before receiving traffic.
+暴露就绪探针，在 API 接收流量前验证其可连接数据库。
 
-## Requirements
+## 需求
 
-### Requirement: Ready endpoint reflects database connectivity
-The system SHALL expose GET `/ready` that returns success when the database is reachable and an error status when it is not. The response SHOULD include a Redis connectivity check; when the database is up but Redis is not, the endpoint MAY return success with a degraded status rather than failing readiness entirely.
+### 需求：就绪端点反映数据库连通性
+系统应暴露 `GET /ready`：数据库可达时返回成功，不可达时返回错误状态。响应宜包含 Redis 连通性检查；数据库可用而 Redis 不可用时，端点可返回带 degraded 状态的成功，而非使就绪整体失败。
 
-#### Scenario: Ready succeeds with database
-- **WHEN** the API database is available and a client calls GET /ready
-- **THEN** the response status is 200
+#### 场景：数据库可用时就绪成功
+- **当** API 数据库可用且客户端调用 `GET /ready`
+- **则** 响应状态为 200
 
-#### Scenario: Ready reports redis check
-- **WHEN** a client calls GET /ready
-- **THEN** the JSON body includes a redis check boolean
+#### 场景：就绪报告 redis 检查
+- **当** 客户端调用 `GET /ready`
+- **则** JSON 体包含 redis 检查的布尔值

@@ -1,21 +1,21 @@
-# web-project-members Specification
+# web-project-members 规格
 
-## Purpose
+## 目的
 
-Lets project admins manage membership and roles from the web UI using the existing members API.
+允许项目管理员通过 Web UI 使用现有 members API 管理成员与角色。
 
-## Requirements
+## 需求
 
-### Requirement: Admin can list and add members by email
-The web application SHALL show project members and SHALL allow an admin to add an existing user by email with a role.
+### 需求: 管理员可按 email 列出并添加成员
+Web 应用应显示项目成员，并应允许管理员通过 email 为已注册用户添加成员并指定 role。
 
-#### Scenario: Add member
-- **WHEN** an admin submits a registered user email and role on the project settings members tab
-- **THEN** the member appears in the members list
+#### 场景: 添加成员
+- **当** 管理员在项目 settings 的 members 标签页提交已注册用户 email 与 role
+- **则** 该成员出现在成员列表中
 
-### Requirement: Admin can change role or remove a member
-The web application SHALL allow an admin to update a member role and remove another member (not themselves) via the members API.
+### 需求: 管理员可变更 role 或移除成员
+Web 应用应允许管理员通过 members API 更新成员 role，并移除其他成员（非自身）。
 
-#### Scenario: Remove member
-- **WHEN** an admin removes another member
-- **THEN** that user no longer appears in the members list
+#### 场景: 移除成员
+- **当** 管理员移除另一名成员
+- **则** 该用户不再出现在成员列表中

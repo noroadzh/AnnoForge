@@ -1,21 +1,21 @@
-# project-members Specification
+# project-members 规格
 
-## Purpose
+## 目的
 
-Allows project admins to manage members with roles and enforces role-based write access for annotation workflows.
+允许项目管理员以角色管理成员，并对标注工作流强制执行基于角色的写访问。
 
-## Requirements
+## 需求
 
-### Requirement: Admin can add a member by email with a role
-The system SHALL allow a project admin to add an existing user by email with role admin, annotator, or viewer.
+### 需求：管理员可按邮箱添加成员并指定角色
+系统应允许项目管理员按邮箱为现有用户添加成员，角色为 admin、annotator 或 viewer。
 
-#### Scenario: Add annotator
-- **WHEN** an admin posts a member email with role annotator for an accessible project
-- **THEN** the membership is listed for that project
+#### 场景：添加 annotator
+- **当** 管理员为可访问项目提交成员邮箱，角色为 annotator
+- **则** 该项目下列出该成员关系
 
-### Requirement: Viewer cannot mutate annotations
-The system SHALL reject annotation write attempts from viewers with forbidden.
+### 需求：viewer 不得变更标注
+系统应以 forbidden 拒绝 viewer 的标注写尝试。
 
-#### Scenario: Viewer put annotations denied
-- **WHEN** a viewer puts annotations on a task in the project
-- **THEN** the system responds with forbidden
+#### 场景：viewer 更新标注被拒绝
+- **当** viewer 对项目内任务执行 PUT 标注
+- **则** 系统响应 forbidden

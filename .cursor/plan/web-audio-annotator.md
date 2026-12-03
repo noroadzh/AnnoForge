@@ -1,18 +1,18 @@
-# web-audio-annotator Implementation Plan
+# web-audio-annotator 实现计划
 
-> **OpenSpec:** `openspec/changes/web-audio-annotator/`
+> **OpenSpec：** `openspec/changes/web-audio-annotator/`
 
-**Goal:** F-AUD-01 minimal audio span + waveform.
+**目标：** F-AUD-01 最小音频片段 + 波形。
 
-## Files
+## 文件
 
 - `web/src/features/annotation/audioPayload.ts` + test
 - `web/src/features/annotation/AudioAnnotator.tsx`
 - `web/src/pages/AnnotatorPage.tsx`
 - `web/src/api/media.ts`
 
-## Steps
+## 步骤
 
 - [x] TDD payload
-- [x] UI + wire
-- [x] verify; archive; push
+- [x] UI + 接入
+- [x] 验证；归档；推送

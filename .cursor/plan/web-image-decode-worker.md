@@ -1,23 +1,23 @@
-# web-image-decode-worker Implementation Plan
+# web-image-decode-worker 实现计划
 
-> **OpenSpec change:** `openspec/changes/web-image-decode-worker/`  
-> **For agentic workers:** REQUIRED SUB-SKILL: subagent-driven-development or executing-plans.
+> **OpenSpec 变更：** `openspec/changes/web-image-decode-worker/`  
+> **面向代理工作者：** 必选子技能：subagent-driven-development 或 executing-plans。
 
-**Goal:** Decode task-media backdrop bytes in a Web Worker via `createImageBitmap`, then set Fabric background from the transferred `ImageBitmap` (F-IMG-04).
+**目标：** 在 Web Worker 中经 `createImageBitmap` 解码任务媒体背景字节，再从转移的 `ImageBitmap` 设置 Fabric 背景（F-IMG-04）。
 
-**Architecture:** Main-thread auth fetch → Worker decode → transfer bitmap → canvas draw → FabricImage; URL override stays on `fromURL`; failures fall back.
+**架构：** 主线程认证 fetch → Worker 解码 → 转移 bitmap → canvas 绘制 → FabricImage；URL override 仍走 `fromURL`；失败则回退。
 
-**Tech Stack:** Vite module Worker, Fabric 7, Vitest.
+**技术栈：** Vite module Worker、Fabric 7、Vitest。
 
-## Global Constraints
+## 全局约束
 
-- `web/` only; no `server/`
-- No downsample/tiles; no Worker-side authenticated fetch
-- Verify: `cd web && npm test && npm run build`
+- 仅 `web/`；无 `server/`
+- 无降采样/瓦片；Worker 侧不做认证 fetch
+- 验证：`cd web && npm test && npm run build`
 
-## File map
+## 文件映射
 
-| Path | Role |
+| 路径 | 职责 |
 |------|------|
 | `web/src/workers/imageDecode.worker.ts` | `createImageBitmap` Worker |
 | `web/src/features/annotation/imageDecode.ts` | Facade + protocol |
@@ -28,21 +28,21 @@
 
 ---
 
-### Task 1: Worker + facade (TDD)
+### 任务 1：Worker + facade（TDD）
 
-- [x] Tests + worker + `decodeImageBitmap`
+- [x] 测试 + worker + `decodeImageBitmap`
 
-### Task 2: Backdrop path
+### 任务 2：背景路径
 
-- [x] Blob on BackdropHandle; CanvasController bitmap→canvas; AnnotatorPage wiring
-- [x] `npm test` 46 passed; `npm run build` OK (worker chunk emitted)
+- [x] BackdropHandle 上 Blob；CanvasController bitmap→canvas；AnnotatorPage 接入
+- [x] `npm test` 46 passed；`npm run build` OK（worker chunk 已产出）
 
-### Task 3: Checkboxes
+### 任务 3：勾选
 
-- [x] OpenSpec + this plan ticked
+- [x] OpenSpec + 本 plan 已勾选
 
-## Spec coverage
+## 规格覆盖
 
-| Capability | Tasks |
+| 能力 | 任务 |
 |------------|-------|
 | `web-annotator-bbox` | 1–2 |

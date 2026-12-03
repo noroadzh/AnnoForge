@@ -1,15 +1,15 @@
-# k8s-minimal Implementation Plan
+# k8s-minimal 实现计划
 
 > **OpenSpec:** `openspec/changes/k8s-minimal/`
 
-**Goal:** M4 starter Kubernetes manifests.
+**目标：** M4 入门 Kubernetes 清单。
 
-## Files
+## 文件
 
 - `k8s/*.yaml` + `k8s/README.md`
 - `docs/04-运维与运营/README.md`
 
-## Steps
+## 步骤
 
-- [x] Write manifests
-- [x] Docs; archive; push
+- [x] 编写 manifests
+- [x] 文档；archive；push

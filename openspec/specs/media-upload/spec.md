@@ -1,35 +1,35 @@
-# media-upload Specification
+# media-upload 规格
 
-## Purpose
-Allows uploading media bytes for a project, storing them via the configured media backend and creating or updating task media_key references.
+## 目的
+允许为项目上传媒体字节，经配置的 media backend 存储，并创建或更新任务的 media_key 引用。
 
-## Requirements
+## 需求
 
-### Requirement: Member can upload media and create a task
-The system SHALL allow an authenticated project member to upload a file, store it with the media backend, and create a task referencing the stored media_key.
+### 需求：成员可上传媒体并创建任务
+系统应允许已认证项目成员上传文件，用 media backend 存储，并创建引用所存 media_key 的任务。
 
-#### Scenario: Upload image creates task
-- **WHEN** a member uploads an image file to the project media upload endpoint
-- **THEN** the response includes a task id and a non-empty media_key
+#### 场景：上传图片创建任务
+- **当** 成员向项目 media upload 端点上传图片文件
+- **则** 响应包含 task id 与非空 media_key
 
-### Requirement: Member can import a zip of media into tasks
-The system SHALL accept a zip upload for a project and create one task per supported image or video member, storing each object in media storage.
+### 需求：成员可将媒体 zip 导入为任务
+系统应接受项目的 zip 上传，为每个受支持的图片或视频成员创建一个任务，并将各对象存入媒体存储。
 
-#### Scenario: Zip with two images
-- **WHEN** an annotator uploads a zip containing two JPEG files
-- **THEN** two image tasks are created with media keys for those files
+#### 场景：含两张图片的 zip
+- **当** 标注员上传包含两个 JPEG 的 zip
+- **则** 创建两个 image 任务，并带有对应文件的 media keys
 
-#### Scenario: Unsupported members skipped
-- **WHEN** a zip contains a `.txt` file among images
-- **THEN** image tasks are created and the txt member is listed as skipped
+#### 场景：不支持的成员被跳过
+- **当** zip 在图片之外包含 `.txt` 文件
+- **则** 创建 image 任务，且 txt 成员列入 skipped
 
-### Requirement: Member can import a zip of media into tasks
-The system SHALL accept a zip upload for a project and create one task per supported image or video member, storing each object in media storage.
+### 需求：成员可将媒体 zip 导入为任务
+系统应接受项目的 zip 上传，为每个受支持的图片或视频成员创建一个任务，并将各对象存入媒体存储。
 
-#### Scenario: Zip with two images
-- **WHEN** an annotator uploads a zip containing two JPEG files
-- **THEN** two image tasks are created with media keys for those files
+#### 场景：含两张图片的 zip
+- **当** 标注员上传包含两个 JPEG 的 zip
+- **则** 创建两个 image 任务，并带有对应文件的 media keys
 
-#### Scenario: Unsupported members skipped
-- **WHEN** a zip contains a `.txt` file among images
-- **THEN** image tasks are created and the txt member is listed as skipped
+#### 场景：不支持的成员被跳过
+- **当** zip 在图片之外包含 `.txt` 文件
+- **则** 创建 image 任务，且 txt 成员列入 skipped

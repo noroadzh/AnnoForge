@@ -1,27 +1,27 @@
-# ml-yolo-prelabel Implementation Plan
+# ml-yolo-prelabel 实现计划
 
-> **OpenSpec change:** `openspec/changes/ml-yolo-prelabel/`  
-> **For agentic workers:** REQUIRED SUB-SKILL: subagent-driven-development or executing-plans.
+> **OpenSpec 变更：** `openspec/changes/ml-yolo-prelabel/`  
+> **面向 Agent 执行者：** 必选子技能：subagent-driven-development 或 executing-plans。
 
-**Goal:** End-to-end YOLO-shaped prelabel: media bytes → ML `yolo-detect` (real or stub) → candidates; web model select + retry.
+**目标：** 端到端 YOLO 形态预标注：媒体字节 → ML `yolo-detect`（真实或桩）→ 候选；Web 模型选择与重试。
 
-**Architecture:** Worker reads media via MediaService, embeds `extra.image_b64` (16 MiB cap), posts to ML. Adapter uses ultralytics when `YOLO_WEIGHTS` set; else stub size-based bbox. API proxies `/ml/models`. Web Select + Retry.
+**架构：** Worker 经 MediaService 读媒体，嵌入 `extra.image_b64`（16 MiB 上限），POST 至 ML。适配器在设置 `YOLO_WEIGHTS` 时用 ultralytics；否则按尺寸桩 bbox。API 代理 `/ml/models`。Web Select + Retry。
 
-**Tech Stack:** Existing FastAPI/Celery/MinIO-or-local media, ML adapters, React/Zustand/Ant.
+**技术栈：** 现有 FastAPI/Celery/MinIO-or-local media、ML adapters、React/Zustand/Ant。
 
-## Global Constraints
+## 全局约束
 
-- Touch `server/ml`, `server/api`, `web/` only as listed
-- No SAM, presign, polygon, Compose GPU mandate
-- CI must pass without ultralytics
-- Verify:
+- 仅改动所列 `server/ml`、`server/api`、`web/`
+- 无 SAM、presign、polygon、Compose GPU 强制
+- CI 须在无 ultralytics 时通过
+- 验证：
   - `cd server/ml && pytest`
-  - `cd server/api && pytest` (at least prelabel + ml models)
+  - `cd server/api && pytest`（至少 prelabel + ml models）
   - `cd web && npm test && npm run build`
 
-## File map
+## 文件地图
 
-| Path | Role |
+| 路径 | 职责 |
 |------|------|
 | `server/ml/app/adapters/yolo.py` | YoloDetectAdapter |
 | `server/ml/app/adapters/registry.py` | register yolo |
@@ -41,32 +41,32 @@
 
 ---
 
-### Task 1: ML adapter (TDD)
+### Task 1: ML 适配器（TDD）
 
-- [x] Failing tests: stub with tiny PNG/JPEG b64 → bbox depends on size; no b64 → error
-- [x] Implement adapter + registry; stub default
-- [x] Optional `[yolo]` + weights branch (untested in CI if heavy)
-- [x] `pytest` green in `server/ml`
+- [x] 失败测试：小 PNG/JPEG b64 → bbox 随尺寸；无 b64 → error
+- [x] 实现 adapter + registry；默认桩
+- [x] 可选 `[yolo]` + weights 分支（CI 中若过重则不测）
+- [x] `server/ml` 内 `pytest` green
 
-### Task 2: API worker + proxy (TDD)
+### Task 2: API worker + 代理（TDD）
 
-- [x] Worker embeds `image_b64`; size/read failures → job failed
-- [x] `GET /api/v1/ml/models` proxy
-- [x] API pytest green for touched tests
+- [x] Worker 嵌入 `image_b64`；尺寸/读取失败 → job failed
+- [x] `GET /api/v1/ml/models` 代理
+- [x] 所触 API 测试 pytest green
 
-### Task 3: Web UI (TDD)
+### Task 3: Web UI（TDD）
 
-- [x] Models client + fallback; create job with selected model; retry API
-- [x] Annotator Select + error + Retry
+- [x] Models 客户端 + fallback；用所选 model 创建 job；retry API
+- [x] Annotator Select + 错误 + Retry
 - [x] `npm test` + `npm run build`
 
-### Task 4: Docs + checkboxes
+### Task 4: 文档 + 复选框
 
-- [x] README notes; tick OpenSpec tasks
+- [x] README 说明；勾选 OpenSpec tasks
 
-## Spec coverage
+## 规格覆盖
 
-| Capability | Tasks |
+| 能力 | 任务 |
 |------------|-------|
 | `ml-infer` | 1 |
 | `prelabel-jobs` | 2 |
